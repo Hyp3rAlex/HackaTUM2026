@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/*.local.*
+.venv/
+__pycache__/
+dist/
+.DS_Store
