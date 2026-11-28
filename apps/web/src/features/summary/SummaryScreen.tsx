@@ -1,7 +1,9 @@
-import type { SummaryView } from '@vip/shared';
+import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 import { CATEGORY_LABELS, EMOTION_LABELS, humanise } from '../../app/labels';
 import { Accordion, Icon, ProgressRing, SectionHeader, StatusBadge, type Tone } from '../../ui';
 import { EmotionChart } from '../charts/EmotionChart';
+import { NotesBoard } from '../notes/NotesBoard';
+import { ExportMenu } from './ExportMenu';
 import { recommendNext, usePracticeHistory } from '../progress/history';
 import { categoryCoverage, rankActs } from './summary';
 
@@ -18,6 +20,11 @@ interface Props {
   again?: SummaryLink;
   /** Same case with another personality. */
   alternatives?: SummaryLink[];
+  /** The sticky notes the student wrote during this consultation. */
+  notes?: StickyNote[];
+  /** What was said, as far as it was heard. */
+  transcript?: TranscriptLine[];
+  patientName?: string;
 }
 
 const EMOTION_TONE: Record<SummaryView['emotion']['endLabel'], Tone> = {
@@ -36,7 +43,7 @@ function formatDate(iso: string | undefined): string | null {
 }
 
 /** Learning feedback after a practice consultation. Shows only what `SummaryView` contains. */
-export function SummaryScreen({ summary, recordedAt, again, alternatives = [] }: Props) {
+export function SummaryScreen({ summary, recordedAt, again, alternatives = [], notes = [], transcript = [], patientName = 'Patient' }: Props) {
   const { coverage, communication } = summary;
   const history = usePracticeHistory();
   const next = recommendNext(history);
@@ -325,6 +332,31 @@ export function SummaryScreen({ summary, recordedAt, again, alternatives = [] }:
           <EmotionChart points={summary.emotion.timeline} title="Patient trust, anxiety and openness over the turns of the consultation" />
         </section>
       </div>
+
+      {/* Notes board idea and component by Max Ernst: compare what you wrote with what was said. */}
+      <section className="card fb-notes" aria-labelledby="fb-notes-heading" data-testid="summary-notes">
+        <h2 id="fb-notes-heading">Your notes</h2>
+        <p className="muted">Compare what you wrote down with what the patient actually told you.</p>
+        <NotesBoard notes={notes} readOnly />
+      </section>
+
+      {transcript.length > 0 ? (
+        <Accordion title="Transcript" meta={`${transcript.length} lines`} data-testid="summary-transcript">
+          <ol className="fb-transcript">
+            {transcript.map((line, index) => (
+              <li key={index} className={`fb-line fb-line--${line.role}`}>
+                <span className="fb-line-who">{line.role === 'student' ? 'You' : patientName}</span>
+                <span className="fb-line-text">
+                  {line.text || <em>not heard</em>}
+                  {line.interrupted ? <span className="fb-line-note"> — interrupted</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Accordion>
+      ) : null}
+
+      <ExportMenu summary={summary} recordedAt={recordedAt} notes={notes} transcript={transcript} patientName={patientName} />
 
       <nav className="fb-actions" aria-label="What next">
         {alternatives.map((link) => (

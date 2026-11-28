@@ -8,6 +8,7 @@ export type Route =
   | { name: 'progress' }
   | { name: 'review'; recordId: string }
   | { name: 'exams' }
+  | { name: 'runs' }
   | { name: 'instructor'; sessionId: string };
 
 function decode(value: string | undefined): string | undefined {
@@ -21,7 +22,7 @@ function decode(value: string | undefined): string | undefined {
 
 /**
  * Student workspace: `#/`, `#/cases`, `#/practice`, `#/exam`, `#/progress`, `#/progress/<id>`.
- * Instructor workspace: `#/instructor/exams`, `#/instructor/<sessionId>`.
+ * Instructor workspace: `#/instructor/exams`, `#/instructor/history`, `#/instructor/<sessionId>`.
  * Anything unknown falls back to the overview.
  */
 export function parseRoute(hash: string): Route {
@@ -31,6 +32,7 @@ export function parseRoute(hash: string): Route {
 
   if (first === 'instructor') {
     if (!second || second === 'exams') return { name: 'exams' };
+    if (second === 'history') return { name: 'runs' };
     const sessionId = decode(second);
     return sessionId ? { name: 'instructor', sessionId } : { name: 'home' };
   }

@@ -58,6 +58,8 @@ export interface TranscriptEntry {
   pending: boolean;
   /** Patient was cut off before finishing this reply. */
   interrupted: boolean;
+  /** Patient replies to a live student turn: ms from the student's message being sent. */
+  latency?: { replyMs: number; audioMs?: number };
 }
 
 export type AvatarStatus = 'loading' | 'ready' | 'fallback' | 'none';
@@ -97,6 +99,24 @@ export interface ConsultationState {
   summary: SummaryView | null;
   /** Set instead of `summary` when an exam ends: results go to the instructor. */
   receipt: ExamReceipt | null;
+  /** The student's sticky notes. Client-only for now; kept until the student leaves the summary. */
+  notes: StickyNote[];
+}
+
+export type NoteColor = 'yellow' | 'pink' | 'blue' | 'green' | 'orange';
+
+export interface StickyNote {
+  id: string;
+  /** Optional bold heading. */
+  title?: string;
+  text: string;
+  color: NoteColor;
+  /** Size in CSS pixels once the student resized the note; default size otherwise. */
+  w?: number;
+  h?: number;
+  /** Position of the top-left corner as a percentage of the board, so it survives resizing. */
+  x: number;
+  y: number;
 }
 
 export interface StartOptions {
@@ -134,6 +154,7 @@ function initialState(voiceReplies = true): ConsultationState {
     startError: null,
     summary: null,
     receipt: null,
+    notes: [],
   };
 }
 
@@ -365,7 +386,13 @@ export class ConsultationController {
       if (!playback) return;
       playback.started = true;
       if (playback.firstAudioMs === undefined && playback.submittedAt !== null) {
-        playback.firstAudioMs = Math.max(0, Math.round(this.now() - playback.submittedAt));
+        const audioMs = Math.max(0, Math.round(this.now() - playback.submittedAt));
+        playback.firstAudioMs = audioMs;
+        this.patch({
+          transcript: this.state.transcript.map((entry) =>
+            entry.key === playback.entryKey && entry.latency ? { ...entry, latency: { ...entry.latency, audioMs } } : entry,
+          ),
+        });
       }
       this.setActivity('speaking');
     } else if (event.type === 'error' && event.fatal) {
@@ -644,7 +671,7 @@ export class ConsultationController {
 
     let result: EndSessionResponse;
     try {
-      result = await this.call(this.deps.api.endSession(session.sessionId));
+      result = await this.call(this.deps.api.endSession(session.sessionId, this.state.notes));
     } catch (error) {
       if (!this.tokens.isCurrent(token)) return;
       this.patch({ busy: null });
@@ -663,6 +690,10 @@ export class ConsultationController {
       patientSpeaking: false,
       mic: { ...this.state.mic, on: false, starting: false },
     });
+  }
+
+  setNotes(notes: StickyNote[]): void {
+    if (notes !== this.state.notes) this.patch({ notes });
   }
 
   dismissNotice(id: number): void {
@@ -753,6 +784,7 @@ export class ConsultationController {
           turnId: turn.turnId,
           pending: speakAloud,
           interrupted: false,
+          ...(submittedAt !== null ? { latency: { replyMs: Math.max(0, Math.round(this.now() - submittedAt)) } } : {}),
         },
       ],
     });

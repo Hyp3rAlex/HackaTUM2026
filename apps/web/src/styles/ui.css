@@ -532,7 +532,7 @@
 
 /* ---- dialog ---- */
 .dialog {
-  /* Solid, not glass: over the dimmed backdrop translucent white would grey the text. */
+  /* The fill is set in glass.css (90 % white): over the dimmed page a thinner one would grey the text. */
   background: var(--surface);
   width: min(30rem, calc(100vw - 2rem));
   padding: var(--space-5);

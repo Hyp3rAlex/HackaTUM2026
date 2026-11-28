@@ -58,17 +58,46 @@ labels 550–620. Numbers that change use `font-variant-numeric: tabular-nums`.
 
 ## Glass ("clinical liquid glass")
 
-`.glass` = translucent white, `backdrop-filter: blur(18px) saturate(160%)`, a light inner highlight
-and a soft shadow.
+One material in the spirit of Liquid Glass, built from five parts: a translucent tinted **fill**, a
+backdrop **blur + saturation** (only where something sharp can sit behind), a **rim** that is bright
+on the top-left edge and faintly darker bottom-right, a soft inner **glow** with layered contact and
+ambient shadows, and a diagonal **sheen**. Tokens live in `:root` in `app.css`; `.glass` and its
+tiers are defined there; `styles/glass.css` (loaded last) says which existing surfaces wear which
+tier.
 
-Use it for: navigation, the floating consultation dock, small status pills over the avatar, dialogs.
+| Tier | Class | Fill | Blur | Use |
+|------|-------|------|------|-----|
+| Regular | `.glass` | `--glass` white 56 % | 18 px | Sidebar, mobile top bar, bottom tab bar, studio top bar; the overview hero (no blur) |
+| Thick | `.glass--thick` | `--glass-thick` white 86 % | 8 px, or none | Anything that holds text: `.card`, metric cards, lists, accordions, the conversation panel, default buttons, the active tab pill. Dialogs use 90 % with the regular blur |
+| Clear | `.glass--clear` | `--glass-clear` white 42 % | 12 px, or none | Small chips over imagery (activity and mood pills), tab and segmented tracks, `.btn--soft`, hover states. The studio dock uses `--glass-dock` with a 22 px blur and a 1.5 px gradient rim |
+| Tint | `.glass--tint` | `--glass-tint` pale brand 72 % | none | Selected and "this one" states: selected setup cards, active filter chips, the practice mode card, the next-objective and download cards, the active mobile tab. `--glass-tint-strong` (brand 90 %) is the live microphone; `--glass-ink` is the dark next-step card |
 
-Do not use it for: transcripts, tables, charts, long text, repeated list rows. Those sit on `.card`
-(solid white, hairline border).
+Shared tokens: `--glass-rim`, `--glass-rim-bright` (hover), `--glass-rim-gradient` (dock), `--glass-glow`,
+`--glass-sheen`, `--glass-sheen-soft`, `--glass-sheen-dark`, `--glass-shadow`, `--glass-shadow-float`,
+`--glass-border`, `--glass-edge`, `--glass-filter*`.
 
-Fallbacks are built in: opaque white where `backdrop-filter` is unsupported and under
-`prefers-reduced-transparency`. Keep the number of blurred elements per screen small; the avatar
-needs the GPU.
+**Backdrop.** `--backdrop-fields` paints four very large, static, pale colour fields (a light brand
+blue, an azure, a teal, a violet; one per corner) on a fixed layer behind the app and inside the
+studio. They give the glass something to pick up. They are pale on purpose: `--text-muted` still
+reads at 4.5:1 on the strongest point (measured 4.55:1). Do not raise their alpha without measuring.
+
+**Rules.**
+
+- Readability first. Long text, tables, charts, transcript bubbles and form inputs sit on fills of
+  85 % or more. Text on clear or regular glass is `--text` or a brand colour, never `--text-faint`.
+- `backdrop-filter` is for the few fixed or floating elements listed above. Never on repeated rows,
+  table rows or ordinary cards (they are thick fills without blur), never above 24 px, never
+  animated. The studio has four blurred elements (top bar, activity pill, mood pill, dock), five
+  while the "latest message" chip shows, six with a dialog open. The avatar needs the GPU.
+- Hover and press only brighten the rim and fill (140 ms). Nothing moves.
+- Primary buttons stay solid brand for contrast and only gain a top highlight.
+- Focus stays the 2 px brand outline on every glass control; shadows never replace it.
+
+**Fallbacks** swap the tokens, so they cover every tier at once: without `backdrop-filter` support
+and under `prefers-reduced-transparency: reduce` all fills become opaque (`--surface`,
+`--brand-faint`, `--brand`), the sheen and the backdrop fields are removed and blurs are off; under
+`forced-colors: active` there are no fills, sheens, blurs or shadows and borders carry the shape;
+under `prefers-reduced-motion` the transitions are off.
 
 ## Components (`apps/web/src/ui`)
 
@@ -91,8 +120,9 @@ Existing utility classes still apply: `.btn` (`--primary`, `--soft`, `--dark`, `
 `--small`), `.card`, `.notice` (`--info`, `--warning`, `--error`), `.table`, `.tag`, `.muted`,
 `.visually-hidden`.
 
-Styles are split by owner: `app.css` (tokens, base, shared classes), `ui.css` (primitives),
-`consultation.css`, `student.css`, `analytics.css`.
+Styles are split by owner: `app.css` (tokens, base, shared classes, the glass material), `ui.css`
+(primitives), `consultation.css`, `student.css`, `analytics.css`, and `glass.css` (where the glass
+tiers are applied; loaded last).
 
 ## Motion
 
@@ -103,7 +133,8 @@ Nothing loops except the speaking and typing indicators. All of it is disabled u
 
 ## Accessibility
 
-- Focus ring: 2 px white + 2 px brand (`--focus`), visible on every interactive element.
+- Focus ring: a 2 px brand outline with a 2 px offset, visible on every interactive element,
+  including every glass control.
 - Status is never colour alone: text always, icon or shape where it helps.
 - Controls are native elements (`button`, `a`, `input`, `details`, `dialog`); targets are at least
   40 px.

@@ -6,8 +6,11 @@ import '@fontsource-variable/inter';
 import './styles/app.css';
 import './styles/ui.css';
 import './styles/consultation.css';
+import './styles/notes.css';
 import './styles/student.css';
 import './styles/analytics.css';
+import './styles/history.css';
+import './styles/glass.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

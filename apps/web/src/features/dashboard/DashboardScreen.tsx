@@ -48,7 +48,7 @@ export function DashboardScreen() {
                 icon="practice"
                 title="Practice"
                 lead="Learn at your own pace, with feedback right after."
-                points={['The patient’s mood is visible while you talk.', 'A summary shows what you found, what you missed and how you communicated.', 'Kept only in this browser, for you.']}
+                points={['The patient’s mood is visible while you talk.', 'A summary shows what you found, what you missed and how you communicated.', 'Kept in your history, and downloadable as PDF or CSV.']}
                 href={setupHref('practice')}
                 action="Prepare a practice consultation"
               />
@@ -82,7 +82,7 @@ export function DashboardScreen() {
               </div>
             ) : (
               <EmptyState icon="history" title="No consultations yet">
-                Your practice consultations appear here once you finish one. They are stored in this browser only; exams are never stored.
+                Your practice consultations appear here once you finish one. They are kept on the Sentia server for this browser, so they survive a reload.
               </EmptyState>
             )}
           </section>

@@ -6,6 +6,38 @@ exam mode, coaching, LLM helpers and harness.
 
 "Verified" means it was run and observed, with the method stated.
 
+## Notes, run history, export and more glass (2026-11-28, late)
+
+| Feature | What it is | Status |
+|---------|------------|--------|
+| Sticky notes | Max's notes board, brought over from his branch: a Transcript / Notes switch in the consultation, free-form notes you can move, resize and colour (max 50). Shown on the feedback screen next to what the patient said. Reply and first-audio latency on patient messages also come from his branch | Verified by end-to-end test |
+| Run history on the server | Finished practice and exam runs are stored as files under `VIP_DATA_DIR/runs`, per anonymous browser id. They survive reloads, a wiped browser cache and a server restart. Practice: summary, notes, heard transcript. Exam: receipt and notes only | API tests incl. restart; end-to-end test wipes the browser copy and reloads |
+| Instructor run history | `#/instructor/history`: every finished run across learners, with search and a practice/exam filter | Verified by end-to-end test |
+| Download feedback | PDF and CSV generated in the browser, no upload and no extra dependency. The PDF is written by hand (A4, Helvetica, vector emotion chart, footer on every page) | Unit tests parse the PDF back; an end-to-end test downloads both files; one PDF was opened in Chromium and parsed with pypdf |
+| Liquid glass | Four material tiers (regular, thick, clear, tint), specular rims and sheen, a static ambient backdrop, glass on navigation, tabs, chips, buttons, cards and the consultation dock. The studio has 4–6 blurred elements; cards use an opaque-ish fill without blur | Screenshots inspected at 1440 and 390; reduced-transparency and forced-colours emulated; lowest measured text contrast 4.55:1 |
+
+Quality gate for this round (mock mode, `VIP_LLM=off`): typecheck pass, 240 unit tests pass, build
+pass, 12 end-to-end tests pass, both cases validate. The end-to-end tests now use their own Vite
+cache, so they also run while `npm run dev` is up.
+
+Not verified: glass performance next to the avatar on a real GPU; the PDF in Acrobat or Preview
+(only Chromium and pypdf); how the notes board feels with touch input.
+
+Decisions worth knowing:
+
+- **File store, not a database.** It needs no extra service on demo day and keeps one small module
+  (`runArchive.ts`) to swap for a database later.
+- **No accounts.** History is grouped by a random id kept in the browser. It separates learners on a
+  shared server; it does not protect anything. A different browser or cleared site data means a new,
+  empty history.
+- **Transcripts are now stored** with practice runs on the server (not in the browser's fallback
+  copy). This reverses the earlier "never store the transcript" rule, because the feedback screen
+  and the export show it. Everything stored is synthetic patient data plus the student's own words.
+- **Exam results still never reach the student.** The history shows that an exam happened, not how
+  it went.
+- **Petra's newer commits** (OpenAI voice in live mode and speed work) are still not merged into
+  `alex`.
+
 ## Sentia redesign (2026-11-28)
 
 The product is now called **Sentia** in everything a user sees. Repository, packages, environment

@@ -33,7 +33,8 @@ export default defineConfig({
     {
       command: `npx vite --port ${WEB_PORT} --strictPort`,
       cwd: '../../apps/web',
-      env: { VIP_API_URL: `http://127.0.0.1:${API_PORT}`, VITE_AVATAR_PROVIDER: 'audio-only' },
+      // Its own Vite cache, so the tests also run while `npm run dev` is up.
+      env: { VIP_API_URL: `http://127.0.0.1:${API_PORT}`, VITE_AVATAR_PROVIDER: 'audio-only', VIP_VITE_CACHE_DIR: join(DATA_DIR, 'vite-cache') },
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
     },

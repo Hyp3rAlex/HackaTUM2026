@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 
 async function say(page: Page, text: string): Promise<void> {
@@ -54,7 +55,7 @@ test('the workspace navigation reaches every student screen', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('a finished practice consultation is kept in this browser and can be cleared', async ({ page }) => {
+test('a finished practice consultation is kept in the history and can be cleared', async ({ page }) => {
   await practise(page, ['Do you smoke?', 'When did it start?']);
   await expect(page).toHaveURL(/#\/progress\//);
   await expect(page.getByTestId('summary-coverage')).toHaveAttribute('data-found', '2');
@@ -71,7 +72,7 @@ test('a finished practice consultation is kept in this browser and can be cleare
   await expect(page.getByTestId('session-row')).toHaveCount(1);
   await expect(page.getByTestId('session-row')).toContainText('Klaus Becker');
 
-  // Only the summary is stored: no transcript and no instructor data.
+  // The browser's fallback copy holds the summary: no transcript and no instructor data.
   const stored = await page.evaluate(() => window.localStorage.getItem('sentia.practice-history.v1') ?? '');
   expect(stored).toContain('"coverage"');
   expect(stored).not.toMatch(/Do you smoke\?|expectedDiagnosis|minTrust|"statement"/);
@@ -80,9 +81,12 @@ test('a finished practice consultation is kept in this browser and can be cleare
   await page.getByTestId('confirm-clear-history').click();
   await expect(page.getByTestId('progress-empty')).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem('sentia.practice-history.v1'))).toBeNull();
+  // Cleared on the server as well: it does not come back.
+  await page.reload();
+  await expect(page.getByTestId('progress-empty')).toBeVisible();
 });
 
-test('an exam is never written to the practice history', async ({ page }) => {
+test('an exam is kept as a receipt only, and survives a reload', async ({ page }) => {
   await page.goto('/#/exam');
   await page.getByTestId('persona-card-anxious').click();
   await page.getByTestId('candidate-input').fill('E2E-HIST');
@@ -91,8 +95,64 @@ test('an exam is never written to the practice history', async ({ page }) => {
   await say(page, 'When did it start?');
   await page.getByTestId('end-consultation').click();
   await expect(page.getByTestId('exam-submitted')).toBeVisible();
+  // No practice record, and nothing about the result reaches the browser.
   expect(await page.evaluate(() => window.localStorage.getItem('sentia.practice-history.v1'))).toBeNull();
+
   await page.goto('/#/progress');
+  await expect(page.getByTestId('exam-run-row')).toContainText('E2E-HIST');
+  await expect(page.getByTestId('exam-run-row')).toContainText('Submitted');
+  await expect(page.getByTestId('progress')).not.toContainText(/key facts found|Since Tuesday/);
+
+  // Drop the browser's copy but keep its anonymous id: the server still has the run.
+  await page.evaluate(() => window.localStorage.removeItem('sentia.exam-history.v1'));
+  await page.reload();
+  await expect(page.getByTestId('exam-run-row')).toContainText('E2E-HIST');
+  await expect(page.getByTestId('history-storage')).toHaveAttribute('data-source', 'server');
+});
+
+test('practice runs live on the server: notes and transcript come back after the browser copy is gone', async ({ page }) => {
+  await page.goto('/#/practice');
+  await page.getByTestId('persona-card-anxious').click();
+  await page.getByTestId('start-consultation').click();
+  await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
+  await say(page, 'Do you smoke?');
+
+  // Sticky notes (Max's board) sit beside the transcript.
+  await page.getByTestId('tab-notes').click();
+  await page.getByTestId('add-note').click();
+  await page.getByTestId('sticky-note').locator('textarea').fill('Smokes twenty a day');
+  await expect(page.getByTestId('tab-notes')).toContainText('1/50');
+  await page.getByTestId('tab-transcript').click();
+  await expect(page.getByTestId('transcript-entry-student')).toHaveCount(1);
+
+  await page.getByTestId('end-consultation').click();
+  await expect(page.getByTestId('summary')).toBeVisible();
+  await expect(page.getByTestId('summary-notes')).toContainText('Smokes twenty a day');
+
+  // The feedback can be taken away as real files, generated in the browser.
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-pdf').click()]);
+  expect(pdf.suggestedFilename()).toMatch(/^sentia-feedback-.*\.pdf$/);
+  const pdfBytes = readFileSync(await pdf.path());
+  expect(pdfBytes.subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
+  expect(pdfBytes.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-csv').click()]);
+  expect(csv.suggestedFilename()).toMatch(/\.csv$/);
+  const csvText = readFileSync(await csv.path(), 'utf8');
+  expect(csvText).toContain('section,item,value,detail');
+  expect(csvText).toContain('Smokes twenty a day');
+
+  // Wipe the cached copy, keep the anonymous id, reload: everything is read from the server.
+  await page.evaluate(() => window.localStorage.removeItem('sentia.practice-history.v1'));
+  await page.reload();
+  await expect(page.getByTestId('summary-coverage')).toHaveAttribute('data-found', '1');
+  await expect(page.getByTestId('summary-notes')).toContainText('Smokes twenty a day');
+  await page.getByTestId('summary-transcript').locator('summary').click();
+  await expect(page.getByTestId('summary-transcript')).toContainText('Do you smoke?');
+
+  // A different browser (new anonymous id) sees none of it.
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto('/#/progress');
+  await page.reload();
   await expect(page.getByTestId('progress-empty')).toBeVisible();
 });
 
@@ -130,6 +190,16 @@ test('the instructor can filter clinical facts and exam results', async ({ page,
   await expect(instructor.getByTestId('exam-results')).toBeVisible();
   await instructor.getByTestId('exam-search').fill('no-such-candidate-zzz');
   await expect(instructor.getByTestId('exam-row')).toHaveCount(0);
+
+  // Every finished run is listed for the instructor, across learners.
+  await page.getByTestId('end-consultation').click();
+  await expect(page.getByTestId('summary')).toBeVisible();
+  await instructor.getByTestId('nav-run-history').first().click();
+  await expect(instructor.getByTestId('run-row').first()).toBeVisible();
+  await instructor.getByTestId('run-filter-practice').click();
+  await expect(instructor.getByTestId('run-row').first()).toHaveAttribute('data-kind', 'practice');
+  await instructor.getByTestId('run-search').fill('no-such-learner-zzz');
+  await expect(instructor.getByTestId('run-row')).toHaveCount(0);
 });
 
 test('student screens never receive instructor data', async ({ page }) => {

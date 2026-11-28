@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { api } from '../../api/client';
 import { createAvatarProvider, createFallbackAvatarProvider, createVoiceProvider } from '../../providers';
 import { ConsultationController } from './controller';
-import type { ConsultationState, StartOptions } from './controller';
+import type { ConsultationState, StartOptions, StickyNote } from './controller';
 
 export interface ConsultationActions {
   /** Call directly from the click handler of "Start consultation". */
@@ -18,6 +18,7 @@ export interface ConsultationActions {
   end(): void;
   leave(): void;
   dismissNotice(id: number): void;
+  setNotes(notes: StickyNote[]): void;
 }
 
 export interface Consultation {
@@ -68,6 +69,7 @@ export function useConsultation(): Consultation {
       end: () => void controller.end(),
       leave: () => controller.leave(),
       dismissNotice: (id) => controller.dismissNotice(id),
+      setNotes: (notes) => controller.setNotes(notes),
     }),
     [controller, start],
   );

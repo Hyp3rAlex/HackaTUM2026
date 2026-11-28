@@ -4,14 +4,17 @@ import {
   EndSessionResponse,
   ExamList,
   HealthView,
+  InstructorRunList,
   InstructorView,
   PlaybackAck,
+  RunList,
   SessionView,
   SummaryView,
   TurnView,
 } from '@vip/shared';
-import type { CreateSessionBody, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
+import type { CreateSessionBody, PlaybackReport, StickyNote, SubmitTurnRequest } from '@vip/shared';
 import { z } from 'zod';
+import { learnerId } from '../features/progress/learner';
 
 export type ApiErrorKind = 'network' | 'http' | 'invalid_response' | 'aborted';
 
@@ -43,6 +46,8 @@ export interface ApiClientOptions {
   baseUrl?: string;
   fetch?: typeof fetch;
   instructorKey?: string;
+  /** Anonymous browser id; when given, finished runs are kept in the server-side history. */
+  learnerId?: () => string;
 }
 
 const CasesResponse = z.object({ cases: z.array(CaseSummaryView) });
@@ -61,7 +66,13 @@ export interface ApiClient {
     signal?: AbortSignal,
   ): Promise<ArrayBuffer>;
   resetSession(sessionId: string): Promise<SessionView>;
-  endSession(sessionId: string): Promise<EndSessionResponse>;
+  /** Ends the consultation and hands in the student's notes with it. */
+  endSession(sessionId: string, notes?: readonly StickyNote[]): Promise<EndSessionResponse>;
+  /** This learner's finished runs, newest first. */
+  listRuns(signal?: AbortSignal): Promise<RunList>;
+  /** Removes this learner's practice runs on the server. */
+  clearRuns(): Promise<void>;
+  listInstructorRuns(signal?: AbortSignal): Promise<InstructorRunList>;
   getSummary(sessionId: string): Promise<SummaryView>;
   getInstructorView(sessionId: string, signal?: AbortSignal): Promise<InstructorView>;
   listExams(signal?: AbortSignal): Promise<ExamList>;
@@ -135,11 +146,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   }
 
   const session = (id: string) => `/sessions/${enc(id)}`;
+  const learner = options.learnerId;
+  const learnerHeaders = (): Record<string, string> => (learner ? { 'x-learner-id': learner() } : {});
 
   return {
     health: (signal) => json(HealthView, '/health', { signal }),
     listCases: async (signal) => (await json(CasesResponse, '/cases', { signal })).cases,
-    createSession: (body) => json(SessionView, '/sessions', { method: 'POST', body }),
+    createSession: (body) => json(SessionView, '/sessions', { method: 'POST', body: learner ? { ...body, learnerId: learner() } : body }),
     getSession: (id) => json(SessionView, session(id)),
     submitTurn: (id, body) => json(TurnView, `${session(id)}/turns`, { method: 'POST', body }),
     reportPlayback: (id, turnId, body) =>
@@ -160,7 +173,16 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       }
     },
     resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
-    endSession: (id) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: {} }),
+    endSession: (id, notes = []) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: { notes } }),
+    listRuns: (signal) => json(RunList, '/history', { signal, headers: learnerHeaders() }),
+    clearRuns: async () => {
+      await json(z.object({ removed: z.number() }), '/history', { method: 'DELETE', headers: learnerHeaders() });
+    },
+    listInstructorRuns: (signal) =>
+      json(InstructorRunList, '/instructor/runs', {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
     getSummary: (id) => json(SummaryView, `${session(id)}/summary`),
     getInstructorView: (id, signal) =>
       json(InstructorView, `/instructor/sessions/${enc(id)}`, {
@@ -177,5 +199,6 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
 /** Shared client for the app. Tests build their own with a fake `fetch`. */
 export const api: ApiClient = createApiClient({
+  learnerId,
   instructorKey: (import.meta.env?.VITE_INSTRUCTOR_KEY as string | undefined) || undefined,
 });

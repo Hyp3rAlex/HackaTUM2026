@@ -5,6 +5,7 @@ import { type AppDeps, buildApp } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
+import { RunArchive } from './runArchive';
 import { LlmInterpreter, LlmPhraser } from './llm/helpers';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
 import { KokoroSpeech, NoSpeech } from './tts';
@@ -48,6 +49,7 @@ const app = buildApp({
   sessionTtlMs: config.sessionTtlMs,
   examDurationMs: config.examDurationMs,
   examArchive: new ExamArchive(join(config.dataDir, 'exams'), (message) => console.warn(`[exams] ${message}`)),
+  runArchive: new RunArchive(join(config.dataDir, 'runs'), (message) => console.warn(`[runs] ${message}`)),
 });
 
 await app.listen({ host: config.host, port: config.port });

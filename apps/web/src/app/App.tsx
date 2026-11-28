@@ -8,12 +8,14 @@ import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { ExamResultsScreen } from '../features/exams/ExamResultsScreen';
 import { ExamSubmittedScreen } from '../features/exams/ExamSubmittedScreen';
 import { InstructorScreen } from '../features/instructor/InstructorScreen';
+import { RunHistoryScreen } from '../features/instructor/RunHistoryScreen';
 import { ProgressScreen } from '../features/progress/ProgressScreen';
-import { practiceHistory, usePracticeHistory } from '../features/progress/history';
+import { practiceHistory, useHistorySource, usePracticeHistory } from '../features/progress/history';
+import { api } from '../api/client';
 import { CaseLibraryScreen } from '../features/session/CaseLibraryScreen';
 import { SessionSetupScreen } from '../features/session/SessionSetupScreen';
 import { SummaryScreen, type SummaryLink } from '../features/summary/SummaryScreen';
-import { AppShell, EmptyState, type NavKey } from '../ui';
+import { AppShell, EmptyState, type NavKey, Skeleton } from '../ui';
 import { useCatalog } from './useCatalog';
 import { type Route, reviewHref, setupHref, useHashRoute } from './useHashRoute';
 
@@ -24,6 +26,7 @@ const ROUTE_TITLES: Record<Route['name'], string> = {
   progress: 'My progress',
   review: 'Learning feedback',
   exams: 'Exam results',
+  runs: 'Run history',
   instructor: 'Session analysis',
 };
 
@@ -44,10 +47,21 @@ function useRouteAnnouncement(route: Route): void {
 export function App() {
   const route = useHashRoute();
   useRouteAnnouncement(route);
+  // Load the run history kept on the server for this browser's learner id.
+  useEffect(() => {
+    void practiceHistory.connect({ list: () => api.listRuns(), clear: () => api.clearRuns() });
+  }, []);
   if (route.name === 'exams') {
     return (
       <AppShell area="instructor" active="exam-results">
         <ExamResultsScreen />
+      </AppShell>
+    );
+  }
+  if (route.name === 'runs') {
+    return (
+      <AppShell area="instructor" active="run-history">
+        <RunHistoryScreen />
       </AppShell>
     );
   }
@@ -64,10 +78,11 @@ export function App() {
 
 const NAV: Partial<Record<Route['name'], NavKey>> = { home: 'overview', cases: 'cases', progress: 'progress', review: 'progress' };
 
-function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'instructor' }> }) {
+function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' | 'instructor' }> }) {
   const { state, actions, stageRef } = useConsultation();
   const { catalog } = useCatalog();
   const history = usePracticeHistory();
+  const source = useHistorySource();
   const mode = catalog.status === 'ready' ? (catalog.health?.mode ?? null) : null;
 
   // A finished practice consultation becomes a stored record and a route of its own, so the
@@ -85,11 +100,35 @@ function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'instru
       personaId: session.persona.id,
       patientName: (caseSummary ?? session.case).patient.name,
       summary,
+      notes: state.notes,
+      transcript: state.transcript.filter((entry) => entry.text).map(({ role, text, interrupted }) => ({ role, text, interrupted })),
     });
+    // The server stored the run when the consultation ended; this confirms it and picks up its copy.
+    void practiceHistory.sync();
     // Hash first, so the setup screen does not flash before the summary appears.
     window.location.hash = reviewHref(summary.sessionId);
     actions.leave();
   }, [state, actions]);
+
+  // An exam appears in the history as its receipt. The results stay with the instructor.
+  const savedExam = useRef<string | null>(null);
+  useEffect(() => {
+    const { receipt, session, caseSummary } = state;
+    if (state.phase !== 'ended' || !receipt || !session || savedExam.current === receipt.sessionId) return;
+    savedExam.current = receipt.sessionId;
+    practiceHistory.addExam({
+      kind: 'exam',
+      id: receipt.sessionId,
+      endedAt: receipt.submittedAt,
+      caseId: session.case.caseId,
+      personaId: session.persona.id,
+      patientName: (caseSummary ?? session.case).patient.name,
+      persona: session.persona.label,
+      notes: state.notes,
+      receipt,
+    });
+    void practiceHistory.sync();
+  }, [state]);
 
   // The exam receipt stays until the candidate moves on: any navigation leaves it behind.
   const receiptRoute = useRef<string | null>(null);
@@ -160,10 +199,16 @@ function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'instru
         recordedAt={record.endedAt}
         again={{ label: 'Practise again', href: setupHref('practice', record.caseId, record.personaId) }}
         alternatives={otherPersonas(cases, record.caseId, record.personaId)}
+        notes={record.notes}
+        transcript={record.transcript}
+        patientName={record.patientName.split(' ')[0]}
       />
+    ) : source === 'local' ? (
+      // The history is still loading from the server; the run may well be there.
+      <Skeleton lines={4} label="Loading this consultation…" />
     ) : (
       <EmptyState icon="history" title="This summary is no longer stored" action={<a className="btn btn--primary" href="#/progress">Go to my progress</a>}>
-        Practice summaries are kept in this browser only. It may have been cleared.
+        It may have been cleared, or it belongs to another browser. History is kept per browser on the Sentia server.
       </EmptyState>
     );
   } else screen = <DashboardScreen />;

@@ -17,6 +17,7 @@ describe('routes', () => {
     expect(parseRoute('#/instructor')).toEqual({ name: 'exams' });
     expect(parseRoute('#/instructor/exams')).toEqual({ name: 'exams' });
     expect(parseRoute('#/instructor/exams/')).toEqual({ name: 'exams' });
+    expect(parseRoute('#/instructor/history')).toEqual({ name: 'runs' });
     expect(parseRoute('#/instructor/5f2c')).toEqual({ name: 'instructor', sessionId: '5f2c' });
     expect(parseRoute('#/instructor/%E0%A4%A')).toEqual({ name: 'home' });
   });

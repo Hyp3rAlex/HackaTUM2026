@@ -10,6 +10,8 @@ function record(id: string, endedAt: string, found: number, total: number): Prac
     caseId: 'c1',
     personaId: 'p1',
     patientName: 'Test Patient',
+    notes: [],
+    transcript: [],
     summary: {
       sessionId: id,
       caseTitle: 'Case',

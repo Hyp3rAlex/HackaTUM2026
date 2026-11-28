@@ -1,6 +1,6 @@
-import type { SummaryView } from '@vip/shared';
+import type { RunRecord, SummaryView } from '@vip/shared';
 import { describe, expect, it } from 'vitest';
-import { MAX_RECORDS, type PracticeRecord, addRecord, computeStats, parseHistory, recommendNext } from './history';
+import { HISTORY_KEY, HistoryStore, MAX_RECORDS, type PracticeRecord, addRecord, computeStats, mergeRuns, parseHistory, recommendNext } from './history';
 
 function summary(overrides: Partial<SummaryView> = {}): SummaryView {
   return {
@@ -21,7 +21,7 @@ function summary(overrides: Partial<SummaryView> = {}): SummaryView {
 }
 
 function record(id: string, endedAt: string, overrides: Partial<SummaryView> = {}): PracticeRecord {
-  return { version: 1, id, endedAt, caseId: 'c1', personaId: 'p1', patientName: 'Klaus Becker', summary: summary({ sessionId: id, ...overrides }) };
+  return { version: 1, id, endedAt, caseId: 'c1', personaId: 'p1', patientName: 'Klaus Becker', summary: summary({ sessionId: id, ...overrides }), notes: [], transcript: [] };
 }
 
 describe('practice history', () => {
@@ -82,5 +82,90 @@ describe('practice history', () => {
     expect(recommendNext([record('a', at, { tips: [{ title: 'Ask open questions', detail: 'Start broad.', tone: 'improve' }] })])?.title).toBe('Ask open questions');
     expect(recommendNext([record('a', at)])?.title).toMatch(/other personality/i);
     expect(recommendNext([record('a', at)])?.basis).toContain('Klaus Becker');
+  });
+});
+
+describe('server-backed history store', () => {
+  function memoryStorage() {
+    const data = new Map<string, string>();
+    return {
+      data,
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      removeItem: (key: string) => void data.delete(key),
+    };
+  }
+  const practiceRun = (id: string, endedAt: string): RunRecord => ({
+    kind: 'practice',
+    id,
+    endedAt,
+    caseId: 'c1',
+    personaId: 'p1',
+    patientName: 'Klaus Becker',
+    notes: [{ id: 'n1', text: 'smokes', color: 'yellow', x: 1, y: 1 }],
+    summary: summary({ sessionId: id }),
+    transcript: [{ role: 'student', text: 'Do you smoke?', interrupted: false }],
+  });
+  const examRun = (id: string): RunRecord => ({
+    kind: 'exam',
+    id,
+    endedAt: '2026-11-28T09:00:00.000Z',
+    caseId: 'c1',
+    personaId: 'p1',
+    patientName: 'Klaus Becker',
+    persona: 'The worrier',
+    notes: [],
+    receipt: { kind: 'exam_submitted', sessionId: id, candidate: 'A-1', submittedAt: '2026-11-28T09:00:00.000Z', timedOut: false, turns: 3 },
+  });
+
+  it('loads practice and exam runs from the server and caches them without the transcript', async () => {
+    const storage = memoryStorage();
+    const store = new HistoryStore(() => storage);
+    expect(store.getSource()).toBe('local');
+    await store.connect({ list: async () => ({ runs: [practiceRun('a', '2026-11-28T10:00:00.000Z'), examRun('e')] }), clear: async () => undefined });
+
+    expect(store.getSource()).toBe('server');
+    expect(store.getPractice().map((record) => record.id)).toEqual(['a']);
+    expect(store.getPractice()[0]?.transcript).toHaveLength(1);
+    expect(store.getPractice()[0]?.notes[0]?.text).toBe('smokes');
+    expect(store.getExams().map((run) => run.id)).toEqual(['e']);
+
+    const cached = storage.data.get(HISTORY_KEY) ?? '';
+    expect(cached).toContain('"smokes"');
+    expect(cached).not.toContain('Do you smoke?');
+    // A second store on the same browser starts from the cache before the server answers.
+    expect(new HistoryStore(() => storage).getPractice().map((record) => record.id)).toEqual(['a']);
+  });
+
+  it('keeps working from the local copy when the server cannot be reached', async () => {
+    const storage = memoryStorage();
+    const first = new HistoryStore(() => storage);
+    first.add(record('local-1', '2026-11-28T08:00:00.000Z'));
+    const offline = new HistoryStore(() => storage);
+    await offline.connect({ list: async () => Promise.reject(new Error('down')), clear: async () => undefined });
+    expect(offline.getSource()).toBe('offline');
+    expect(offline.getPractice().map((item) => item.id)).toEqual(['local-1']);
+  });
+
+  it('prefers the server copy of a run and keeps local-only runs', () => {
+    const merged = mergeRuns([record('a', '2026-11-28T10:00:00.000Z'), record('only-local', '2026-11-28T07:00:00.000Z')], [practiceRun('a', '2026-11-28T10:00:00.000Z'), examRun('e')]);
+    expect(merged.practice.map((item) => item.id)).toEqual(['a', 'only-local']);
+    expect(merged.practice[0]?.notes).toHaveLength(1);
+    expect(merged.exams).toHaveLength(1);
+  });
+
+  it('clears practice runs locally and on the server, and notifies listeners', async () => {
+    const storage = memoryStorage();
+    let cleared = 0;
+    const store = new HistoryStore(() => storage);
+    await store.connect({ list: async () => ({ runs: [practiceRun('a', '2026-11-28T10:00:00.000Z'), examRun('e')] }), clear: async () => void (cleared += 1) });
+    let notified = 0;
+    store.subscribe(() => (notified += 1));
+    await store.clear();
+    expect(cleared).toBe(1);
+    expect(store.getPractice()).toEqual([]);
+    expect(store.getExams()).toHaveLength(1);
+    expect(storage.data.has(HISTORY_KEY)).toBe(false);
+    expect(notified).toBeGreaterThan(0);
   });
 });

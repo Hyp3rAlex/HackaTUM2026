@@ -6,12 +6,15 @@ import { CoverageChart } from './CoverageChart';
 import { NextStep } from './NextStep';
 import { SessionList } from './SessionList';
 import { describeTrend, formatPercent } from './format';
-import { type ProgressStats, computeStats, practiceHistory, usePracticeHistory } from './history';
+import { ExamRunList } from './ExamRunList';
+import { type ProgressStats, computeStats, practiceHistory, useExamRuns, useHistorySource, usePracticeHistory } from './history';
 
 const TOPIC_LIMIT = 8;
 
 export function ProgressScreen() {
   const history = usePracticeHistory();
+  const exams = useExamRuns();
+  const source = useHistorySource();
   const [confirming, setConfirming] = useState(false);
   const stats = computeStats(history);
   const close = () => setConfirming(false);
@@ -33,10 +36,14 @@ export function ProgressScreen() {
       />
       <p className="prog-privacy">
         <Icon name="lock" size={16} />
-        <span>Your history is stored only in this browser. Exams are never stored, and nothing is sent anywhere.</span>
+        <span data-testid="history-storage" data-source={source}>
+          Your practice and exam runs are kept on the Sentia server under an anonymous id for this browser, so they are still here after a
+          reload. No account, no name. For exams only the receipt is kept for you; results stay with the instructor.
+          {source === 'offline' ? ' The server cannot be reached right now — showing the copy saved in this browser.' : ''}
+        </span>
       </p>
 
-      {history.length === 0 ? (
+      {history.length === 0 && exams.length === 0 ? (
         <div data-testid="progress-empty">
           <EmptyState
             icon="progress"
@@ -94,9 +101,20 @@ export function ProgressScreen() {
               Past consultations
             </h2>
             <div className="card stu-flush">
-              <SessionList records={history} repeat />
+              {history.length > 0 ? <SessionList records={history} repeat /> : <p className="muted history-none">No practice consultations stored.</p>}
             </div>
           </section>
+
+          {exams.length > 0 ? (
+            <section aria-labelledby="prog-exams-title">
+              <h2 id="prog-exams-title" className="stu-heading">
+                Past exams
+              </h2>
+              <div className="card stu-flush">
+                <ExamRunList runs={exams} />
+              </div>
+            </section>
+          ) : null}
         </>
       )}
 
@@ -114,7 +132,7 @@ export function ProgressScreen() {
               className="btn btn--dark btn--pill"
               data-testid="confirm-clear-history"
               onClick={() => {
-                practiceHistory.clear();
+                void practiceHistory.clear();
                 close();
               }}
             >
@@ -123,7 +141,7 @@ export function ProgressScreen() {
           </>
         }
       >
-        This removes {history.length === 1 ? 'the stored summary' : `all ${history.length} stored summaries`} from this browser. It cannot be undone.
+        This removes {history.length === 1 ? 'the stored summary' : `all ${history.length} stored summaries`} from the server and from this browser. Exam records are kept. It cannot be undone.
       </Dialog>
     </div>
   );

@@ -3,15 +3,23 @@ import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor
 import {
   type ApiError,
   CreateSessionRequest,
+  EndSessionRequest,
   type EndSessionResponse,
   type ExamList,
   type HealthView,
+  type InstructorRunList,
+  LearnerId,
   PlaybackReport,
+  type RunList,
+  type RunRecord,
+  type StickyNote,
   SubmitTurnRequest,
+  type TranscriptLine,
 } from '@vip/shared';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
 import type { ExamArchive } from './examArchive';
+import type { RunArchive } from './runArchive';
 import { SessionStore } from './sessionStore';
 import type { SpeechSynthesizer } from './tts';
 
@@ -31,6 +39,8 @@ export interface AppDeps {
   examDurationMs?: number;
   /** Where finished exams are kept across restarts. Without it, results live in memory only. */
   examArchive?: ExamArchive;
+  /** Finished practice and exam runs per learner. Without it there is no server-side history. */
+  runArchive?: RunArchive;
   logger?: boolean;
 }
 
@@ -82,12 +92,66 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   /** Store a finished exam. A failing disk must never break the consultation itself. */
   const archive = (session: PatientSession) => {
-    if (!deps.examArchive || !session.isExam || !session.isEnded) return;
+    if (!session.isEnded) return;
+    saveRun(session);
+    if (!deps.examArchive || !session.isExam) return;
     try {
       deps.examArchive.save(session.toExamListItem(), session.toInstructorView());
     } catch (error) {
       app.log.error(error);
     }
+  };
+
+  /** Which anonymous learner started a session, and the notes they handed in when it ended. */
+  const learners = new Map<string, string>();
+  const notesBySession = new Map<string, StickyNote[]>();
+  const endedAtBySession = new Map<string, string>();
+  /** These maps only ever hold a few strings per session, but a long-running server still bounds them. */
+  const remember = <V>(map: Map<string, V>, key: string, value: V) => {
+    if (map.size >= 2000) map.delete(map.keys().next().value as string);
+    map.set(key, value);
+  };
+
+  /** Keep the finished run for the learner's history. Safe to call again: it rewrites the same file. */
+  const saveRun = (session: PatientSession) => {
+    const learnerId = learners.get(session.sessionId);
+    if (!deps.runArchive || !learnerId) return;
+    try {
+      const view = session.toInstructorView();
+      const notes = notesBySession.get(session.sessionId) ?? [];
+      // Fixed at the first save, so saving the same run again does not move it in the history.
+      const endedAt = endedAtBySession.get(session.sessionId) ?? new Date().toISOString();
+      remember(endedAtBySession, session.sessionId, endedAt);
+      const disclosable = view.facts.filter((fact) => fact.status !== 'not_disclosable');
+      const base = {
+        id: session.sessionId,
+        endedAt: view.exam?.submittedAt ?? endedAt,
+        caseId: view.caseId,
+        personaId: view.persona.id,
+        patientName: session.toSessionView().case.patient.name,
+        notes,
+      };
+      const record: RunRecord = session.isExam
+        ? { kind: 'exam', ...base, persona: view.persona.label, receipt: session.toExamReceipt() }
+        : { kind: 'practice', ...base, summary: session.toSummaryView(), transcript: transcriptOf(view.turns) };
+      deps.runArchive.save({
+        learnerId,
+        record,
+        instructor: {
+          persona: view.persona.label,
+          turns: view.turns.filter((turn) => turn.student).length,
+          coverage: { found: disclosable.filter((fact) => fact.status === 'disclosed').length, total: disclosable.length },
+        },
+      });
+    } catch (error) {
+      app.log.error(error);
+    }
+  };
+
+  const learnerOf = (headers: Record<string, unknown>): string => {
+    const parsed = LearnerId.safeParse(headers['x-learner-id']);
+    if (!parsed.success) throw new HttpError(400, 'learner_id_required', 'A learner id is required for the history.');
+    return parsed.data;
   };
 
   const sessionOf = (id: string): PatientSession => {
@@ -146,6 +210,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
           : undefined,
     });
     store.add(session);
+    if (body.learnerId) remember(learners, session.sessionId, body.learnerId);
     if (deps.speech.available) deps.speech.warm(personaLines(loaded, body.personaId), session.voice.local, session.voice.speed);
     return reply.status(201).send(session.toSessionView());
   });
@@ -198,6 +263,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request): Promise<EndSessionResponse> => {
     const session = sessionOf(request.params.id);
+    // The notes arrive with the request that ends the consultation; a missing body means none.
+    const { notes } = EndSessionRequest.parse(request.body ?? {});
+    if (notes.length > 0) remember(notesBySession, session.sessionId, notes);
     const summary = session.end();
     archive(session);
     // Exam results go to the instructor; the candidate only gets a receipt.
@@ -248,10 +316,54 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return { exams };
   });
 
+  // ---- run history ---------------------------------------------------------------------------
+
+  // A learner's own finished runs. The id is an anonymous browser id: it separates learners on a
+  // shared demo server, it does not authenticate anyone.
+  app.get('/api/history', async (request): Promise<RunList> => ({
+    runs: (deps.runArchive?.list(learnerOf(request.headers)) ?? []).map((run) => run.record),
+  }));
+
+  app.delete('/api/history', async (request) => ({
+    removed: deps.runArchive?.clearPractice(learnerOf(request.headers)) ?? 0,
+  }));
+
+  app.get('/api/instructor/runs', async (request): Promise<InstructorRunList> => {
+    requireInstructor(request.headers);
+    return {
+      runs: (deps.runArchive?.listAll() ?? []).map(({ learnerId, record, instructor }) => ({
+        id: record.id,
+        kind: record.kind,
+        endedAt: record.endedAt,
+        learner: learnerId.slice(0, 8),
+        candidate: record.kind === 'exam' ? record.receipt.candidate : null,
+        patientName: record.patientName,
+        persona: instructor.persona,
+        turns: instructor.turns,
+        coverage: instructor.coverage,
+        notes: record.notes.length,
+        timedOut: record.kind === 'exam' ? record.receipt.timedOut : false,
+      })),
+    };
+  });
+
   // Contract placeholder for live voice (OpenAI Realtime, server-mediated WebRTC). See docs/API-CONTRACTS.md.
   app.post('/api/sessions/:id/realtime/offer', async () => {
     throw new HttpError(501, 'not_implemented', 'Live Realtime voice is not implemented yet.');
   });
 
   return app;
+}
+
+/** What was said, limited to what the student actually heard of each reply. */
+export function transcriptOf(turns: { student: { text: string } | null; patient: { text: string; segments: { text: string; heard: string }[] }; status: string }[]): TranscriptLine[] {
+  const lines: TranscriptLine[] = [];
+  for (const turn of turns) {
+    if (turn.student) lines.push({ role: 'student', text: turn.student.text, interrupted: false });
+    const heard = turn.patient.segments.filter((segment) => segment.heard === 'full').map((segment) => segment.text).join(' ');
+    const interrupted = turn.status === 'interrupted' || turn.status === 'cancelled';
+    if (heard || !interrupted) lines.push({ role: 'patient', text: heard || turn.patient.text, interrupted });
+    else lines.push({ role: 'patient', text: '', interrupted: true });
+  }
+  return lines;
 }

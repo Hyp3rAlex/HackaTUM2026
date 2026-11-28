@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { ACTIVITY_LABELS, EMOTION_LABELS } from '../../app/labels';
 import { instructorHref } from '../../app/useHashRoute';
 import { BRAND, BrandMark, Icon, ModeBadge, StatusBadge } from '../../ui';
+import { MAX_NOTES, NotesBoard } from '../notes/NotesBoard';
 import { AVATAR_UNAVAILABLE_NOTICE } from './controller';
 import type { ConsultationState, TranscriptEntry } from './controller';
 import { formatCountdown, isNearBottom, timeFraction } from './roomLogic';
@@ -31,6 +32,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const mic = state.mic;
   const micHint = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on — click to mute' : 'Microphone off — click to speak';
   const room = useRef<HTMLElement | null>(null);
+  const [panel, setPanel] = useState<'transcript' | 'notes'>('transcript');
   const { fullscreen, toggleFullscreen, fullscreenSupported } = useFullscreen(room);
 
   return (
@@ -170,11 +172,52 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
 
         <section className="studio-talk" aria-labelledby="talk-heading">
           <div className="studio-talk-header">
-            <h2 id="talk-heading">Conversation</h2>
-            <span className="muted">{mic.on ? 'Listening for your voice' : 'Live transcript'}</span>
+            <h2 id="talk-heading" className="visually-hidden">
+              {panel === 'notes' ? 'Your notes' : 'Conversation'}
+            </h2>
+            {/* Transcript and sticky notes share the panel (notes board by Max Ernst). */}
+            <div className="studio-tabs" role="tablist" aria-label="Transcript or notes" onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              const next = panel === 'notes' ? 'transcript' : 'notes';
+              setPanel(next);
+              event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="tab-${next}"]`)?.focus();
+            }}>
+              {(['transcript', 'notes'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`talk-tab-${id}`}
+                  aria-selected={panel === id}
+                  aria-controls="talk-panel"
+                  tabIndex={panel === id ? 0 : -1}
+                  className="studio-tab"
+                  data-testid={`tab-${id}`}
+                  onClick={() => setPanel(id)}
+                >
+                  <Icon name={id === 'notes' ? 'cases' : 'practice'} size={16} />
+                  {id === 'notes' ? 'Notes' : 'Transcript'}
+                  {id === 'notes' && state.notes.length > 0 ? <span className="studio-tab-count">{state.notes.length}/{MAX_NOTES}</span> : null}
+                </button>
+              ))}
+            </div>
+            <span className="muted">{mic.on ? 'Listening for your voice' : panel === 'notes' ? 'Double-click the board to add a note' : 'Live transcript'}</span>
           </div>
           <Notices state={state} onDismiss={actions.dismissNotice} />
-          <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={firstName} />
+          <div id="talk-panel" role="tabpanel" aria-labelledby={`talk-tab-${panel}`} className="studio-panel">
+            {panel === 'transcript' ? (
+              <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={firstName} />
+            ) : (
+              <>
+                <NotesBoard notes={state.notes} onChange={actions.setNotes} />
+                {state.partial ? (
+                  <p className="studio-partial" data-testid="transcript-partial" aria-hidden="true">
+                    Hearing you: {state.partial}
+                  </p>
+                ) : null}
+              </>
+            )}
+          </div>
           <Composer state={state} actions={actions} />
           <p className="studio-disclosure" data-testid="ai-disclosure">
             {BRAND.disclosure}
@@ -267,7 +310,8 @@ function Notices({ state, onDismiss }: { state: ConsultationState; onDismiss: (i
   );
 }
 
-function Transcript({ entries, partial, starting, patientName }: { entries: TranscriptEntry[]; partial: string; starting: boolean; patientName: string }) {
+/** Read-only when used on the feedback screen: pass the stored lines and no partial text. */
+export function Transcript({ entries, partial, starting, patientName }: { entries: TranscriptEntry[]; partial: string; starting: boolean; patientName: string }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   // Follow new messages only while the reader is at the bottom; scrolling up to re-read is respected.
   const following = useRef(true);
@@ -323,6 +367,12 @@ function Transcript({ entries, partial, starting, patientName }: { entries: Tran
               </span>
             ) : entry.role === 'student' && entry.pending ? (
               <span className="bubble-note">Sending…</span>
+            ) : null}
+            {entry.latency ? (
+              <span className="bubble-note" data-testid="transcript-latency" title="Time from your message being sent">
+                Reply {(entry.latency.replyMs / 1000).toFixed(1)} s
+                {entry.latency.audioMs !== undefined ? ` · audio ${(entry.latency.audioMs / 1000).toFixed(1)} s` : ''}
+              </span>
             ) : null}
           </div>
         ))}

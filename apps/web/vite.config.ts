@@ -13,6 +13,8 @@ if (existsSync(fromRoot('index.html'))) labInput.main = fromRoot('index.html');
 
 export default defineConfig({
   plugins: [react()],
+  // A second dev server (the end-to-end tests) needs its own cache, or Vite refuses to start it.
+  ...(process.env.VIP_VITE_CACHE_DIR ? { cacheDir: process.env.VIP_VITE_CACHE_DIR } : {}),
   server: { port: 5173, strictPort: true, proxy: { '/api': apiTarget } },
   preview: { port: 4173, proxy: { '/api': apiTarget } },
   // TalkingHead locates its audio worklet with `new URL('./playback-worklet.js', import.meta.url)`;

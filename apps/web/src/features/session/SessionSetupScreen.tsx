@@ -31,7 +31,7 @@ const PURPOSES: { id: Purpose; label: string; hint: string }[] = [
 const PRACTICE_STEPS = [
   'Talk to the patient by voice or text. What they share depends on what you ask and how you ask it.',
   'The patient’s mood is shown while you talk. You can reset and start over at any time.',
-  'Afterwards you get a summary: what you found, what you missed, and tips on your communication. It is kept in this browser only.',
+  'Afterwards you get a summary: what you found, what you missed, and tips on your communication. It is kept in your history, and you can download it.',
 ];
 
 const EXAM_RULES = [

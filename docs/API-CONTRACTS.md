@@ -29,6 +29,31 @@ Error codes: `invalid_request` (400), `unknown_persona` (400), `utterance_too_lo
 (404), `session_ended` / `session_not_ended` / `turn_limit` / `event_conflict` (409; the last means a `clientEventId` was reused with different text), `not_implemented` (501), `speech_unavailable` /
 `speech_failed` (503), `internal_error` (500).
 
+### Run history (server-side, file store)
+
+Finished practice and exam runs are written to `VIP_DATA_DIR/runs/<learnerId>/<sessionId>.json`
+(default `apps/api/.data`, gitignored), so they survive reloads and server restarts. There is no
+database service: `apps/api/src/runArchive.ts` is the only code that touches storage, and replacing
+it with a database means reimplementing its four methods.
+
+| Method | Path | Body → Response | Notes |
+|--------|------|-----------------|-------|
+| POST | `/api/sessions` | `learnerId` (optional) in the body | Without it the run is not kept |
+| POST | `/api/sessions/:id/end` | `{ notes?: StickyNote[] }` → summary or receipt | Notes are stored with the run (max 50) |
+| GET | `/api/history` | header `x-learner-id` → `RunList` | This learner's runs, newest first |
+| DELETE | `/api/history` | header `x-learner-id` → `{ removed }` | Removes practice runs; exam records are kept |
+| GET | `/api/instructor/runs` | → `InstructorRunList` | All learners; `x-instructor-key` if configured |
+
+- **Learner id**: a random id the browser makes up and keeps in `localStorage`
+  (`sentia.learner-id`). It groups runs on a shared demo server. It is not an account and not a
+  secret: anyone who knows an id can read that history. Clearing site data creates a new id.
+- **Practice run** (`PracticeRun`): the `SummaryView` the student was shown, their sticky notes, and
+  the transcript limited to what was heard.
+- **Exam run** (`ExamRun`): the receipt and the notes only. Results, coverage and transcript are
+  never returned to the learner; the instructor sees coverage in `InstructorRunItem`.
+- The browser keeps a fallback copy (`sentia.practice-history.v1`, `sentia.exam-history.v1`) without
+  transcripts, used only when the server cannot be reached.
+
 ### Turn lifecycle
 
 ```

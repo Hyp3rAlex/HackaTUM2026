@@ -1,12 +1,16 @@
-import { SummaryView } from '@vip/shared';
+import { ExamRun, type RunRecord, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
 /**
- * Practice history, kept in this browser only (localStorage). No account, no server copy.
+ * Run history. The server keeps finished practice and exam runs per anonymous learner id, so they
+ * survive reloads, a cleared tab and a server restart. This module mirrors them for the screens and
+ * keeps a small copy in localStorage so the workspace still shows something when the server is
+ * unreachable.
  *
- * Stored: the summary the student has already been shown, plus which case and personality it was.
- * Never stored: exam sessions, candidate identifiers, the raw transcript.
+ * Practice runs: the summary the student was shown, their notes, and the transcript.
+ * Exam runs: the receipt only. Results never reach the student's browser.
+ * The local copy leaves the transcript out; it is read from the server.
  */
 
 export const PracticeRecord = z.object({
@@ -18,10 +22,13 @@ export const PracticeRecord = z.object({
   personaId: z.string(),
   patientName: z.string(),
   summary: SummaryView,
+  notes: z.array(StickyNote).default([]),
+  transcript: z.array(TranscriptLine).default([]),
 });
 export type PracticeRecord = z.infer<typeof PracticeRecord>;
 
 export const HISTORY_KEY = 'sentia.practice-history.v1';
+export const EXAMS_KEY = 'sentia.exam-history.v1';
 export const MAX_RECORDS = 30;
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -157,62 +164,153 @@ function storage(): StorageLike | null {
   }
 }
 
-/** History that still works for the current visit when storage is unavailable. */
-class HistoryStore {
-  private records: PracticeRecord[];
-  private listeners = new Set<() => void>();
-  private readonly onStorage = (event: StorageEvent) => {
-    if (event.key !== null && event.key !== HISTORY_KEY) return;
-    this.records = parseHistory(storage()?.getItem(HISTORY_KEY) ?? null);
-    this.emit();
-  };
+export type HistorySource = 'local' | 'server' | 'offline';
 
-  constructor() {
-    this.records = parseHistory(storage()?.getItem(HISTORY_KEY) ?? null);
+/** The two server calls the store needs; injected so the store can be tested without a network. */
+export interface HistoryRemote {
+  list(): Promise<{ runs: RunRecord[] }>;
+  clear(): Promise<void>;
+}
+
+export function toPracticeRecord(run: Extract<RunRecord, { kind: 'practice' }>): PracticeRecord {
+  const { kind: _kind, ...rest } = run;
+  return { version: 1, ...rest };
+}
+
+function parseExams(raw: string | null): ExamRun[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.flatMap((item) => { const result = ExamRun.safeParse(item); return result.success ? [result.data] : []; }) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Merge what the server has with what this browser still holds. The server wins for runs it knows;
+ * local-only practice runs (made while the server was unreachable) are kept.
+ */
+export function mergeRuns(local: readonly PracticeRecord[], server: readonly RunRecord[]): { practice: PracticeRecord[]; exams: ExamRun[] } {
+  const fromServer = server.flatMap((run) => (run.kind === 'practice' ? [toPracticeRecord(run)] : []));
+  const known = new Set(fromServer.map((record) => record.id));
+  const practice = [...fromServer, ...local.filter((record) => !known.has(record.id))]
+    .sort((a, b) => b.endedAt.localeCompare(a.endedAt))
+    .slice(0, MAX_RECORDS);
+  const exams = server.flatMap((run) => (run.kind === 'exam' ? [run] : [])).sort((a, b) => b.endedAt.localeCompare(a.endedAt));
+  return { practice, exams };
+}
+
+interface Snapshot {
+  practice: PracticeRecord[];
+  exams: ExamRun[];
+  source: HistorySource;
+}
+
+/** History for the screens: synced with the server, cached locally, and usable without either. */
+export class HistoryStore {
+  private snapshot: Snapshot;
+  private listeners = new Set<() => void>();
+  private remote: HistoryRemote | null = null;
+  private syncing: Promise<void> | null = null;
+
+  constructor(private readonly store: () => StorageLike | null = storage) {
+    this.snapshot = {
+      practice: parseHistory(this.read(HISTORY_KEY)),
+      exams: parseExams(this.read(EXAMS_KEY)),
+      source: 'local',
+    };
+  }
+
+  /** Give the store its server and load the history from it. */
+  connect(remote: HistoryRemote): Promise<void> {
+    this.remote = remote;
+    return this.sync();
+  }
+
+  /** Fetch from the server. Concurrent calls share one request; failure keeps the local copy. */
+  sync(): Promise<void> {
+    if (!this.remote) return Promise.resolve();
+    this.syncing ??= this.remote
+      .list()
+      .then(({ runs }) => {
+        this.set({ ...mergeRuns(this.snapshot.practice, runs), source: 'server' });
+      })
+      .catch(() => {
+        this.set({ ...this.snapshot, source: 'offline' });
+      })
+      .finally(() => {
+        this.syncing = null;
+      });
+    return this.syncing;
   }
 
   subscribe = (listener: () => void): (() => void) => {
-    if (this.listeners.size === 0 && typeof window !== 'undefined') window.addEventListener('storage', this.onStorage);
     this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-      if (this.listeners.size === 0 && typeof window !== 'undefined') window.removeEventListener('storage', this.onStorage);
-    };
+    return () => this.listeners.delete(listener);
   };
 
-  getSnapshot = (): PracticeRecord[] => this.records;
+  getPractice = (): PracticeRecord[] => this.snapshot.practice;
+  getExams = (): ExamRun[] => this.snapshot.exams;
+  getSource = (): HistorySource => this.snapshot.source;
+  /** Kept for callers that only know the practice list. */
+  getSnapshot = (): PracticeRecord[] => this.snapshot.practice;
 
+  /** Show a run at once; the server already has it and the next sync confirms it. */
   add(record: PracticeRecord): void {
-    this.records = addRecord(this.records, record);
-    this.persist();
+    this.set({ ...this.snapshot, practice: addRecord(this.snapshot.practice, record) });
   }
 
-  clear(): void {
-    this.records = [];
+  addExam(run: ExamRun): void {
+    this.set({ ...this.snapshot, exams: [run, ...this.snapshot.exams.filter((item) => item.id !== run.id)] });
+  }
+
+  /** Removes the practice history here and on the server. Exam records stay with the instructor. */
+  async clear(): Promise<void> {
+    this.set({ ...this.snapshot, practice: [] });
     try {
-      storage()?.removeItem(HISTORY_KEY);
+      await this.remote?.clear();
     } catch {
-      /* nothing to remove */
+      this.set({ ...this.snapshot, source: 'offline' });
     }
-    this.emit();
   }
 
-  private persist(): void {
+  private set(next: Snapshot): void {
+    this.snapshot = next;
+    // The local copy is a fallback, so it stays small: no transcripts.
+    this.write(HISTORY_KEY, next.practice.length > 0 ? JSON.stringify(next.practice.map((record) => ({ ...record, transcript: [] }))) : null);
+    this.write(EXAMS_KEY, next.exams.length > 0 ? JSON.stringify(next.exams) : null);
+    for (const listener of this.listeners) listener();
+  }
+
+  private read(key: string): string | null {
     try {
-      storage()?.setItem(HISTORY_KEY, JSON.stringify(this.records));
+      return this.store()?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private write(key: string, value: string | null): void {
+    try {
+      if (value === null) this.store()?.removeItem(key);
+      else this.store()?.setItem(key, value);
     } catch {
       /* quota or blocked: the history stays in memory for this visit */
     }
-    this.emit();
-  }
-
-  private emit(): void {
-    for (const listener of this.listeners) listener();
   }
 }
 
 export const practiceHistory = new HistoryStore();
 
 export function usePracticeHistory(): PracticeRecord[] {
-  return useSyncExternalStore(practiceHistory.subscribe, practiceHistory.getSnapshot);
+  return useSyncExternalStore(practiceHistory.subscribe, practiceHistory.getPractice);
+}
+
+export function useExamRuns(): ExamRun[] {
+  return useSyncExternalStore(practiceHistory.subscribe, practiceHistory.getExams);
+}
+
+export function useHistorySource(): HistorySource {
+  return useSyncExternalStore(practiceHistory.subscribe, practiceHistory.getSource);
 }

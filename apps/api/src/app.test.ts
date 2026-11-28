@@ -1,8 +1,12 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExamList, HealthView, InstructorView, SessionView, SummaryView, TurnView } from '@vip/shared';
+import { ExamList, HealthView, InstructorRunList, InstructorView, RunList, SessionView, SummaryView, TurnView } from '@vip/shared';
 import { describe, expect, it } from 'vitest';
 import { buildApp, personaLines } from './app';
 import { loadCases } from './cases';
+import { RunArchive } from './runArchive';
 import { NoSpeech, type SpeechSynthesizer } from './tts';
 
 const cases = loadCases(fileURLToPath(new URL('../../../cases', import.meta.url)));
@@ -253,5 +257,93 @@ describe('exam archive', () => {
     const view = InstructorView.parse((await restarted.inject({ url: `/api/instructor/sessions/${id}` })).json());
     expect(view.exam?.candidate).toBe('B-7');
     expect((await restarted.inject({ url: '/api/instructor/sessions/..%2F..%2Fetc' })).statusCode).toBe(404);
+  });
+
+  describe('run history', () => {
+    const LEARNER = 'learner-aaaa-1111';
+    const OTHER = 'learner-bbbb-2222';
+    const note = { id: 'n1', title: 'Smoking', text: 'says now and then', color: 'yellow', x: 10, y: 12 };
+
+    async function setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'vip-runs-'));
+      const runArchive = new RunArchive(dir);
+      const app = buildApp({ cases, speech: new NoSpeech(), runArchive, examDurationMs: 60_000 });
+      const create = async (learnerId: string | undefined, extra: object = {}) =>
+        (await app.inject({ method: 'POST', url: '/api/sessions', ...json({ caseId: 'chest-pain-01', personaId: 'anxious', learnerId, ...extra }) })).json().sessionId as string;
+      const history = async (learnerId: string) => RunList.parse((await app.inject({ url: '/api/history', headers: { 'x-learner-id': learnerId } })).json()).runs;
+      return { app, dir, runArchive, create, history };
+    }
+
+    it('keeps a finished practice run with notes and the heard transcript, per learner', async () => {
+      const { app, dir, create, history } = await setup();
+      const id = await create(LEARNER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?') });
+      expect(await history(LEARNER)).toEqual([]);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({ notes: [note] }) });
+
+      const [run] = await history(LEARNER);
+      expect(run).toMatchObject({ kind: 'practice', id, caseId: 'chest-pain-01', personaId: 'anxious', patientName: 'Klaus Becker', notes: [note] });
+      if (run?.kind !== 'practice') throw new Error('expected a practice run');
+      expect(run.summary.coverage.found).toBe(1);
+      expect(run.transcript.map((line) => line.role)).toEqual(['patient', 'student', 'patient']);
+      expect(run.transcript[1]?.text).toBe('Do you smoke?');
+      // Another learner sees nothing, and the learner view carries no instructor data.
+      expect(await history(OTHER)).toEqual([]);
+      expect(JSON.stringify(run)).not.toMatch(/expectedDiagnosis|minTrust|"statement"|factId/);
+
+      // A new server instance on the same directory still has it.
+      const restarted = buildApp({ cases, speech: new NoSpeech(), runArchive: new RunArchive(dir) });
+      const again = RunList.parse((await restarted.inject({ url: '/api/history', headers: { 'x-learner-id': LEARNER } })).json()).runs;
+      expect(again.map((item) => item.id)).toEqual([id]);
+    });
+
+    it('stores an exam as a receipt only, and never its results', async () => {
+      const { app, create, history } = await setup();
+      const id = await create(LEARNER, { purpose: 'exam', candidate: 'A-1042' });
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?') });
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({}) });
+      const [run] = await history(LEARNER);
+      expect(run).toMatchObject({ kind: 'exam', id, receipt: { candidate: 'A-1042', turns: 1 } });
+      expect(JSON.stringify(run)).not.toMatch(/coverage|summary|transcript|Twenty a day/);
+
+      const list = InstructorRunList.parse((await app.inject({ url: '/api/instructor/runs' })).json()).runs;
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ kind: 'exam', candidate: 'A-1042', learner: LEARNER.slice(0, 8), turns: 1, coverage: { found: 1 } });
+    });
+
+    it('does not store runs without a learner id, and rejects bad ids and oversized notes', async () => {
+      const { app, runArchive, create } = await setup();
+      const id = await create(undefined);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end` });
+      expect(runArchive.listAll()).toEqual([]);
+
+      expect((await app.inject({ url: '/api/history' })).statusCode).toBe(400);
+      expect((await app.inject({ url: '/api/history', headers: { 'x-learner-id': '../../etc' } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url: '/api/sessions', ...json({ caseId: 'chest-pain-01', personaId: 'anxious', learnerId: '../x' }) })).statusCode).toBe(400);
+      const second = await create(LEARNER);
+      const tooMany = Array.from({ length: 51 }, (_, index) => ({ ...note, id: `n${index}` }));
+      expect((await app.inject({ method: 'POST', url: `/api/sessions/${second}/end`, ...json({ notes: tooMany }) })).statusCode).toBe(400);
+    });
+
+    it('clears practice runs for one learner but keeps exam records', async () => {
+      const { app, create, history } = await setup();
+      const practice = await create(LEARNER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${practice}/end`, ...json({}) });
+      const exam = await create(LEARNER, { purpose: 'exam', candidate: 'A-1' });
+      await app.inject({ method: 'POST', url: `/api/sessions/${exam}/end`, ...json({}) });
+      const others = await create(OTHER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${others}/end`, ...json({}) });
+
+      const cleared = await app.inject({ method: 'DELETE', url: '/api/history', headers: { 'x-learner-id': LEARNER } });
+      expect(cleared.json()).toEqual({ removed: 1 });
+      expect((await history(LEARNER)).map((run) => run.kind)).toEqual(['exam']);
+      expect(await history(OTHER)).toHaveLength(1);
+    });
+
+    it('requires the instructor key for the list of all runs', async () => {
+      const app = buildApp({ cases, speech: new NoSpeech(), instructorKey: 'secret-key', runArchive: new RunArchive(mkdtempSync(join(tmpdir(), 'vip-runs-'))) });
+      expect((await app.inject({ url: '/api/instructor/runs' })).statusCode).toBe(401);
+      expect((await app.inject({ url: '/api/instructor/runs', headers: { 'x-instructor-key': 'secret-key' } })).statusCode).toBe(200);
+    });
   });
 });

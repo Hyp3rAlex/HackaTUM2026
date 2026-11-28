@@ -11,7 +11,7 @@ const cx = (...parts: (string | false | null | undefined)[]): string => parts.fi
 
 // ---- app shell --------------------------------------------------------------------------------
 
-export type NavKey = 'overview' | 'cases' | 'practice' | 'exam' | 'progress' | 'exam-results' | 'session-analysis';
+export type NavKey = 'overview' | 'cases' | 'practice' | 'exam' | 'progress' | 'exam-results' | 'run-history' | 'session-analysis';
 
 interface NavItem {
   key: NavKey;
@@ -31,6 +31,7 @@ const STUDENT_NAV: NavItem[] = [
 
 const INSTRUCTOR_NAV: NavItem[] = [
   { key: 'exam-results', label: 'Exam results', short: 'Exams', href: '#/instructor/exams', icon: 'flag' },
+  { key: 'run-history', label: 'Run history', short: 'History', href: '#/instructor/history', icon: 'history' },
 ];
 
 /** MOCK = deterministic engine. LIVE = a language model helps read questions and word replies. */
