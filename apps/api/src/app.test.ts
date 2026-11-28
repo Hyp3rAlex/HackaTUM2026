@@ -214,3 +214,35 @@ describe('exam mode api', () => {
     expect(ExamList.parse((await app.inject({ url: '/api/instructor/exams' })).json()).exams).toEqual([]);
   });
 });
+
+describe('exam archive', () => {
+  it('keeps finished exams across a restart and serves their instructor view', async () => {
+    const { mkdtempSync, readdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { ExamArchive } = await import('./examArchive');
+    const dir = mkdtempSync(join(tmpdir(), 'vip-exams-'));
+
+    const first = buildApp({ cases, speech: new NoSpeech(), examArchive: new ExamArchive(dir) });
+    const created = await first.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      ...json({ caseId: 'chest-pain-01', personaId: 'downplayer', purpose: 'exam', candidate: 'B-7' }),
+    });
+    const id = SessionView.parse(created.json()).sessionId;
+    await first.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('When did it start?') });
+    await first.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({}) });
+    expect(readdirSync(dir)).toEqual([`${id}.json`]);
+
+    // A broken file is skipped, not fatal.
+    writeFileSync(join(dir, 'garbage.json'), '{ nope');
+    const warnings: string[] = [];
+    const restarted = buildApp({ cases, speech: new NoSpeech(), examArchive: new ExamArchive(dir, (m) => warnings.push(m)) });
+    const list = ExamList.parse((await restarted.inject({ url: '/api/instructor/exams' })).json());
+    expect(list.exams.map((item) => item.candidate)).toEqual(['B-7']);
+    expect(warnings).toHaveLength(1);
+    const view = InstructorView.parse((await restarted.inject({ url: `/api/instructor/sessions/${id}` })).json());
+    expect(view.exam?.candidate).toBe('B-7');
+    expect((await restarted.inject({ url: '/api/instructor/sessions/..%2F..%2Fetc' })).statusCode).toBe(404);
+  });
+});

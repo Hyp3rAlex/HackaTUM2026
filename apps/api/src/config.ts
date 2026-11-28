@@ -25,6 +25,8 @@ const Env = z.object({
   /** Hard cap on model calls per server run, to protect a capped key. */
   VIP_LLM_MAX_CALLS: z.coerce.number().int().min(0).default(400),
   VIP_MAX_SESSIONS: z.coerce.number().int().min(1).default(50),
+  /** Where finished exams are stored. Default apps/api/.data. */
+  VIP_DATA_DIR: z.string().optional(),
   /** Length of an exam consultation. */
   VIP_EXAM_MINUTES: z.coerce.number().min(1).max(120).default(10),
   VIP_SESSION_TTL_MINUTES: z.coerce.number().int().min(1).default(120),
@@ -54,6 +56,7 @@ export interface Config {
   maxSessions: number;
   sessionTtlMs: number;
   examDurationMs: number;
+  dataDir: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -83,5 +86,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxSessions: parsed.VIP_MAX_SESSIONS,
     sessionTtlMs: parsed.VIP_SESSION_TTL_MINUTES * 60_000,
     examDurationMs: parsed.VIP_EXAM_MINUTES * 60_000,
+    dataDir: parsed.VIP_DATA_DIR ?? fileURLToPath(new URL('../.data', import.meta.url)),
   };
 }

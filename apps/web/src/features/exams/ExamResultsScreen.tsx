@@ -52,7 +52,7 @@ export function ExamResultsScreen() {
         <div>
           <p className="eyebrow">Instructor (demo — not access controlled)</p>
           <h1>Exam results</h1>
-          <p className="muted">Exam consultations on this server, newest first. Kept in memory: a server restart clears them.</p>
+          <p className="muted">Exam consultations on this server, newest first. Finished exams are saved on the server.</p>
         </div>
         <a className="btn btn--soft btn--pill" href="#/">
           Back to the start

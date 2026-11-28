@@ -108,8 +108,10 @@ No accounts: a demo of how instructors could use the patient for exams.
   mood and a link to the full instructor view. Guarded by `INSTRUCTOR_KEY` when set.
 - Verified: 3 engine tests, 2 API tests, 1 route test, 1 new Playwright test (5/5 e2e pass), and
   screenshots of all four screens at 1366×768.
-- Limits: results live in memory (lost on restart; the session store keeps at most 50 sessions for
-  2 hours). Not real access control: in production this would sit behind the university's SSO.
+- Finished exams are saved as JSON in `apps/api/.data/exams/` (gitignored; `VIP_DATA_DIR` to move it),
+  so the results list and each exam's instructor view survive a server restart. Exams still running
+  during a restart are lost. Not real access control: in production this would sit behind the
+  university's SSO.
 
 ## Test harness (component 13, branch `petra`, 2026-11-28 night)
 

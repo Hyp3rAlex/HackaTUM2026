@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type AppDeps, buildApp } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
+import { ExamArchive } from './examArchive';
 import { LlmInterpreter, LlmPhraser } from './llm/helpers';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
 import { KokoroSpeech, NoSpeech } from './tts';
@@ -42,6 +44,7 @@ const app = buildApp({
   maxSessions: config.maxSessions,
   sessionTtlMs: config.sessionTtlMs,
   examDurationMs: config.examDurationMs,
+  examArchive: new ExamArchive(join(config.dataDir, 'exams'), (message) => console.warn(`[exams] ${message}`)),
 });
 
 await app.listen({ host: config.host, port: config.port });

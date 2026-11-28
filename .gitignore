@@ -26,3 +26,6 @@ apps/api/.cache/
 
 # harness raw data (the Markdown reports are committed)
 reports/*.json
+
+# stored exam results (apps/api/src/examArchive.ts)
+apps/api/.data/

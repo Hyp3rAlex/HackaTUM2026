@@ -11,6 +11,7 @@ import {
 } from '@vip/shared';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
+import type { ExamArchive } from './examArchive';
 import { SessionStore } from './sessionStore';
 import type { SpeechSynthesizer } from './tts';
 
@@ -26,6 +27,8 @@ export interface AppDeps {
   sessionTtlMs?: number;
   /** Exam length. Default 10 minutes. */
   examDurationMs?: number;
+  /** Where finished exams are kept across restarts. Without it, results live in memory only. */
+  examArchive?: ExamArchive;
   logger?: boolean;
 }
 
@@ -73,6 +76,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const live = Boolean(deps.llm?.interpreter || deps.llm?.phraser);
   const helpers: TurnHelpers = live ? { interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
   const store = new SessionStore(deps.maxSessions ?? 50, deps.sessionTtlMs ?? 2 * 60 * 60 * 1000);
+
+  /** Store a finished exam. A failing disk must never break the consultation itself. */
+  const archive = (session: PatientSession) => {
+    if (!deps.examArchive || !session.isExam || !session.isEnded) return;
+    try {
+      deps.examArchive.save(session.toExamListItem(), session.toInstructorView());
+    } catch (error) {
+      app.log.error(error);
+    }
+  };
 
   const sessionOf = (id: string): PatientSession => {
     const session = store.get(id);
@@ -140,7 +153,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>('/api/sessions/:id/turns', async (request) => {
     const session = sessionOf(request.params.id);
     const body = SubmitTurnRequest.parse(request.body);
-    return session.toTurnView(await session.submitTurnAsync(body, helpers));
+    try {
+      return session.toTurnView(await session.submitTurnAsync(body, helpers));
+    } finally {
+      // The deadline may have ended the exam during this request.
+      archive(session);
+    }
   });
 
   app.post<{ Params: { id: string; turnId: string } }>('/api/sessions/:id/turns/:turnId/playback', async (request) => {
@@ -175,6 +193,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request): Promise<EndSessionResponse> => {
     const session = sessionOf(request.params.id);
     const summary = session.end();
+    archive(session);
     // Exam results go to the instructor; the candidate only gets a receipt.
     return session.isExam ? session.toExamReceipt() : summary;
   });
@@ -196,22 +215,30 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   app.get<{ Params: { id: string } }>('/api/instructor/sessions/:id', async (request) => {
     requireInstructor(request.headers);
-    const session = sessionOf(request.params.id);
-    session.enforceDeadline();
+    const session = store.get(request.params.id);
+    if (!session) {
+      // A finished exam from before a restart.
+      const stored = deps.examArchive?.get(request.params.id);
+      if (stored) return stored.view;
+      return sessionOf(request.params.id);
+    }
+    if (session.enforceDeadline()) archive(session);
     return session.toInstructorView();
   });
 
   // Exam results, newest first. Held in memory: they are lost when the server restarts.
   app.get('/api/instructor/exams', async (request): Promise<ExamList> => {
     requireInstructor(request.headers);
-    const exams = store
+    const live = store
       .all()
       .filter((session) => session.isExam)
       .map((session) => {
-        session.enforceDeadline();
+        if (session.enforceDeadline()) archive(session);
         return session.toExamListItem();
-      })
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      });
+    const seen = new Set(live.map((item) => item.sessionId));
+    const stored = (deps.examArchive?.list() ?? []).filter((item) => !seen.has(item.sessionId));
+    const exams = [...live, ...stored].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
     return { exams };
   });
 
