@@ -536,17 +536,18 @@ export class LocalAvatarProvider implements AvatarProvider {
 
   /**
    * Portrait lighting instead of TalkingHead's default (a strong blue-grey light from behind on the
-   * right, which made skin look pale and cold): a warm key light front-right, a soft fill from the
+   * right, which made skin look pale and cold): a warm key light front-right that casts soft
+   * shadows (nose, brows, hair on the face; TalkingHead disables shadows), a dimmer fill from the
    * left, a cool rim light from behind-above, and gentler room reflections. Cosmetic only.
    */
   private async studioLighting(head: TalkingHead): Promise<void> {
     try {
       head.setLighting({
         lightAmbientColor: 0xfff1e6,
-        lightAmbientIntensity: 0.8,
+        lightAmbientIntensity: 0.45,
         // Spherical coordinates around the avatar: phi from straight up, theta from the camera side.
         lightDirectColor: 0xffe8d2,
-        lightDirectIntensity: 3.2,
+        lightDirectIntensity: 3.6,
         lightDirectPhi: 1.05,
         lightDirectTheta: 0.65,
         lightSpotColor: 0xd6e4ff,
@@ -556,14 +557,49 @@ export class LocalAvatarProvider implements AvatarProvider {
         lightSpotDispersion: 0.8,
       });
       const three = await import('three');
-      const fill = new three.DirectionalLight(0xffeedd, 1.1);
+      const fill = new three.DirectionalLight(0xffeedd, 0.7);
       fill.position.setFromSphericalCoords(2, 1.35, -0.9);
       head.scene?.add(fill);
-      if (head.scene) head.scene.environmentIntensity = 0.55;
+      if (head.scene) head.scene.environmentIntensity = 0.4;
       if (head.renderer) head.renderer.toneMappingExposure = 1.05;
+      this.faceShadows(head, three);
     } catch {
       // Lighting is cosmetic; keep TalkingHead's defaults if anything is unexpected.
     }
+  }
+
+  /** Soft self-shadowing from the key light, aimed and fitted around the head. */
+  private faceShadows(head: TalkingHead, three: typeof import('three')): void {
+    const key = head.lightDirect as InstanceType<typeof three.DirectionalLight> | undefined;
+    const root = head.armature as InstanceType<typeof three.Object3D> | undefined;
+    if (!head.renderer || !head.scene || !key || !root) return;
+    head.renderer.shadowMap.enabled = true;
+    head.renderer.shadowMap.type = three.PCFSoftShadowMap;
+    const eyeY = head.avatarHeight - 0.2;
+    // Aim at the face instead of the origin (the feet), keeping the light's direction.
+    const direction = key.position.clone().normalize();
+    key.target.position.set(0, eyeY, 0);
+    key.position.copy(direction.multiplyScalar(3)).add(key.target.position);
+    head.scene.add(key.target);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    const camera = key.shadow.camera;
+    camera.left = -0.45;
+    camera.right = 0.45;
+    camera.top = 0.45;
+    camera.bottom = -0.6;
+    camera.near = 0.5;
+    camera.far = 6;
+    camera.updateProjectionMatrix();
+    root.traverse((object) => {
+      if ((object as InstanceType<typeof three.Mesh>).isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
   }
 
   /**

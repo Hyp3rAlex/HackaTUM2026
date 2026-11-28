@@ -77,7 +77,11 @@ declare module '@met4citizen/talkinghead' {
     avatarHeight: number;
     camera: { fov: number; position: { y: number } } | null;
     armature: unknown;
-    renderer: { info: { render: { frame: number } }; toneMappingExposure: number } | null;
+    renderer: { info: { render: { frame: number } }; toneMappingExposure: number; shadowMap: { enabled: boolean; type: number } } | null;
+    /** The key light (THREE.DirectionalLight). */
+    lightDirect: unknown;
+    /** The loaded avatar's root object (THREE.Object3D). */
+    armature: unknown;
     scene: { add(object: unknown): void; environmentIntensity?: number } | null;
     setLighting(options: Record<string, number>): void;
     lookAt(x: number, y: number, ms: number): void;
