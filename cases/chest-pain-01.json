@@ -171,7 +171,9 @@
           "what's been happening",
           "what's wrong",
           "what is wrong",
-          "what's troubling"
+          "what's troubling",
+          "tired",
+          "been going on"
         ]
       },
       {
@@ -198,7 +200,11 @@
           "what does it feel",
           "where does it hurt",
           "hurts",
-          "point to"
+          "point to",
+          "how would you describe",
+          "what's it like",
+          "what is it like",
+          "your chest"
         ]
       },
       {
@@ -206,14 +212,15 @@
         "label": "When it started",
         "cues": [
           "when did",
-          "how long have",
-          "how long has",
           "since when",
           "started",
           "how did it start",
           "first notice",
           "begin",
-          "began"
+          "began",
+          "how long have you had",
+          "how long has it been",
+          "how long has this"
         ]
       },
       {
@@ -235,7 +242,10 @@
           "set it off",
           "sets it off",
           "walking",
-          "exertion"
+          "exertion",
+          "stairs",
+          "climb",
+          "when you walk"
         ]
       },
       {
@@ -325,7 +335,6 @@
         "label": "Past medical history",
         "cues": [
           "medical condition",
-          "health problem",
           "health condition",
           "blood pressure",
           "past medical",
@@ -340,7 +349,9 @@
           "general health",
           "medical problem",
           "other problems",
-          "health issue"
+          "health issue",
+          "you have any health problem",
+          "your health"
         ]
       },
       {
@@ -424,7 +435,6 @@
         "key": "family_history",
         "label": "Family history",
         "cues": [
-          "family",
           "father",
           "mother",
           "parents",
@@ -435,7 +445,13 @@
           "relatives",
           "brother",
           "sister",
-          "siblings"
+          "siblings",
+          "family history",
+          "runs in the family",
+          "family members",
+          "in the family",
+          "about your family",
+          "your family"
         ]
       },
       {
@@ -503,7 +519,8 @@
           "at home",
           "who's at home",
           "who is at home",
-          "live alone"
+          "live alone",
+          "have a family"
         ]
       },
       {
@@ -512,6 +529,25 @@
         "cues": [
           "cholesterol",
           "lipid"
+        ]
+      },
+      {
+        "key": "sleep",
+        "label": "Sleep",
+        "cues": [
+          "sleep",
+          "slept",
+          "sleeping"
+        ]
+      },
+      {
+        "key": "stress",
+        "label": "Stress",
+        "cues": [
+          "stress",
+          "under pressure",
+          "how are you coping",
+          "how are you feeling in yourself"
         ]
       }
     ],
@@ -535,7 +571,11 @@
           "tight",
           "band",
           "squeez"
-        ]
+        ],
+        "repeat": {
+          "default": "Like I said, it's tight, like a band.",
+          "anxious": "I told you, it goes tight. Like a band squeezing."
+        }
       },
       {
         "factId": "pc_onset",
@@ -549,7 +589,11 @@
         },
         "leakTerms": [
           "tuesday"
-        ]
+        ],
+        "repeat": {
+          "default": "Since Tuesday, like I said.",
+          "anxious": "Since Tuesday. Five days. I've been counting."
+        }
       },
       {
         "factId": "pc_trigger",
@@ -563,7 +607,11 @@
         },
         "leakTerms": [
           "stairs"
-        ]
+        ],
+        "repeat": {
+          "default": "The stairs at the depot, mostly. Like I said.",
+          "anxious": "The stairs at the depot. I told you, every time."
+        }
       },
       {
         "factId": "pc_relief",
@@ -620,7 +668,11 @@
         },
         "leakTerms": [
           "puffed"
-        ]
+        ],
+        "repeat": {
+          "default": "Like I said, a bit puffed out on the stairs.",
+          "anxious": "Puffed out on the stairs, like I said."
+        }
       },
       {
         "factId": "assoc_negatives",
@@ -663,7 +715,11 @@
         },
         "leakTerms": [
           "blood pressure tablet"
-        ]
+        ],
+        "repeat": {
+          "default": "Just the blood pressure tablets, like I said.",
+          "anxious": "Only the blood pressure tablets. The little white one."
+        }
       },
       {
         "factId": "med_adherence",
@@ -715,7 +771,11 @@
           "thirty",
           "20",
           "30"
-        ]
+        ],
+        "repeat": {
+          "default": "Twenty a day. I did say.",
+          "anxious": "Twenty a day. I know, I know."
+        }
       },
       {
         "factId": "sh_alcohol",
@@ -833,6 +893,26 @@
           "default": "Married. Sabine. Two kids, both grown up and moved out.",
           "anxious": "I'm married, to Sabine. Two children, both grown up. She's the one who made me come."
         }
+      },
+      {
+        "id": "bio_sleep",
+        "topics": [
+          "sleep"
+        ],
+        "lay": {
+          "default": "Same as ever, I suppose.",
+          "anxious": "Badly, these last few nights. I lie awake thinking about it."
+        }
+      },
+      {
+        "id": "bio_stress",
+        "topics": [
+          "stress"
+        ],
+        "lay": {
+          "default": "Bus driving's no holiday. I manage.",
+          "anxious": "Since this started, yes. I can't switch off."
+        }
       }
     ],
     "personas": [
@@ -847,7 +927,7 @@
         },
         "multipliers": {
           "empathy": {
-            "trust": 0.8
+            "trust": 1
           },
           "reassurance": {
             "anxiety": 0.5

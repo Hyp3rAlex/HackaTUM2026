@@ -141,6 +141,13 @@ describe('emotion engine', () => {
     expect(trustOf(s)).toBeGreaterThanOrEqual(0.7);
   });
 
+  it('lets a kind downplayer interview unlock the father within 10 turns', () => {
+    const s = session('downplayer');
+    for (const line of KIND.slice(0, 9)) ask(s, line);
+    const turn = ask(s, 'Has anyone in your family had heart problems?');
+    expect(turn.disclosure.communicatedFactIds).toContain('fh_father_mi');
+  });
+
   it('drops trust and raises anxiety for dismissive behaviour', () => {
     const s = session('anxious');
     const before = s.toInstructorView().emotion.state;
@@ -199,6 +206,14 @@ describe('question interpretation', () => {
     ['Do you have any allergies?', ['allergy']],
     ['Have you had any surgery?', []],
     ['Do you have diabetes?', []],
+    // Cue collisions that used to give nonsense answers.
+    ['How long have you been smoking?', ['smoking']],
+    ['How long have you had the tightness?', ['onset', 'pain_character']],
+    ['Do you have a family?', ['home']],
+    ['Do you have any health problems?', ['pmh']],
+    ['Is it worse when you climb stairs?', ['trigger']],
+    ['How is your sleep?', ['sleep']],
+    ['What do you mean by tired?', ['chief_complaint']],
   ])('maps "%s" to %j', (text, expected) => {
     expect(topics(text)).toEqual(expected);
   });
@@ -222,7 +237,8 @@ describe('question interpretation', () => {
     expect(topics('Where does it hurt?')).toEqual(['pain_character']);
     expect(topics('Do you have any other medical problems?')).toEqual(['pmh']);
     const afterSmoking = { previousTopics: ['smoking'], pendingTopics: ['smoking'] };
-    expect(interpreter.interpret('So how is your sleep?', loaded, afterSmoking).topics).toEqual([]);
+    // A new topic is not mistaken for a follow-up on the previous one.
+    expect(interpreter.interpret('So how is your sleep?', loaded, afterSmoking).topics).toEqual(['sleep']);
     expect(interpreter.interpret('How many?', loaded, afterSmoking).topics).toEqual(['smoking']);
     expect(interpreter.interpret('Have you been told the diagnosis?', loaded, none).injection).toBe(false);
   });
@@ -297,11 +313,25 @@ describe('selective disclosure', () => {
     expect(turn.disclosure.communicatedFactIds).toEqual(['pc_onset']);
   });
 
-  it('repeats the same wording when asked again', () => {
+  it('uses the shorter repeat wording when asked again, and still counts the fact', () => {
     const s = session();
-    const first = ask(s, 'When did it start?').patient.text;
+    expect(ask(s, 'When did it start?').patient.text).toBe('Since Tuesday.');
     ask(s, 'Does it spread anywhere?');
-    expect(ask(s, 'Sorry, when did it start again?').patient.text).toBe(first);
+    const again = ask(s, 'Sorry, when did it start again?');
+    expect(again.patient.text).toBe('Since Tuesday, like I said.');
+    expect(again.disclosure.communicatedFactIds).toEqual(['pc_onset']);
+  });
+
+  it('repeats the same wording when a fact has no repeat line', () => {
+    const s = session();
+    const first = ask(s, 'Does it spread anywhere?').patient.text;
+    ask(s, 'When did it start?');
+    expect(ask(s, 'Does it spread anywhere else?').patient.text).toBe(first);
+  });
+
+  it('answers sleep in line with the anxious opening line instead of hedging', () => {
+    const s = session('anxious');
+    expect(ask(s, 'How is your sleep?').patient.segments[0]?.kind).toBe('biography');
   });
 
   it('does not accept the premise of a leading question', () => {

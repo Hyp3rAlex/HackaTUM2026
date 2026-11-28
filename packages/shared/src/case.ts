@@ -130,6 +130,8 @@ export const DisclosureRule = z.object({
   lay: Lay,
   /** Optional evasive first answer; the full answer follows once this one has been heard. */
   vague: Lay.optional(),
+  /** Optional shorter wording once the student has already heard the full answer. */
+  repeat: Lay.optional(),
   /** Required for `needs_trust`. Must be evasive, never a false statement about the fact. */
   deflection: Lay.optional(),
   /** Words that give the fact away. Used to prove a locked fact did not leak into a reply. */

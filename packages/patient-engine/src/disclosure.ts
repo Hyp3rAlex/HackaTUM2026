@@ -66,7 +66,10 @@ function segmentFor(rule: DisclosureRule, loaded: LoadedCase, persona: Persona, 
     return { kind: 'vague', text: vague, factIds: [], vagueFactIds: [id], lockedFactIds: [] };
   }
   const negative = loaded.factById.get(id)?.polarity === 'negative';
-  return { kind: negative ? 'negative' : 'fact', text: layFor(rule.lay, persona.id) ?? '', factIds: [id], vagueFactIds: [], lockedFactIds: [] };
+  // Asked again: "Like I said, ..." instead of the identical sentence.
+  const repeat = state.communicated.has(id) ? layFor(rule.repeat, persona.id) : undefined;
+  const text = repeat ?? layFor(rule.lay, persona.id) ?? '';
+  return { kind: negative ? 'negative' : 'fact', text, factIds: [id], vagueFactIds: [], lockedFactIds: [] };
 }
 
 function asideFor(persona: Persona, state: DisclosureState): string | undefined {

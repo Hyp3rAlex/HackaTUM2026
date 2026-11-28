@@ -34,7 +34,12 @@ export function personaLines(loaded: LoadedCase, personaId: string): string[] {
   const { rules, biography } = loaded.data.interview;
   const lines = [
     persona.openingLine,
-    ...rules.flatMap((rule) => [layFor(rule.vague, personaId), layFor(rule.lay, personaId), layFor(rule.deflection, personaId)]),
+    ...rules.flatMap((rule) => [
+      layFor(rule.vague, personaId),
+      layFor(rule.lay, personaId),
+      layFor(rule.deflection, personaId),
+      layFor(rule.repeat, personaId),
+    ]),
     ...biography.map((item) => layFor(item.lay, personaId)),
     ...persona.unknownReplies,
     ...persona.acknowledgements,

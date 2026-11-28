@@ -70,11 +70,40 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
 
+## Conversation tuning (branch `petra`, 2026-11-28)
+
+Verified by unit tests (116 pass), typecheck, build, `validate:case`, and scripted interviews against
+the running API for both personas.
+
+- Cue collisions fixed: "How long have you been smoking?" no longer answers "Since Tuesday";
+  "Do you have a family?" now goes to home life; "health problems" of parents no longer adds the
+  patient's own history. New cues for tired, "been going on", describe, stairs/climb.
+- New topics `sleep` and `stress` with biography lines, so the anxious opening line ("I've hardly
+  slept") is no longer contradicted by a hedge. Wording is draft, pending medical review.
+- New optional `repeat` wording per rule: a fact asked again gets "Since Tuesday, like I said."
+  instead of the identical sentence. Six facts have one so far.
+- Downplayer's empathy multiplier on trust raised from 0.8 to 1.0.
+
+Still open: with a realistic, not empathy-dense interview the downplayer reached trust 0.59 by the
+second family question, just under the father's 0.6. Bare follow-ups like "tell me a bit more"
+still only work when they also contain a topic cue.
+
+## Glass UI redesign (branch `petra`, 2026-11-28)
+
+Start screen and consultation room restyled after the team's "glass redesign" mockup: frosted cards
+on a green/peach wash, Inter font, green accent, chat bubbles, floating control dock and mood card
+on the avatar stage. Summary and instructor screens inherit the new colours but keep their layout.
+The avatar model and avatar providers are unchanged. The mood card shows the label only (no trust
+or anxiety bars), so rule 4 in `CLAUDE.md` still holds.
+
+Verified: typecheck, 116 unit tests, build, all 4 Playwright e2e tests, and screenshots at
+1366×768 and 1920×1080 (headless). Not yet checked by eye in Chrome on Windows or on a projector.
+The Inter font loads from Google Fonts; offline it falls back to the system font.
+
 ## Known issues
 
-1. "How long have you been smoking?" also matches the onset topic and may answer "Since Tuesday."
-   Cue collisions like this are the main weakness of the keyword interpreter.
-2. "Do you have a family?" is read as a family-history question.
+1. Cue collisions remain the main weakness of the keyword interpreter (two fixed on `petra`, see above).
+2. Bare follow-ups without a topic word only inherit the topic for a few fixed phrases.
 3. Empathy is detected from a phrase list; paraphrased empathy can be missed.
 4. The anxious persona's general worry (opening line, some answers) voices fear before the specific
    trust-gated concern is unlocked. For the medical reviewer to judge.

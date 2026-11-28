@@ -113,7 +113,8 @@ export function parseCase(input: unknown): LoadedCase {
     for (const persona of interview.personas) {
       if (!layFor(rule.lay, persona.id)) issues.push(`${where}: no wording for persona "${persona.id}" and no default`);
     }
-    for (const key of [...Object.keys(rule.lay), ...Object.keys(rule.vague ?? {}), ...Object.keys(rule.deflection ?? {})]) {
+    const wordings = [rule.lay, rule.vague, rule.deflection, rule.repeat];
+    for (const key of wordings.flatMap((lay) => Object.keys(lay ?? {}))) {
       if (key !== 'default' && !personaById.has(key)) issues.push(`${where}: wording for unknown persona "${key}"`);
     }
     if (rule.mode === 'needs_trust') {
@@ -159,7 +160,7 @@ export function parseCase(input: unknown): LoadedCase {
   // Nothing the patient can say may contain a forbidden clinical term.
   const spoken: [string, string][] = [];
   for (const rule of interview.rules) {
-    for (const lay of [rule.lay, rule.vague, rule.deflection]) {
+    for (const lay of [rule.lay, rule.vague, rule.deflection, rule.repeat]) {
       for (const text of Object.values(lay ?? {})) spoken.push([`rule "${rule.factId}"`, text]);
     }
   }

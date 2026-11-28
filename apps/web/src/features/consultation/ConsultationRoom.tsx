@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import { ArrowIcon, LevelIcon, MicIcon } from '../../app/icons';
 import { ACTIVITY_LABELS, EMOTION_LABELS } from '../../app/labels';
 import { instructorHref } from '../../app/useHashRoute';
 import { ModeBadge } from '../session/ModeBadge';
@@ -20,106 +21,129 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const patient = session?.case.patient ?? caseSummary?.patient ?? null;
   const starting = state.phase === 'starting';
   const reviewStatus = session?.case.reviewStatus ?? caseSummary?.reviewStatus;
+  const setting = session?.case.setting ?? caseSummary?.setting ?? 'Consultation';
+  const firstName = patient?.name.split(' ')[0] ?? 'Patient';
+  const mic = state.mic;
+  const micLabel = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on' : 'Microphone off';
 
   return (
-    <main className="room" data-testid="consultation-room" data-phase={state.phase}>
-      <header className="room-header">
-        <div className="room-patient">
-          <p className="eyebrow">{session?.case.setting ?? caseSummary?.setting ?? 'Consultation'}</p>
-          <h1 data-testid="patient-name">
-            {patient ? (
-              <>
-                {patient.name}
-                <span className="room-age">, {patient.age}</span>
-              </>
-            ) : (
-              'Patient'
-            )}
-          </h1>
-          {session ? <p className="muted">Personality: {session.persona.label}</p> : null}
+    <main className="room shell" data-testid="consultation-room" data-phase={state.phase}>
+      <header className="topbar glass">
+        <span className="brand-mark" aria-hidden="true">
+          VIP
+        </span>
+        <div className="topbar-patient">
+          <h1 data-testid="patient-name">{patient ? `${patient.name}, ${patient.age}` : 'Patient'}</h1>
+          <p className="topbar-sub">
+            {setting}
+            {session ? ` · ${session.persona.label}` : ''}
+          </p>
         </div>
-        <div className="room-status">
+        <div className="topbar-right">
           <ModeBadge mode={session?.mode ?? null} />
           <span
-            className={`status-dot status-dot--${state.connection}`}
+            className={`chip-pill status-dot status-dot--${state.connection}`}
             data-testid="connection-indicator"
             data-connection={state.connection}
           >
             {state.connection === 'online' ? 'Connected' : 'Server unreachable'}
           </span>
-          {reviewStatus === 'draft' ? <span className="tag tag--draft">Synthetic case — pending medical review</span> : null}
+          {reviewStatus === 'draft' ? <span className="chip-pill">Synthetic case · pending medical review</span> : null}
+          {session ? (
+            <a
+              className="btn btn--soft btn--pill"
+              data-testid="open-instructor"
+              href={instructorHref(session.sessionId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Instructor view
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          ) : null}
         </div>
       </header>
 
       <div className="room-grid">
-        <section className="stage-column" aria-label="Patient">
-          <div className="stage">
-            {/* The avatar provider owns everything inside this element. React renders nothing into it. */}
-            <div ref={stageRef} className="stage-canvas" data-testid="avatar-stage" data-avatar={state.avatarStatus} />
-            {state.avatarStatus === 'loading' ? (
-              <div className="stage-overlay" role="status">
-                <span className="spinner" aria-hidden="true" />
-                Preparing the patient…
-              </div>
-            ) : null}
-            {state.avatarStatus !== 'loading' && !state.avatarVisual ? (
-              <div className="stage-overlay stage-overlay--placeholder" aria-hidden="true">
-                <svg viewBox="0 0 120 120" className="stage-silhouette">
-                  <circle cx="60" cy="44" r="22" />
-                  <path d="M18 112c2-26 20-40 42-40s40 14 42 40z" />
-                </svg>
-              </div>
-            ) : null}
-            <div className="stage-badges">
-              <span
-                className={`pill pill--activity pill--${state.activity}`}
-                data-testid="activity-indicator"
-                data-activity={state.activity}
-                role="status"
-              >
-                <span className="pill-dot" aria-hidden="true" />
-                <span className="visually-hidden">Patient is </span>
-                {ACTIVITY_LABELS[state.activity]}
-              </span>
-              <span
-                className={`pill pill--emotion pill--emotion-${state.emotion}${state.emotionOnAvatar ? '' : ' pill--emphasis'}`}
-                data-testid="emotion-indicator"
-                data-emotion={state.emotion}
-                role="status"
-              >
-                <span className="visually-hidden">Patient seems </span>
-                {EMOTION_LABELS[state.emotion]}
-              </span>
+        <section className="stage glass" aria-label="Patient">
+          {/* The avatar provider owns everything inside this element. React renders nothing into it. */}
+          <div ref={stageRef} className="stage-canvas" data-testid="avatar-stage" data-avatar={state.avatarStatus} />
+          {state.avatarStatus === 'loading' ? (
+            <div className="stage-overlay" role="status">
+              <span className="spinner" aria-hidden="true" />
+              Preparing the patient…
             </div>
-          </div>
-
-          {state.avatarStatus === 'fallback' || state.avatarStatus === 'none' ? (
-            <p className="notice notice--info" role="status" data-testid="avatar-fallback-notice">
-              {state.avatarStatus === 'fallback' ? AVATAR_UNAVAILABLE_NOTICE : 'Avatar and audio unavailable — text only'}
-            </p>
+          ) : null}
+          {state.avatarStatus !== 'loading' && !state.avatarVisual ? (
+            <div className="stage-overlay stage-overlay--placeholder" aria-hidden="true">
+              <svg viewBox="0 0 120 120" className="stage-silhouette">
+                <circle cx="60" cy="44" r="22" />
+                <path d="M18 112c2-26 20-40 42-40s40 14 42 40z" />
+              </svg>
+            </div>
           ) : null}
 
-          <div className="stage-controls">
-            <label className="switch">
+          <span
+            className={`stage-activity chip-pill chip-pill--float pill--${state.activity}`}
+            data-testid="activity-indicator"
+            data-activity={state.activity}
+            role="status"
+          >
+            <LevelIcon />
+            <span className="visually-hidden">Patient is </span>
+            {ACTIVITY_LABELS[state.activity]}
+          </span>
+
+          <div className={`mood-card glass${state.emotionOnAvatar ? '' : ' mood-card--emphasis'}`}>
+            <span className="mood-card-label">Patient mood</span>
+            <span
+              className={`mood-pill mood-pill--${state.emotion}`}
+              data-testid="emotion-indicator"
+              data-emotion={state.emotion}
+              role="status"
+            >
+              <span className="visually-hidden">Patient seems </span>
+              {EMOTION_LABELS[state.emotion]}
+            </span>
+          </div>
+
+          <div className="dock glass" role="toolbar" aria-label="Consultation controls">
+            <button
+              type="button"
+              className={`dock-mic${mic.on ? ' dock-mic--on' : ''}`}
+              data-testid="mic-toggle"
+              aria-pressed={mic.on}
+              aria-label={micLabel}
+              title={micLabel}
+              aria-describedby={mic.reason ? 'mic-reason' : undefined}
+              disabled={state.phase !== 'active' || !mic.available || mic.starting}
+              onClick={actions.toggleMic}
+            >
+              <MicIcon />
+            </button>
+            <button
+              type="button"
+              className="btn btn--dock"
+              data-testid="interrupt"
+              disabled={!state.patientSpeaking}
+              onClick={actions.interrupt}
+            >
+              Interrupt
+            </button>
+            <label className="btn btn--dock dock-switch">
               <input
                 type="checkbox"
+                role="switch"
                 checked={state.voiceReplies}
                 data-testid="voice-replies-toggle"
                 onChange={(event) => actions.setVoiceReplies(event.target.checked)}
               />
-              <span>Voice replies {state.voiceReplies ? 'on' : 'off'}</span>
+              <span className="dock-switch-track" aria-hidden="true" />
+              <span>Voice replies</span>
             </label>
-            {state.patientSpeaking ? (
-              <button type="button" className="btn btn--warning" data-testid="interrupt" onClick={actions.interrupt}>
-                Interrupt
-              </button>
-            ) : null}
-          </div>
-
-          <div className="session-controls">
             <button
               type="button"
-              className="btn"
+              className="btn btn--dock"
               data-testid="reset-session"
               disabled={starting || state.busy !== null}
               onClick={actions.reset}
@@ -128,31 +152,28 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
             </button>
             <button
               type="button"
-              className="btn btn--primary"
+              className="btn btn--dark btn--pill"
               data-testid="end-consultation"
               disabled={starting || state.busy !== null}
               onClick={actions.end}
             >
               {state.busy === 'end' ? 'Ending…' : 'End consultation'}
             </button>
-            {session ? (
-              <a
-                className="link"
-                data-testid="open-instructor"
-                href={instructorHref(session.sessionId)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open instructor view
-                <span className="visually-hidden"> (opens in a new tab)</span>
-              </a>
-            ) : null}
           </div>
         </section>
 
-        <section className="talk-column" aria-label="Conversation">
+        <section className="talk glass" aria-labelledby="talk-heading">
+          <div className="talk-header">
+            <h2 id="talk-heading">Conversation</h2>
+            <span className="muted">Live transcript</span>
+          </div>
+          {state.avatarStatus === 'fallback' || state.avatarStatus === 'none' ? (
+            <p className="notice notice--info" role="status" data-testid="avatar-fallback-notice">
+              {state.avatarStatus === 'fallback' ? AVATAR_UNAVAILABLE_NOTICE : 'Avatar and audio unavailable — text only'}
+            </p>
+          ) : null}
           <Notices state={state} onDismiss={actions.dismissNotice} />
-          <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={patient?.name ?? 'Patient'} />
+          <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={firstName} />
           <Composer state={state} actions={actions} />
         </section>
       </div>
@@ -222,7 +243,9 @@ function Transcript({
           data-pending={entry.pending ? 'true' : 'false'}
           data-interrupted={entry.interrupted ? 'true' : 'false'}
         >
-          <span className="bubble-who">{entry.role === 'student' ? 'You' : patientName}</span>
+          <span className={`bubble-who${entry.role === 'student' ? ' visually-hidden' : ''}`}>
+            {entry.role === 'student' ? 'You' : patientName}
+          </span>
           <p className="bubble-text">
             {entry.text || (
               <span className="typing" aria-label="Patient is about to answer">
@@ -281,8 +304,6 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
     }
   };
 
-  const micLabel = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on' : 'Microphone off';
-
   return (
     <form className="composer" onSubmit={onSubmit}>
       <label htmlFor="utterance-input" className="composer-label">
@@ -294,40 +315,29 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
           ref={input}
           className="composer-input"
           data-testid="utterance-input"
-          rows={2}
+          rows={1}
           maxLength={maxChars}
-          placeholder={active ? 'Type what you would say to the patient…' : 'Connecting…'}
+          placeholder={active ? 'Ask about smoking, medication, family…' : 'Connecting…'}
           value={text}
           disabled={locked}
           aria-describedby="composer-hint"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className="btn btn--primary" data-testid="send-utterance" disabled={!canSend}>
-          {state.turnInFlight ? 'Sending…' : 'Send'}
-        </button>
-      </div>
-      <div className="composer-footer">
-        <span id="composer-hint" className="muted">
-          Enter sends, Shift+Enter adds a line.
-          {remaining <= 80 ? ` ${remaining} characters left.` : ''}
-        </span>
         <button
-          type="button"
-          className={`btn btn--mic${mic.on ? ' btn--mic-on' : ''}`}
-          data-testid="mic-toggle"
-          aria-pressed={mic.on}
-          aria-describedby={mic.reason ? 'mic-reason' : undefined}
-          disabled={!active || !mic.available || mic.starting}
-          onClick={actions.toggleMic}
+          type="submit"
+          className="composer-send"
+          data-testid="send-utterance"
+          aria-label={state.turnInFlight ? 'Sending…' : 'Send'}
+          disabled={!canSend}
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="mic-icon">
-            <rect x="9" y="3" width="6" height="11" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          {micLabel}
+          <ArrowIcon />
         </button>
       </div>
+      <span id="composer-hint" className="composer-hint">
+        Enter sends · Shift+Enter adds a line
+        {remaining <= 80 ? ` · ${remaining} characters left` : ''}
+      </span>
       {mic.reason ? (
         <p id="mic-reason" className="muted mic-reason" data-testid="mic-reason">
           {mic.reason}
