@@ -44,6 +44,11 @@ class HttpError extends Error {
   }
 }
 
+/** Thinking sounds are drawn out ("ummm..."): spoken 20% slower than the persona's normal speed. */
+export function fillerSpeed(speed: number): number {
+  return Math.round(speed * 0.8 * 100) / 100;
+}
+
 /** Voice details for a cloud voice: the persona's voice name and style, and the current mood. */
 function speechContext(voice: PatientSession['voice'], mood: SpeechContext['mood']): SpeechContext {
   return { realtimeVoice: voice.realtime, style: voice.style, mood };
@@ -154,8 +159,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       // Mock mode speaks the case's own lines, so pre-synthesise them. Live mode words every reply
       // fresh; pre-synthesising would only keep the voice busy while real replies wait.
       const persona = loaded.personaById.get(body.personaId);
-      const lines = [...(live ? [persona?.openingLine ?? ''] : personaLines(loaded, body.personaId)), ...(persona?.thinkingFillers ?? [])];
-      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed, speechContext(session.voice, session.toSessionView().emotion));
+      const lines = live ? [persona?.openingLine ?? ''] : personaLines(loaded, body.personaId);
+      const context = speechContext(session.voice, session.toSessionView().emotion);
+      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed, context);
+      deps.speech.warm(persona?.thinkingFillers ?? [], session.voice.local, fillerSpeed(session.voice.speed), context);
     }
     return reply.status(201).send(session.toSessionView());
   });
@@ -189,7 +196,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (text === undefined) throw new HttpError(404, 'segment_not_found', 'No such filler.');
     if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
     try {
-      const wav = await deps.speech.synthesize(text, session.voice.local, session.voice.speed, true, speechContext(session.voice, session.toSessionView().emotion));
+      const wav = await deps.speech.synthesize(text, session.voice.local, fillerSpeed(session.voice.speed), true, speechContext(session.voice, session.toSessionView().emotion));
       return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
     } catch (error) {
       app.log.error(error);

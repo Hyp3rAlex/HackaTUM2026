@@ -272,6 +272,9 @@ describe('ConsultationController', () => {
     await start(h);
     h.avatar.finish();
     await flush();
+    // Live mode pauses between the two sentences of the opening line.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await flush();
     h.avatar.finish();
     await flush();
     h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
@@ -286,11 +289,14 @@ describe('ConsultationController', () => {
 
   it('skips a thinking sound that is too long to stay out of the way', async () => {
     const h = harness();
-    h.api.fetchFillerAudio = async () => wav(2500);
+    h.api.fetchFillerAudio = async () => wav(3500);
     const create = h.api.createSession;
     h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 1 });
     await start(h);
     h.avatar.finish();
+    await flush();
+    // Live mode pauses between the two sentences of the opening line.
+    await new Promise((resolve) => setTimeout(resolve, 400));
     await flush();
     h.avatar.finish();
     await flush();
@@ -299,6 +305,36 @@ describe('ConsultationController', () => {
     await flush();
     expect(h.avatar.spoken.map((clip) => clip.segmentIndex)).toEqual([0, 1, 0]);
     expect(wavDurationMs(wav(1200))).toBeCloseTo(1200, 0);
+  });
+
+  it('in live mode, pauses between sentences and every third reply hesitates in between', async () => {
+    const h = harness();
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 1 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 400));
+    for (let n = 1; n <= 3; n += 1) {
+      h.replies.push(turn(n, ['It started this morning.', 'Quite suddenly.'], `Question ${n}?`));
+      await h.controller.submit(`Question ${n}?`);
+      await flush();
+      while (h.avatar.spoken.length > 0 && h.controller.getState().patientSpeaking) {
+        h.avatar.finish();
+        await flush();
+        await pause();
+        await flush();
+      }
+      h.avatar.finish();
+      await flush();
+    }
+    const after = h.avatar.spoken.slice(2).map((clip) => clip.segmentIndex);
+    // Each reply: start filler (2 of 3 turns), sentence 0, then sentence 1; the third reply also
+    // hesitates (-1) between its sentences.
+    expect(after.filter((index) => index === 1)).toHaveLength(3);
+    expect(after.join(',')).toContain('0,-1,1');
   });
 
   it('makes no thinking sound in mock mode, where replies are instant', async () => {

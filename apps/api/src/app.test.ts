@@ -63,9 +63,9 @@ describe('api', () => {
     const first = await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/0` });
     expect(first.statusCode).toBe(200);
     expect(first.headers['content-type']).toBe('audio/wav');
-    expect(speech.spoken).toEqual(['Mm.']);
+    expect(speech.spoken).toEqual(['Ummm...']);
     expect((await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/99` })).statusCode).toBe(404);
-    expect(speech.warmed).toContain('Um...');
+    expect(speech.warmed).toContain('Hmmm...');
   });
 
   it('creates a session with the opening line and warms the voice', async () => {

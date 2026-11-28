@@ -4,7 +4,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { labelFor } from '@vip/patient-engine';
-import { type AppDeps, buildApp } from './app';
+import { type AppDeps, buildApp, fillerSpeed } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
@@ -88,7 +88,8 @@ if (speech.available) {
     if (!loaded.data.listed) continue;
     for (const persona of loaded.data.interview.personas) {
       const context = { realtimeVoice: persona.voice.realtime, style: persona.voice.style, mood: labelFor(persona.start) };
-      speech.warm([persona.openingLine, ...persona.thinkingFillers], persona.voice.local, persona.voice.speed, context);
+      speech.warm([persona.openingLine], persona.voice.local, persona.voice.speed, context);
+      speech.warm(persona.thinkingFillers, persona.voice.local, fillerSpeed(persona.voice.speed), context);
     }
   }
 }

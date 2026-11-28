@@ -1454,10 +1454,11 @@
           "Should I disconnect?"
         ],
         "thinkingFillers": [
-          "Mm.",
-          "Um...",
-          "Hmm.",
-          "Uh..."
+          "Ummm...",
+          "Hmmm...",
+          "Mm, let me think...",
+          "Uhh, well...",
+          "Um, well..."
         ]
       }
     ],

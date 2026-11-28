@@ -191,8 +191,9 @@ export class ConsultationController {
   private lastTurnAudioAvailable: boolean | null = null;
   private audioFailed = false;
   /** Decodable "thinking" sounds for the current live session, loaded once after it starts. */
-  private fillers: ArrayBuffer[] = [];
+  private fillers: { data: ArrayBuffer; ms: number }[] = [];
   private fillerTurns = 0;
+  private multiSentenceReplies = 0;
   private noticeSeq = 0;
   private entrySeq = 0;
 
@@ -598,13 +599,29 @@ export class ConsultationController {
     if (!this.state.voiceReplies || this.audioFailed || !this.canPlayClips()) return;
     const turn = this.fillerTurns++;
     if (turn % 3 === 2) return;
-    const data = this.fillers[turn % this.fillers.length];
-    if (data) void avatar.speak({ data, text: '', segmentIndex: -1 }).catch(noop);
+    const filler = this.fillers[turn % this.fillers.length];
+    if (filler) void avatar.speak({ data: filler.data, text: '', segmentIndex: -1 }).catch(noop);
+  }
+
+  /**
+   * Live mode only (mock replies are pre-written and instant): a short pause before each further
+   * sentence, and in every third multi-sentence reply the shortest thinking sound instead.
+   */
+  private async betweenSentences(avatar: AvatarProvider, position: number, total: number): Promise<void> {
+    if (this.state.session?.mode !== 'live') return;
+    if (position === 1 && total > 1) this.multiSentenceReplies += 1;
+    const shortest = [...this.fillers].sort((a, b) => a.ms - b.ms)[0];
+    if (position === 1 && shortest && shortest.ms <= MAX_MID_FILLER_MS && this.multiSentenceReplies % 3 === 0) {
+      await avatar.speak({ data: shortest.data, text: '', segmentIndex: -1 }).catch(noop);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, SENTENCE_PAUSE_MS));
   }
 
   private async loadFillers(session: SessionView): Promise<void> {
     this.fillers = [];
     this.fillerTurns = 0;
+    this.multiSentenceReplies = 0;
     if (session.mode !== 'live' || !session.fillers || !this.health?.capabilities.localTts) return;
     const loaded: ArrayBuffer[] = [];
     for (let index = 0; index < session.fillers; index += 1) {
@@ -616,11 +633,10 @@ export class ConsultationController {
       // Left the session (or started another) while loading: drop the result.
       if (this.state.session?.sessionId !== session.sessionId) return;
     }
-    // A filler longer than a breath would hold up the reply queued behind it.
-    this.fillers = loaded.filter((data) => {
-      const ms = wavDurationMs(data);
-      return ms !== null && ms <= MAX_FILLER_MS;
-    });
+    // A filler that runs on too long would hold up the reply queued behind it.
+    this.fillers = loaded
+      .map((data) => ({ data, ms: wavDurationMs(data) ?? Number.POSITIVE_INFINITY }))
+      .filter((filler) => filler.ms <= MAX_FILLER_MS);
   }
 
   /** One retry on a network failure; the same `clientEventId` makes it idempotent. */
@@ -836,6 +852,11 @@ export class ConsultationController {
       if (playback.interrupted || !this.tokens.isCurrent(token)) return;
       // Fetch the following segment while this one is spoken, so there is no gap between them.
       next = position + 1 < segments.length ? fetchSegment(position + 1) : null;
+      if (position > 0) {
+        // Between sentences a real person pauses, and now and then hesitates ("hmmm...").
+        await this.betweenSentences(avatar, position, segments.length);
+        if (playback.interrupted || !this.tokens.isCurrent(token)) return;
+      }
       this.reveal(playback, position + 1);
 
       let result: PlaybackResult;
@@ -956,7 +977,11 @@ export class ConsultationController {
   }
 }
 
-const MAX_FILLER_MS = 1600;
+/** Thinking sounds are drawn out on purpose; anything longer would hold up the reply. */
+const MAX_FILLER_MS = 3000;
+const MAX_MID_FILLER_MS = 2200;
+/** Pause between two sentences of a live reply. */
+const SENTENCE_PAUSE_MS = 350;
 
 /** Duration of a PCM WAV from its header, or null when it is not one. */
 export function wavDurationMs(data: ArrayBuffer): number | null {
