@@ -142,6 +142,21 @@ function webglAvailable(): boolean {
   }
 }
 
+/**
+ * Per-model tuning for TalkingHead. `eyeBlinkLeft/Right` here is not a pose: TalkingHead lowers the
+ * upper lids as the eyes look down, scaled by this factor (default 1). Elena's MPFB export closes
+ * its lids much further per unit than the stock model, so she looked asleep; 0.35 keeps her eyes
+ * open while blinking still works.
+ */
+const MODEL_BASELINES: Readonly<Record<string, Record<string, number>>> = {
+  'elena.glb': { eyeBlinkLeft: 0.35, eyeBlinkRight: 0.35, eyeWideLeft: 0.4, eyeWideRight: 0.4 },
+};
+
+export function modelBaseline(modelUrl: string): Record<string, number> | undefined {
+  const file = modelUrl.split(/[?#]/)[0]?.split('/').pop() ?? '';
+  return MODEL_BASELINES[file];
+}
+
 export function defaultAvatarModelUrl(): string {
   const configured = import.meta.env.VITE_AVATAR_MODEL_URL as string | undefined;
   return configured && configured.trim() !== '' ? configured : `${import.meta.env.BASE_URL}avatars/mpfb.glb`;
@@ -245,6 +260,7 @@ export class LocalAvatarProvider implements AvatarProvider {
         body: settings.body === 'M' ? 'M' : 'F',
         avatarMood: 'neutral',
         lipsyncLang: 'en',
+        baseline: modelBaseline(modelUrl),
       });
     } catch (error) {
       throw abort(
