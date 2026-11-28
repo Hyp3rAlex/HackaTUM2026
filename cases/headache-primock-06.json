@@ -1452,6 +1452,12 @@
           "Okay, sounds good, yeah. Sounds a good plan.",
           "No, thank you very much. You were very helpful.",
           "Should I disconnect?"
+        ],
+        "thinkingFillers": [
+          "Mm.",
+          "Um...",
+          "Hmm, okay.",
+          "Uh, let me think."
         ]
       }
     ],

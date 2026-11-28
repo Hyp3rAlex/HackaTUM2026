@@ -190,6 +190,9 @@ export class ConsultationController {
   private interruptedFlag = false;
   private lastTurnAudioAvailable: boolean | null = null;
   private audioFailed = false;
+  /** Decodable "thinking" sounds for the current live session, loaded once after it starts. */
+  private fillers: ArrayBuffer[] = [];
+  private fillerTurns = 0;
   private noticeSeq = 0;
   private entrySeq = 0;
 
@@ -254,6 +257,7 @@ export class ConsultationController {
     this.lastTurnAudioAvailable = null;
     this.patch({ phase: 'active', session, emotion: session.emotion, transcript: [] });
     this.replaySession(session, token);
+    void this.loadFillers(session);
   }
 
   /** Back to the selection screen. */
@@ -270,6 +274,7 @@ export class ConsultationController {
 
   private teardown(): void {
     this.tokens.next();
+    this.fillers = [];
     this.stopPlayback();
     this.interruptedFlag = false;
     this.audioFailed = false;
@@ -541,6 +546,7 @@ export class ConsultationController {
       ],
     });
     this.setActivity('thinking');
+    this.playFiller();
 
     // The server must learn how much of the previous reply was heard before it answers.
     if (cutOff) await this.report(cutOff, 'interrupted', countHeardSegments(cutOff.completed));
@@ -579,6 +585,38 @@ export class ConsultationController {
     });
     void this.playTurn(turn, token, submittedAt);
     return true;
+  }
+
+  /**
+   * Live replies take a moment to write and voice, so the patient makes a short thinking sound at
+   * once ("Mm.", "Um..."). It is queued in the avatar ahead of the reply, carries no content and is
+   * not part of the transcript. Two turns out of three, rotating, so it stays natural.
+   */
+  private playFiller(): void {
+    const avatar = this.avatar;
+    if (!avatar || this.fillers.length === 0 || this.state.session?.mode !== 'live') return;
+    if (!this.state.voiceReplies || this.audioFailed || !this.canPlayClips()) return;
+    const turn = this.fillerTurns++;
+    if (turn % 3 === 2) return;
+    const data = this.fillers[turn % this.fillers.length];
+    if (data) void avatar.speak({ data, text: '', segmentIndex: -1 }).catch(noop);
+  }
+
+  private async loadFillers(session: SessionView): Promise<void> {
+    this.fillers = [];
+    this.fillerTurns = 0;
+    if (session.mode !== 'live' || !session.fillers || !this.health?.capabilities.localTts) return;
+    const loaded: ArrayBuffer[] = [];
+    for (let index = 0; index < session.fillers; index += 1) {
+      try {
+        loaded.push(await this.deps.api.fetchFillerAudio(session.sessionId, index));
+      } catch {
+        // A missing filler only means a silent pause.
+      }
+      // Left the session (or started another) while loading: drop the result.
+      if (this.state.session?.sessionId !== session.sessionId) return;
+    }
+    this.fillers = loaded;
   }
 
   /** One retry on a network failure; the same `clientEventId` makes it idempotent. */

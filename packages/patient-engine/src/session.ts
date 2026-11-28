@@ -878,7 +878,13 @@ export class PatientSession {
       ended: this.ended,
       turns: this.turns.map((turn) => this.toTurnView(turn)),
       limits: { maxTurns: this.limits.maxTurns, maxUtteranceChars: this.limits.maxUtteranceChars },
+      fillers: this.persona.thinkingFillers.length,
     };
+  }
+
+  /** A "thinking" sound of this persona, or undefined. */
+  fillerText(index: number): string | undefined {
+    return this.persona.thinkingFillers[index];
   }
 
   toInstructorView(): InstructorView {

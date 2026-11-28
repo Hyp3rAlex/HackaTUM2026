@@ -95,6 +95,8 @@ export const SessionView = z.object({
   /** All turns so far, oldest first. Element 0 is the patient's opening line. */
   turns: z.array(TurnView),
   limits: z.object({ maxTurns: z.number().int(), maxUtteranceChars: z.number().int() }),
+  /** How many "thinking" sounds the persona has (audio at /sessions/:id/fillers/:index). */
+  fillers: z.number().int().min(0).default(0),
 });
 export type SessionView = z.infer<typeof SessionView>;
 

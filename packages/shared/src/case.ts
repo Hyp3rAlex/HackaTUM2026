@@ -191,6 +191,11 @@ export const Persona = z.object({
   clarifyReplies: z.array(z.string()).default([]),
   /** In-character replies to attempts to break the simulation. */
   injectionReplies: z.array(z.string()).min(1),
+  /**
+   * Short sounds the patient makes while thinking ("Mm.", "Um..."). Played the moment the student
+   * finishes, while the real reply is prepared. Never content: no facts, no answers.
+   */
+  thinkingFillers: z.array(z.string()).default([]),
   /** Replies to statements that ask nothing. */
   acknowledgements: z.array(z.string()).min(1),
   /** Replies to a greeting or introduction that asks nothing yet. Falls back to acknowledgements. */

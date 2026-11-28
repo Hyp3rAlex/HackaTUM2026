@@ -55,6 +55,19 @@ describe('api', () => {
     expect(created.statusCode).toBe(201);
   });
 
+  it('serves only the persona\'s own thinking sounds', async () => {
+    const speech = new FakeSpeech();
+    const app = buildApp({ cases, speech });
+    const created = (await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'headache-primock-06', personaId: 'elena' } })).json();
+    expect(created.fillers).toBeGreaterThan(0);
+    const first = await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/0` });
+    expect(first.statusCode).toBe(200);
+    expect(first.headers['content-type']).toBe('audio/wav');
+    expect(speech.spoken).toEqual(['Mm.']);
+    expect((await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/99` })).statusCode).toBe(404);
+    expect(speech.warmed).toContain('Um...');
+  });
+
   it('creates a session with the opening line and warms the voice', async () => {
     const speech = new FakeSpeech();
     const { session, status } = await start(speech);

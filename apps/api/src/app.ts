@@ -148,7 +148,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (deps.speech.available) {
       // Mock mode speaks the case's own lines, so pre-synthesise them. Live mode words every reply
       // fresh; pre-synthesising would only keep the voice busy while real replies wait.
-      const lines = live ? [loaded.personaById.get(body.personaId)?.openingLine ?? ''] : personaLines(loaded, body.personaId);
+      const persona = loaded.personaById.get(body.personaId);
+      const lines = [...(live ? [persona?.openingLine ?? ''] : personaLines(loaded, body.personaId)), ...(persona?.thinkingFillers ?? [])];
       deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed);
     }
     return reply.status(201).send(session.toSessionView());
@@ -174,6 +175,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post<{ Params: { id: string; turnId: string } }>('/api/sessions/:id/turns/:turnId/playback', async (request) => {
     const session = sessionOf(request.params.id);
     return session.reportPlayback(request.params.turnId, PlaybackReport.parse(request.body));
+  });
+
+  app.get<{ Params: { id: string; index: string } }>('/api/sessions/:id/fillers/:index', async (request, reply) => {
+    const session = sessionOf(request.params.id);
+    // Only the persona's own fixed filler lines can be synthesised here.
+    const text = session.fillerText(Number(request.params.index));
+    if (text === undefined) throw new HttpError(404, 'segment_not_found', 'No such filler.');
+    if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
+    try {
+      const wav = await deps.speech.synthesize(text, session.voice.local, session.voice.speed, true);
+      return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
+    } catch (error) {
+      app.log.error(error);
+      throw new HttpError(503, 'speech_failed', 'Speech synthesis failed.');
+    }
   });
 
   app.get<{ Params: { id: string; turnId: string; index: string } }>(

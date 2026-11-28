@@ -45,6 +45,7 @@ function session(turns: TurnView[]): SessionView {
     ended: false,
     turns,
     limits: { maxTurns: 40, maxUtteranceChars: 300 },
+    fillers: 0,
   };
 }
 
@@ -153,6 +154,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
       reports.push({ turnId, body });
       return { accepted: true, emotion: 'worried' };
     },
+    fetchFillerAudio: async () => new ArrayBuffer(4),
     fetchSegmentAudio: async () => {
       if (audioError.value) throw audioError.value;
       return new ArrayBuffer(8);
@@ -239,6 +241,38 @@ describe('ConsultationController', () => {
     expect(last?.body.firstAudioMs).toBeGreaterThan(0);
     // The interrupted opening line is reported exactly once.
     expect(h.reports.filter((report) => report.turnId === 't0')).toHaveLength(1);
+  });
+
+  it('in live mode, makes a short thinking sound at once, before the reply', async () => {
+    const h = harness();
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 2 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+
+    await h.controller.submit('How long?');
+    await flush();
+    const indexes = h.avatar.spoken.map((clip) => clip.segmentIndex);
+    // Opening (0, 1), then the filler (-1) queued ahead of the reply (0).
+    expect(indexes).toEqual([0, 1, -1, 0]);
+    expect(h.controller.getState().transcript.some((entry) => entry.text === '')).toBe(false);
+  });
+
+  it('makes no thinking sound in mock mode, where replies are instant', async () => {
+    const h = harness();
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+    await h.controller.submit('How long?');
+    await flush();
+    expect(h.avatar.spoken.map((clip) => clip.segmentIndex)).toEqual([0, 1, 0]);
   });
 
   it('falls back to text when audio cannot be fetched and reports every segment', async () => {

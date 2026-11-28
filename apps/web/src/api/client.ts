@@ -60,6 +60,8 @@ export interface ApiClient {
     segmentIndex: number,
     signal?: AbortSignal,
   ): Promise<ArrayBuffer>;
+  /** A persona's short "thinking" sound (WAV). */
+  fetchFillerAudio(sessionId: string, index: number, signal?: AbortSignal): Promise<ArrayBuffer>;
   resetSession(sessionId: string): Promise<SessionView>;
   endSession(sessionId: string): Promise<EndSessionResponse>;
   getSummary(sessionId: string): Promise<SummaryView>;
@@ -144,6 +146,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     submitTurn: (id, body) => json(TurnView, `${session(id)}/turns`, { method: 'POST', body }),
     reportPlayback: (id, turnId, body) =>
       json(PlaybackAck, `${session(id)}/turns/${enc(turnId)}/playback`, { method: 'POST', body }),
+    async fetchFillerAudio(id, index, signal) {
+      const response = await send(`${session(id)}/fillers/${index}`, { method: 'GET', headers: { accept: 'audio/wav' }, signal });
+      const data = await response.arrayBuffer();
+      if (data.byteLength === 0) throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'Empty filler audio.');
+      return data;
+    },
     async fetchSegmentAudio(id, turnId, segmentIndex, signal) {
       const response = await send(`${session(id)}/turns/${enc(turnId)}/audio/${segmentIndex}`, {
         method: 'GET',

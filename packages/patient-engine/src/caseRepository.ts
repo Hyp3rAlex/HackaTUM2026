@@ -179,6 +179,7 @@ export function parseCase(input: unknown): LoadedCase {
       ...persona.acknowledgements,
       ...persona.greetingReplies,
       ...persona.styleExamples,
+      ...persona.thinkingFillers,
       ...(persona.profile ? [persona.profile] : []),
       ...persona.asides.flatMap((aside) => aside.lines),
     ];
