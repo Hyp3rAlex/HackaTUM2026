@@ -59,6 +59,7 @@ export function personaLines(loaded: LoadedCase, personaId: string): string[] {
     ...persona.unknownReplies,
     ...persona.clarifyReplies,
     ...persona.acknowledgements,
+    ...persona.greetingReplies,
     ...persona.injectionReplies,
     ...persona.asides.flatMap((aside) => aside.lines),
   ];

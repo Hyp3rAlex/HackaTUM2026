@@ -807,3 +807,11 @@ describe('empathy wording is not mistaken for a question about fears', () => {
     expect(ask(s, 'Are you worried about it?').interpretation.topics).toEqual(['concern']);
   });
 });
+
+describe('greetings', () => {
+  it('answers a plain greeting in character, not with a shrug', () => {
+    const s = session('downplayer');
+    const reply = ask(s, "Good morning, I'm Sam, one of the medical students. Thanks for coming in.").patient.text;
+    expect(loaded.personaById.get('downplayer')?.greetingReplies).toContain(reply);
+  });
+});

@@ -164,8 +164,9 @@ export function planReply(
     // Nothing in the case answers this. A question gets a hedge, never an invented "no".
     // An open question the patient cannot place gets "how do you mean?", a closed one a hedge.
     const clarify = interpretation.acts.includes('open_question') && persona.clarifyReplies.length > 0;
+    const greeting = interpretation.acts.includes('greeting') && persona.greetingReplies.length > 0;
     const text = !interpretation.isQuestion
-      ? pick(persona.acknowledgements, state.seq)
+      ? pick(greeting ? persona.greetingReplies : persona.acknowledgements, state.seq)
       : clarify
         ? pick(persona.clarifyReplies, state.seq)
         : pick(persona.unknownReplies, state.seq);

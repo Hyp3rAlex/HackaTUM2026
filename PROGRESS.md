@@ -10,7 +10,7 @@ no OpenAI key was available, so nothing involving a live model or live voice has
 | Check | Result |
 |-------|--------|
 | `npm run typecheck` | Pass, all four workspaces |
-| `npm test` | 148 tests pass (2026-11-28 night, branch `petra`) |
+| `npm test` | 149 tests pass (2026-11-28 night, branch `petra`) |
 | `npm run build` | Pass |
 | `npm run e2e` | 5 Playwright tests pass against the real API and web app |
 | `npm run validate:case` | Pass: 20 facts, 18 rules, 2 personas, review status `draft` |
@@ -71,6 +71,13 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
 
+## Demo script (branch `petra`, 2026-11-28 night)
+
+`docs/DEMO-SCRIPT.md`: a 3-minute demo with verified mock-mode lines for both personas (kind vs.
+rude student, trust unlocking the father's history), the summary tips, exam mode and the harness
+numbers, plus a backup plan. Also new: persona `greetingReplies`, so a greeting is answered in
+character ("Hello. Don't mind me, I'm only here because I was told to.") instead of "Right.".
+
 ## Coaching tips in the practice summary (branch `petra`, 2026-11-28 night)
 
 The practice summary now starts with "What to work on": up to four tips computed from the turn log
@@ -78,7 +85,7 @@ with fixed rules (`packages/patient-engine/src/coaching.ts`): rudeness, held-bac
 too few open questions, vague answers not followed up, no empathy, interruptions, several questions
 at once, no summary. Positive feedback when nothing needs fixing. Tips name topics, never the
 missed facts. Also fixed: "That sounds worrying/concerning" no longer counts as asking about the
-patient's fears (cue collision found by the new tests). 148 tests pass; harness 0 violations.
+patient's fears (cue collision found by the new tests). Harness 0 violations.
 
 ## Mock conversation flow (branch `petra`, 2026-11-28 night)
 

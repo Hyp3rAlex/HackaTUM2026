@@ -1056,6 +1056,10 @@
           "How do you mean?",
           "Not sure what you're after, to be honest.",
           "You'll have to put that another way."
+        ],
+        "greetingReplies": [
+          "Morning. Right, let's get on with it.",
+          "Hello. Don't mind me, I'm only here because I was told to."
         ]
       },
       {
@@ -1122,6 +1126,10 @@
           "Sorry, what do you mean?",
           "I'm not sure I understand. Can you ask that differently?",
           "Sorry, I'm all over the place. What did you want to know?"
+        ],
+        "greetingReplies": [
+          "Hello. Thank you. Sorry, I'm a bit nervous.",
+          "Hello, doctor. Thank you for seeing me so quickly."
         ]
       }
     ]

@@ -177,6 +177,7 @@ export function parseCase(input: unknown): LoadedCase {
       ...persona.clarifyReplies,
       ...persona.injectionReplies,
       ...persona.acknowledgements,
+      ...persona.greetingReplies,
       ...persona.asides.flatMap((aside) => aside.lines),
     ];
     for (const text of lines) spoken.push([`persona "${persona.id}"`, text]);

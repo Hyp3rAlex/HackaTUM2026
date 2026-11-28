@@ -182,6 +182,8 @@ export const Persona = z.object({
   injectionReplies: z.array(z.string()).min(1),
   /** Replies to statements that ask nothing. */
   acknowledgements: z.array(z.string()).min(1),
+  /** Replies to a greeting or introduction that asks nothing yet. Falls back to acknowledgements. */
+  greetingReplies: z.array(z.string()).default([]),
   /** Short non-medical asides appended while the persona is in a given emotional state. */
   asides: z
     .array(
