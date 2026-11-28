@@ -881,9 +881,7 @@
         "lay": {
           "default": "Um, so, I have a really, really strong headache. I don't know what is happening, and I'm quite concerned."
         },
-        "leakTerms": [
-          "headache"
-        ],
+        "leakTerms": [],
         "repeat": {
           "default": "It's this headache. It's really strong."
         }
@@ -1443,6 +1441,17 @@
               "Thank you. This really helps."
             ]
           }
+        ],
+        "profile": "Elena Ruiz, 32. Works in marketing for a travel company, mostly at a computer. Lives with her partner Tomás, who is at work today, so she is alone at home, talking to the GP on a video call. Spanish is her first language: her English is fluent but now and then slightly non-native. Polite, warm and articulate. Openly anxious; she tends to worry a lot about her health. She apologises, asks whether details are relevant, and sometimes mishears ('Sorry?'). She speaks quietly and tries not to move her head. When the doctor is kind and explains things she calms down and becomes grateful; when she is rushed or brushed off she gets more anxious, shorter and quieter. She uses everyday words, not medical ones, except words she knows from her mother's illnesses.",
+        "styleExamples": [
+          "Sorry?",
+          "Um, I don't know how to describe it properly.",
+          "To be honest, I'm quite concerned.",
+          "Oh, I forgot to mention.",
+          "I'm not sure if that's relevant?",
+          "Okay, sounds good, yeah. Sounds a good plan.",
+          "No, thank you very much. You were very helpful.",
+          "Should I disconnect?"
         ]
       }
     ],

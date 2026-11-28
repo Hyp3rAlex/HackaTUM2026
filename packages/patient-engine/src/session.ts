@@ -309,16 +309,26 @@ export class PatientSession {
     const record = this.recordTurn(request, interpretation, started, flags);
     if (helpers.phraser) {
       const recent = this.recentLines(record.seq);
+      const phraseRequest = {
+        patientName: this.loaded.data.clinical.patient.name,
+        persona: { label: this.persona.label, description: this.persona.description, voiceStyle: this.persona.voice.style },
+        emotion: record.emotion.label,
+        studentText: request.text,
+        recent,
+        segments: record.patient.segments.map(({ kind, text }) => ({ kind, text })),
+      };
       try {
-        const texts = await helpers.phraser.phrase({
-          patientName: this.loaded.data.clinical.patient.name,
-          persona: { label: this.persona.label, description: this.persona.description, voiceStyle: this.persona.voice.style },
-          emotion: record.emotion.label,
-          studentText: request.text,
-          recent,
-          segments: record.patient.segments.map(({ kind, text }) => ({ kind, text })),
-        });
-        this.applyPhrasing(record, texts);
+        if (helpers.phraser.compose) {
+          const text = await helpers.phraser.compose({
+            ...phraseRequest,
+            profile: this.persona.profile,
+            styleExamples: this.persona.styleExamples,
+            backstory: this.backstoryLines(),
+          });
+          this.applyComposition(record, text);
+        } else {
+          this.applyPhrasing(record, await helpers.phraser.phrase(phraseRequest));
+        }
       } catch {
         record.validation.flags.push('llm_phraser_failed');
       }
@@ -446,6 +456,58 @@ export class PatientSession {
    * Replace segment wording with the phraser's version where it passes the same checks as the
    * template. The facts a segment carries never change, only how it is said.
    */
+  /** Everyday details from the case biography, in this persona's wording. */
+  private backstoryLines(): string[] {
+    return this.loaded.data.interview.biography
+      .map((item) => layFor(item.lay, this.persona.id))
+      .filter((text): text is string => Boolean(text));
+  }
+
+  /**
+   * Accept one composed reply in place of the planned segments. Stricter than per-segment
+   * phrasing: it may not mention ANY fact that is neither planned for this turn nor already heard,
+   * so a composed reply can never volunteer a fact the student has not earned. Numbers must come
+   * from this turn's wording, the backstory or what the patient already said.
+   */
+  private applyComposition(record: TurnRecord, composed: string): void {
+    const text = typeof composed === 'string' ? composed.trim() : '';
+    const segments = record.patient.segments;
+    if (!text || segments.length === 0) {
+      record.validation.flags.push('llm_phraser_shape');
+      return;
+    }
+    const saying = new Set(segments.flatMap((segment) => segment.factIds));
+    const unearned = this.loaded.data.interview.rules
+      .filter((rule) => !saying.has(rule.factId) && !this.communicated.has(rule.factId))
+      .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
+    const base = this.validationContext(segments);
+    const said = this.turns.filter((turn) => turn.seq < record.seq && turn.status !== 'cancelled').map((turn) => turn.patient.text);
+    const found = validateReply(text, {
+      ...base,
+      protectedFacts: unearned,
+      authorizedTexts: [...base.authorizedTexts, ...this.backstoryLines(), ...said],
+    });
+    if (found.length > 0) {
+      record.validation.flags.push(...found.map((flag) => `composed:llm_rejected:${flag}`));
+      return;
+    }
+    // One spoken segment that carries everything the plan communicates.
+    const first = segments.find((segment) => segment.factIds.length > 0) ?? segments[0]!;
+    record.patient.segments = [
+      {
+        index: 0,
+        kind: first.kind,
+        text,
+        factIds: [...saying],
+        vagueFactIds: [...new Set(segments.flatMap((segment) => segment.vagueFactIds))],
+        lockedFactIds: [...new Set(segments.flatMap((segment) => segment.lockedFactIds))],
+        heard: 'pending',
+      },
+    ];
+    record.patient.text = text;
+    record.patient.source = 'llm';
+  }
+
   private applyPhrasing(record: TurnRecord, texts: readonly string[]): void {
     const segments = record.patient.segments;
     if (!Array.isArray(texts) || texts.length !== segments.length) {

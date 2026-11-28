@@ -36,9 +36,23 @@ export interface PhraseRequest {
   segments: readonly { kind: SegmentKind; text: string }[];
 }
 
+/** Extra context for composing one whole reply. Still nothing the patient may not say this turn. */
+export interface ComposeRequest extends PhraseRequest {
+  /** Character profile and style examples from the case. */
+  profile?: string;
+  styleExamples: readonly string[];
+  /** Everyday life details the patient may draw on for small talk and off-script questions. */
+  backstory: readonly string[];
+}
+
 /** Rewords approved segments so they sound natural. Must return one string per segment. */
 export interface ReplyPhraser {
   phrase(request: PhraseRequest): Promise<string[]>;
+  /**
+   * Optional: write ONE natural reply that carries the approved segments and answers what the
+   * student actually said. Checked more strictly than per-segment phrasing (see session).
+   */
+  compose?(request: ComposeRequest): Promise<string>;
 }
 
 /** Optional model helpers for one turn. Absent members mean "use the deterministic path". */

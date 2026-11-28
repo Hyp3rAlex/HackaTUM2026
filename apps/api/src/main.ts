@@ -5,7 +5,7 @@ import { type AppDeps, buildApp } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
-import { LlmInterpreter, LlmPhraser } from './llm/helpers';
+import { LlmComposer, LlmInterpreter } from './llm/helpers';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
 import { KokoroSpeech, NoSpeech } from './tts';
 
@@ -33,7 +33,7 @@ if (config.llm) {
   const logLlm = (helper: string, message: string) => console.warn(`[llm] ${helper} failed, using fallback: ${message}`);
   llm = {
     interpreter: config.llm.interpreter ? new LlmInterpreter(options, budget, logLlm) : undefined,
-    phraser: config.llm.phraser ? new LlmPhraser(options, budget, logLlm) : undefined,
+    phraser: config.llm.phraser ? new LlmComposer(options, budget, logLlm) : undefined,
     describe: () => `${config.llm?.model}, ${budget.count}/${budget.limit} calls used`,
   };
 }

@@ -177,6 +177,13 @@ export const Persona = z.object({
     style: z.string(),
     speed: z.number().min(0.5).max(1.5).default(1),
   }),
+  /**
+   * Character profile for a model that composes whole replies (live mode): who the person is, how
+   * they talk, what they feel. Never medical facts; those come only from the disclosure rules.
+   */
+  profile: z.string().optional(),
+  /** Real lines in this person's voice, as style examples for a model. Never medical facts. */
+  styleExamples: z.array(z.string()).default([]),
   openingLine: z.string(),
   /** Hedges for questions the case does not cover. Never a flat "no". */
   unknownReplies: z.array(z.string()).min(1),
