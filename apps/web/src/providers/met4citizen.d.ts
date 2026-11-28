@@ -77,7 +77,11 @@ declare module '@met4citizen/talkinghead' {
     avatarHeight: number;
     camera: { fov: number; position: { y: number } } | null;
     armature: unknown;
-    renderer: { info: { render: { frame: number } } } | null;
+    renderer: { info: { render: { frame: number } }; toneMappingExposure: number } | null;
+    scene: { add(object: unknown): void; environmentIntensity?: number } | null;
+    setLighting(options: Record<string, number>): void;
+    lookAt(x: number, y: number, ms: number): void;
+    nodeAvatar: HTMLElement;
 
     showAvatar(avatar: TalkingHeadAvatar, onprogress?: ((event: ProgressEvent) => void) | null): Promise<void>;
     setView(view: 'full' | 'mid' | 'upper' | 'head', options?: Record<string, unknown> | null): void;

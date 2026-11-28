@@ -852,8 +852,13 @@ code {
   position: relative;
   min-height: 420px;
   overflow: hidden;
+  /* An out-of-focus living room behind the patient (video call from home): warm lamp glow on the
+     left, daylight from a window on the right, a darker floor area. Pure CSS, no image asset. */
   background:
-    linear-gradient(180deg, rgb(214 226 218 / 70%) 0%, rgb(233 226 214 / 70%) 100%);
+    radial-gradient(circle at 16% 24%, rgb(255 222 176 / 75%), transparent 34%),
+    radial-gradient(ellipse at 86% 28%, rgb(226 236 244 / 80%), transparent 40%),
+    radial-gradient(ellipse at 60% 8%, rgb(246 236 222 / 60%), transparent 45%),
+    linear-gradient(180deg, #d8c9b5 0%, #cbb9a3 52%, #a8927c 100%);
 }
 
 .stage-canvas {

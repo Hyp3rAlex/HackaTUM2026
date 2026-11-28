@@ -1,0 +1,37 @@
+/** Per-model tuning for the TalkingHead avatar. Pure functions, no browser APIs. */
+
+export interface ModelTuning {
+  /** TalkingHead `avatar.baseline`. */
+  baseline?: Record<string, number>;
+  /**
+   * Scales every eyelid-closing value in the moods (squint, blink, eyes closed, lowered gaze). Some
+   * models close their lids much further per unit than the stock model and look asleep otherwise.
+   */
+  eyelidScale?: number;
+  /** Mood reactions that move the head instead of narrowing the eyes. */
+  gentleReactions?: boolean;
+}
+
+/**
+ * Per-model tuning. Elena's MPFB export tilts her head forward (headRotateX -0.15 lifts it; checked
+ * with screenshots at 0, -0.15 and +0.15) and her lids close about twice as far per unit.
+ */
+const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
+  // eyeBlink* in a TalkingHead avatar baseline is both the resting lid value and the factor with
+  // which lowered brows and gaze pull the lids down (default 1: "guarded" brows closed her eyes).
+  // 0.12 matches her natural resting value, so the only effect is a much weaker pull.
+  'elena.glb': { baseline: { headRotateX: -0.15, eyeBlinkLeft: 0.12, eyeBlinkRight: 0.12 }, eyelidScale: 0.3, gentleReactions: true },
+};
+
+export function modelTuning(modelUrl: string | null): ModelTuning {
+  const file = (modelUrl ?? '').split(/[?#]/)[0]?.split('/').pop() ?? '';
+  return MODEL_TUNING[file] ?? {};
+}
+
+const EYELID_KEYS = /^(eyeSquint|eyeBlink|eyesClosed|cheekSquint|eyesLookDown)/;
+
+/** The same baseline with every eyelid-closing value scaled. */
+export function scaleEyelids(baseline: Record<string, number>, factor: number): Record<string, number> {
+  if (factor === 1) return baseline;
+  return Object.fromEntries(Object.entries(baseline).map(([key, value]) => [key, EYELID_KEYS.test(key) ? value * factor : value]));
+}

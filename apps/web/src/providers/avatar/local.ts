@@ -5,6 +5,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 // hand out a dev URL and emit hashed assets in `vite build`, so nothing is copied into public/.
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
+import { modelTuning, scaleEyelids } from './tuning';
 import type {
   AudioClip,
   AvatarActivity,
@@ -142,20 +143,6 @@ function webglAvailable(): boolean {
   }
 }
 
-/**
- * Per-model tuning for TalkingHead (`avatar.baseline`). Elena's MPFB export tilts her head forward
- * more than the stock model, so she looked down at the camera with her lids half lowered;
- * headRotateX -0.15 lifts it (checked with screenshots at 0, -0.15 and +0.15).
- */
-const MODEL_BASELINES: Readonly<Record<string, Record<string, number>>> = {
-  'elena.glb': { headRotateX: -0.15 },
-};
-
-export function modelBaseline(modelUrl: string): Record<string, number> | undefined {
-  const file = modelUrl.split(/[?#]/)[0]?.split('/').pop() ?? '';
-  return MODEL_BASELINES[file];
-}
-
 export function defaultAvatarModelUrl(): string {
   const configured = import.meta.env.VITE_AVATAR_MODEL_URL as string | undefined;
   return configured && configured.trim() !== '' ? configured : `${import.meta.env.BASE_URL}avatars/mpfb.glb`;
@@ -206,7 +193,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     }
 
     const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : defaultAvatarModelUrl();
-    const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 1.5;
+    const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 2;
     const devicePixelRatio = window.devicePixelRatio || 1;
     const view = settings.cameraView;
 
@@ -259,7 +246,7 @@ export class LocalAvatarProvider implements AvatarProvider {
         body: settings.body === 'M' ? 'M' : 'F',
         avatarMood: 'neutral',
         lipsyncLang: 'en',
-        baseline: modelBaseline(modelUrl),
+        baseline: modelTuning(modelUrl).baseline,
       });
     } catch (error) {
       throw abort(
@@ -269,6 +256,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     }
     if (superseded()) throw abort('Avatar was disposed before it finished loading.');
     this.cameraAtEyeLevel(head);
+    await this.studioLighting(head);
 
     let headAudio: HeadAudio;
     try {
@@ -547,6 +535,38 @@ export class LocalAvatarProvider implements AvatarProvider {
   };
 
   /**
+   * Portrait lighting instead of TalkingHead's default (a strong blue-grey light from behind on the
+   * right, which made skin look pale and cold): a warm key light front-right, a soft fill from the
+   * left, a cool rim light from behind-above, and gentler room reflections. Cosmetic only.
+   */
+  private async studioLighting(head: TalkingHead): Promise<void> {
+    try {
+      head.setLighting({
+        lightAmbientColor: 0xfff1e6,
+        lightAmbientIntensity: 0.8,
+        // Spherical coordinates around the avatar: phi from straight up, theta from the camera side.
+        lightDirectColor: 0xffe8d2,
+        lightDirectIntensity: 3.2,
+        lightDirectPhi: 1.05,
+        lightDirectTheta: 0.65,
+        lightSpotColor: 0xd6e4ff,
+        lightSpotIntensity: 14,
+        lightSpotPhi: 0.9,
+        lightSpotTheta: 3.6,
+        lightSpotDispersion: 0.8,
+      });
+      const three = await import('three');
+      const fill = new three.DirectionalLight(0xffeedd, 1.1);
+      fill.position.setFromSphericalCoords(2, 1.35, -0.9);
+      head.scene?.add(fill);
+      if (head.scene) head.scene.environmentIntensity = 0.55;
+      if (head.renderer) head.renderer.toneMappingExposure = 1.05;
+    } catch {
+      // Lighting is cosmetic; keep TalkingHead's defaults if anything is unexpected.
+    }
+  }
+
+  /**
    * Put the camera exactly at the avatar's eye level, looking straight ahead, so the face is
    * centred and eye contact needs no downward gaze. TalkingHead's own framing puts the camera at
    * 2/3 of an estimated height plus an offset, which sits below the eyes for some models; the
@@ -582,11 +602,13 @@ export class LocalAvatarProvider implements AvatarProvider {
     const neutral = head.animMoods.neutral;
     const fear = head.animMoods.fear;
     if (!neutral) return;
+    const eyelids = modelTuning(this.modelUrl).eyelidScale ?? 1;
     const derive = (baseline: Record<string, number>, anims = neutral.anims): TalkingHeadMood => ({
-      baseline: { ...neutral.baseline, ...baseline },
+      baseline: scaleEyelids({ ...neutral.baseline, ...baseline }, eyelids),
       speech: { ...neutral.speech },
       anims,
     });
+    if (eyelids !== 1) neutral.baseline = scaleEyelids(neutral.baseline, eyelids);
 
     // Guarded: lowered brows, narrowed eyes, pressed lips, gaze down and away.
     head.animMoods.guarded = derive({
@@ -638,6 +660,15 @@ export class LocalAvatarProvider implements AvatarProvider {
     const reaction = MOOD_REACTION[emotion];
     if (!reaction || !this.head) return;
     try {
+      if (modelTuning(this.modelUrl).gentleReactions) {
+        // Models whose lids close easily: show the reaction with the head and gaze instead.
+        if (emotion === 'worried') return;
+        if (emotion === 'guarded') {
+          const rect = this.head.nodeAvatar.getBoundingClientRect();
+          this.head.lookAt(rect.left + rect.width * 0.1, rect.top + rect.height * 0.4, 1200);
+          return;
+        }
+      }
       this.head.playGesture(reaction.gesture, reaction.seconds);
     } catch {
       // Older TalkingHead builds or a model without the needed blend shapes: the mood face still shows.
