@@ -43,6 +43,11 @@
   margin: 0;
 }
 
+/* The link text, not its padding, ends on the edge of the panel below. */
+.stu-heading-row > .stu-action {
+  margin-right: calc(-1 * var(--space-3));
+}
+
 .stu-footnote {
   color: var(--text-muted);
   font-size: var(--text-sm);
@@ -244,23 +249,62 @@
   box-shadow: 0 0 0 2px var(--brand-ink), 0 0 0 4px var(--surface);
 }
 
-/* ---- overview -------------------------------------------------------------------------------- */
+/* ---- overview --------------------------------------------------------------------------------
+   One grid, three tracks. Every section spans whole tracks, and the rows inside a section repeat
+   the same tracks and gap, so card edges line up down the page. The track count follows the width
+   of the content column (a container query), not the viewport: the sidebar does not matter. */
+
+.dash {
+  container-type: inline-size;
+}
+
+.dash-grid,
+.dash-row,
+.dash-cases {
+  display: grid;
+  grid-template-columns: repeat(var(--dash-tracks), minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.dash-grid {
+  --dash-tracks: 3;
+  row-gap: var(--space-6);
+}
+
+.dash-hero,
+.dash-section--all {
+  grid-column: 1 / -1;
+}
+
+.dash-section--wide {
+  grid-column: span 2;
+}
+
+/* Heading row on top, the panel takes the rest: two sections in one grid row end on one line. */
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-section > .dash-panel {
+  flex: 1;
+}
 
 .dash-hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(var(--space-5), 4vw, var(--space-7));
+  padding: clamp(var(--space-5), 3vw, var(--space-6));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-soft);
 }
 
 .dash-hero-art {
   position: absolute;
   top: 50%;
   right: -3rem;
-  height: 125%;
+  height: 150%;
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -279,153 +323,190 @@
   position: relative;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-5);
-  max-width: 38rem;
+  gap: var(--space-4);
+  max-width: 44rem;
   margin: 0;
 }
 
 .dash-hero .section-header h1 {
-  font-size: clamp(1.9rem, 1.2rem + 2.2vw, 2.9rem);
-  line-height: 1.08;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+  line-height: 1.1;
   letter-spacing: -0.03em;
 }
 
 .dash-hero .section-header-lead {
   /* Full-strength text: at some widths the hero artwork sits behind it. */
+  max-width: 34rem;
   color: var(--text);
-  margin-top: var(--space-3);
-  font-size: var(--text-lg);
+  margin-top: var(--space-2);
 }
 
 .dash-hero .section-header-actions {
   gap: var(--space-3);
 }
 
-.dash-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-6);
-}
-
-.dash-main,
-.dash-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
-.dash-side {
-  gap: var(--space-5);
-}
-
-.dash-modes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.dash-mode {
+/* Head, title, text, action. With subgrid the four rows are shared by the cards of one row, so
+   titles, texts and actions line up even when one title wraps; without it the action still sits
+   at the bottom of a stretched card. */
+.dash-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-5);
-  border: 1px solid var(--info-border);
-  border-radius: var(--radius-card);
-  background: var(--brand-faint);
-}
-
-.dash-mode--quiet {
-  border-color: var(--border);
-  background: var(--surface);
-}
-
-.dash-mode-icon {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: var(--space-2);
-  border-radius: 50%;
-  background: var(--brand);
-  color: var(--on-accent);
-}
-
-.dash-mode--quiet .dash-mode-icon {
-  background: var(--surface-sunken);
-  color: var(--brand-ink);
-}
-
-.dash-mode-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 650;
-}
-
-.dash-mode-lead {
-  font-weight: 550;
-}
-
-.dash-mode-points {
-  list-style: none;
-  margin: var(--space-1) 0 var(--space-3);
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.dash-mode-points li {
-  position: relative;
-  padding-left: var(--space-4);
-}
-
-.dash-mode-points li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.6em;
-  width: 0.4rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--border-strong);
-}
-
-.dash-mode .stu-action {
-  margin-top: auto;
-  white-space: normal;
-}
-
-.dash-mode:not(.dash-mode--quiet) .stu-action--strong {
-  background: var(--surface);
-}
-
-.dash-mode:not(.dash-mode--quiet) .stu-action--strong:hover {
-  background: var(--brand-tint);
-}
-
-.dash-stats {
+  min-width: 0;
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
-.dash-stats-figures {
+.dash-card--primary {
+  border-color: var(--info-border);
+}
+
+.dash-card-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
-  margin: 0 0 var(--space-3);
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.dash-card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--brand-ink);
+}
+
+.dash-card--primary .dash-card-icon {
+  background: var(--brand);
+  color: var(--on-accent);
+}
+
+.dash-card-kicker,
+.dash-progress-label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+.dash-card-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.dash-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-card-note {
+  font-size: var(--text-xs);
+}
+
+.dash-card-action {
+  margin-top: auto;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .dash-row {
+    row-gap: var(--space-5);
+  }
+
+  .dash-card {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    justify-items: start;
+    row-gap: var(--space-2);
+  }
+
+  .dash-card-action {
+    align-self: end;
+  }
+}
+
+.dash-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.dash-panel--pad,
+.dash-progress {
+  padding: var(--space-5);
+}
+
+.dash-panel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-panel-empty-title {
+  margin-top: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.dash-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dash-progress-latest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dash-progress-figure {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-progress-figure strong {
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-progress-latest .progress {
+  height: 0.375rem;
+  margin-top: var(--space-1);
+}
+
+.dash-stats-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .dash-figure {
   display: flex;
   flex-direction: column-reverse;
-  gap: 0;
 }
 
 .dash-figure dt {
@@ -435,53 +516,44 @@
 
 .dash-figure dd {
   margin: 0;
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: 680;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .dash-stats-trend {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
   font-size: var(--text-sm);
-  font-weight: 550;
 }
 
-.dash-stats-trend .ui-icon {
-  margin-top: 0.15rem;
-  color: var(--brand);
+.dash-progress .stu-footnote {
+  margin-top: auto;
+  font-size: var(--text-xs);
 }
 
 .dash-cases {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.dash-cases li + li {
-  border-top: 1px solid var(--border);
 }
 
 .dash-case {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 3.5rem;
+  min-height: 4rem;
   padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  background: var(--surface);
   color: var(--text);
   text-decoration: none;
-  transition: background-color var(--fast) var(--ease);
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 
 .dash-case:hover {
+  border-color: var(--info-border);
   background: var(--brand-faint);
 }
 
@@ -506,7 +578,26 @@
 }
 
 .dash-case-chevron {
+  flex: none;
   color: var(--text-muted);
+}
+
+/* Two tracks: the sections stack; a card row keeps two cards and the third takes the full width. */
+@container (max-width: 999px) {
+  .dash-grid {
+    --dash-tracks: 2;
+  }
+
+  .dash-section,
+  .dash-row > :nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 719px) {
+  .dash-grid {
+    --dash-tracks: 1;
+  }
 }
 
 /* ---- clinical cases -------------------------------------------------------------------------- */
@@ -660,7 +751,7 @@
 }
 
 .setup-cards--columns {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
 .setup-card {
@@ -729,9 +820,22 @@
   font-weight: 650;
 }
 
+.setup-card-trait,
+.setup-card-text {
+  font-size: var(--text-sm);
+}
+
 .setup-card-text {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+}
+
+/* Personality cards: one row of equal columns, the letter chip tells them apart at a glance. */
+.setup-cards--columns {
+  grid-auto-rows: 1fr;
+}
+
+.setup-card--persona {
+  gap: var(--space-3);
 }
 
 .setup-card-body .status-badge {
@@ -812,7 +916,7 @@
   margin-top: 0.15rem;
 }
 
-@media (min-width: 1001px) and (min-height: 820px) {
+@media (min-width: 1101px) and (min-height: 820px) {
   .setup-brief {
     position: sticky;
     top: var(--space-5);
@@ -877,7 +981,6 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
   font-size: var(--text-sm);
-  font-weight: 550;
 }
 
 .prog-trend .ui-icon {
@@ -1077,14 +1180,13 @@
 /* ---- narrower screens ------------------------------------------------------------------------ */
 
 @media (max-width: 1180px) {
-  .dash-grid,
   .prog-top,
   .prog-mid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .setup-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1132,7 +1234,6 @@
 }
 
 @media (max-width: 560px) {
-  .dash-modes,
   .setup-mode-options {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -25,9 +25,9 @@
 }
 
 .brand-sub {
-  font-size: var(--text-xs);
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -38,7 +38,7 @@
 
 /* ---- app shell ---- */
 .app {
-  --sidebar-width: 15rem;
+  --sidebar-width: 14rem;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -67,13 +67,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-4) var(--space-2);
   border-radius: var(--radius);
 }
 
 .sidebar-brand {
   display: inline-flex;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0.625rem;
   border-radius: var(--radius-small);
   text-decoration: none;
 }
@@ -106,9 +106,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.625rem;
   min-height: 2.5rem;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0.625rem;
   border-radius: var(--radius-small);
   color: var(--text-muted);
   font-size: var(--text-sm);
@@ -141,6 +141,11 @@
 
 .nav-link--quiet {
   font-weight: 500;
+}
+
+/* Dense navigation: 13 px keeps the longest label ("Compare personalities") on one line. */
+.sidebar .nav-link {
+  font-size: 0.8125rem;
 }
 
 .nav-tag {

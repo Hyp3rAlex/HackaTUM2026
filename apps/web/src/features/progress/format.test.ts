@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coveragePoints, describeTrend, formatDateTime, formatDuration, formatPercent } from './format';
+import { coveragePoints, describeTrend, formatDateTime, formatDuration, formatPercent, splitFirstSentence } from './format';
 import type { PracticeRecord } from './history';
 
 function record(id: string, endedAt: string, found: number, total: number): PracticeRecord {
@@ -61,5 +61,13 @@ describe('progress formatting', () => {
     expect(points[0]).toMatchObject({ x: 20, y: 90, label: '0%' });
     expect(points[1]).toMatchObject({ x: 180, y: 10, label: '100%' });
     expect(coveragePoints([record('only', '2026-11-10T10:00:00.000Z', 4, 8)], frame)[0]).toMatchObject({ x: 100, y: 50 });
+  });
+});
+
+describe('splitFirstSentence', () => {
+  it('separates the first sentence from the rest', () => {
+    expect(splitFirstSentence('Expressive and anxious. Practise reassurance. And listening.')).toEqual(['Expressive and anxious.', 'Practise reassurance. And listening.']);
+    expect(splitFirstSentence('One sentence only.')).toEqual(['One sentence only.', '']);
+    expect(splitFirstSentence('')).toEqual(['', '']);
   });
 });

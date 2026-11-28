@@ -51,9 +51,6 @@
 /* ---- content surfaces: thick glass, no blur --------------------------------------------------- */
 
 .metric,
-.dash-stats,
-.dash-cases,
-.dash-mode--quiet,
 .case-entry,
 .accordion,
 .fb-tip-list,
@@ -71,7 +68,6 @@
 }
 
 /* Tinted glass: the surfaces that say "this one". */
-.dash-mode:not(.dash-mode--quiet),
 .fb-next {
   background: var(--glass-sheen), var(--glass-tint);
   border-color: var(--glass-border);
@@ -121,14 +117,12 @@
   box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 14%);
 }
 
-.stu-action--strong,
-.dash-mode:not(.dash-mode--quiet) .stu-action--strong {
+.stu-action--strong {
   background: var(--glass-sheen), var(--glass-thick);
   box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), 0 1px 2px rgb(20 35 65 / 6%);
 }
 
-.stu-action--strong:hover,
-.dash-mode:not(.dash-mode--quiet) .stu-action--strong:hover {
+.stu-action--strong:hover {
   background: var(--glass-sheen), var(--surface);
   box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 28%), 0 2px 8px rgb(32 78 207 / 12%);
 }

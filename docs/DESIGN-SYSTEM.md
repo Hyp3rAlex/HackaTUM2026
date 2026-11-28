@@ -41,15 +41,24 @@ is below 4.5:1 on the canvas: use it only for hints that repeat information avai
 Inter Variable, self-hosted (`@fontsource-variable/inter`), with a system-font fallback so the app
 works offline. Scale: `--text-xs` 12 · `--text-sm` 14 · `--text-md` 16 · `--text-lg` 18 ·
 `--text-xl` 24 · `--text-2xl` 32. Headings 660–680 weight with slight negative tracking; body 400;
-labels 550–620. Numbers that change use `font-variant-numeric: tabular-nums`.
+labels 550–620. Numbers that change use `font-variant-numeric: tabular-nums`. Roles: page title
+`h1` from `SectionHeader`; section title `--text-lg` 650 (`.stu-heading`); card title `--text-md`
+650; body and descriptions 400, never bold; secondary text `--text-sm` in `--text-muted`; metric
+figures `--text-xl` 680 with tabular numerals.
 
 ## Layout
 
 - Spacing on a 4 px base: `--space-1` (4) to `--space-7` (48).
 - Radii: `--radius-small` 10 (controls), `--radius-card` 14 (content), `--radius` 20 (shell panels),
   `--radius-pill`.
-- **Student and instructor workspaces** use `AppShell`: a 15 rem glass sidebar on desktop; below
-  900 px a top bar and a bottom tab bar.
+- **Student and instructor workspaces** use `AppShell`: a 14 rem glass sidebar on desktop
+  (`--sidebar-width`, 13 px labels, each on one line); below 900 px a top bar and a bottom tab bar.
+- **Overview** is one grid of three equal tracks (`.dash-grid`). The hero spans all three; the
+  learning-mode cards take one track each and share their rows (subgrid), so titles, texts and
+  actions line up; recent consultations span two tracks beside the progress panel. Two tracks
+  below 1000 px of content width, one below 720 px (container queries on `.dash`). Overview cards
+  and panels are opaque `--surface` with a hairline and no shadow; the hero is the one glass panel.
+  `tests/e2e/layout.spec.ts` measures these alignments.
 - **Consultation studio** is full-viewport without the sidebar: patient stage about 60 %,
   conversation about 40 %; stacked below 900 px.
 - A page has one `h1` (from `SectionHeader`); sections use `h2`.
@@ -76,10 +85,10 @@ Shared tokens: `--glass-rim`, `--glass-rim-bright` (hover), `--glass-rim-gradien
 `--glass-sheen`, `--glass-sheen-soft`, `--glass-sheen-dark`, `--glass-shadow`, `--glass-shadow-float`,
 `--glass-border`, `--glass-edge`, `--glass-filter*`.
 
-**Backdrop.** `--backdrop-fields` paints four very large, static, pale colour fields (a light brand
-blue, an azure, a teal, a violet; one per corner) on a fixed layer behind the app and inside the
-studio. They give the glass something to pick up. They are pale on purpose: `--text-muted` still
-reads at 4.5:1 on the strongest point (measured 4.55:1). Do not raise their alpha without measuring.
+**Backdrop.** `--backdrop-fields` paints two very large, static, faint fields of clinical blue (a
+light brand blue top right, an azure bottom left) on a fixed layer behind the app and inside the
+studio; the rest stays on the neutral `--canvas`. They give the glass something to pick up without
+tinting the page. Do not raise their alpha without measuring `--text-muted` against the peak.
 
 **Rules.**
 

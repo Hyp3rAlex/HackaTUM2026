@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useCatalog } from '../../app/useCatalog';
 import { EmptyState, Icon, SectionHeader, Skeleton, StatusBadge } from '../../ui';
 import type { StartOptions } from '../consultation/controller';
-import { formatDuration } from '../progress/format';
+import { formatDuration, splitFirstSentence } from '../progress/format';
 import { CaseMonogram } from './CaseMonogram';
 import { RadioCards } from './RadioCards';
 
@@ -163,7 +163,16 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
                 </Step>
 
                 {selectedCase ? (
-                  <Step number={2} id={`${ids}-persona`} title="Choose the personality" hint="The medical history stays the same. How readily the patient shares it does not.">
+                  <Step
+                    number={2}
+                    id={`${ids}-persona`}
+                    title={exam ? 'Choose the scenario' : 'Choose the personality'}
+                    hint={
+                      exam
+                        ? 'The patient’s manner is part of the assessment, so the scenarios are not described.'
+                        : `One medical history for ${selectedCase.patient.name}. The personality changes how readily it is shared.`
+                    }
+                  >
                     <RadioCards<Persona>
                       items={selectedCase.personas}
                       selectedId={selectedPersona?.id ?? null}
@@ -172,13 +181,28 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
                       labelledBy={`${ids}-persona`}
                       testIdPrefix="persona-card"
                       className="setup-cards setup-cards--columns"
+                      cardClassName="setup-card--persona"
                     >
-                      {(item) => (
-                        <span className="setup-card-body">
-                          <span className="setup-card-title">{item.label}</span>
-                          <span className="setup-card-text">{item.description}</span>
-                        </span>
-                      )}
+                      {(item) => {
+                        const index = selectedCase.personas.indexOf(item);
+                        const [trait, practise] = splitFirstSentence(item.description);
+                        return (
+                          <>
+                            <span className={`case-mono case-mono--small case-mono--${index % 2 === 0 ? 0 : 3}`} aria-hidden="true">
+                              {scenarioLetter(index)}
+                            </span>
+                            <span className="setup-card-body">
+                              <span className="setup-card-title">{exam ? scenarioLabel(index) : item.label}</span>
+                              {exam ? null : (
+                                <>
+                                  <span className="setup-card-trait">{trait}</span>
+                                  {practise ? <span className="setup-card-text">{practise}</span> : null}
+                                </>
+                              )}
+                            </span>
+                          </>
+                        );
+                      }}
                     </RadioCards>
                   </Step>
                 ) : null}
@@ -217,7 +241,11 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
                 <dl className="setup-facts">
                   <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
                   <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
-                  <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
+                  {exam ? (
+                    <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
+                  ) : (
+                    <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
+                  )}
                   {exam ? (
                     <Fact
                       label="Time allowed"
@@ -274,6 +302,10 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
     </div>
   );
 }
+
+/** Exam mode names the personalities neutrally, so the manner is not given away before the talk. */
+const scenarioLetter = (index: number): string => String.fromCharCode(65 + index);
+const scenarioLabel = (index: number): string => `Scenario ${scenarioLetter(index)}`;
 
 function Step({ number, id, title, hint, children }: { number: number; id: string; title: string; hint?: string; children: ReactNode }) {
   return (

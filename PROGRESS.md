@@ -1,10 +1,29 @@
 # Progress
 
-Last updated: 2026-11-28 (evening). Branch `alex`, fast-forwarded to `petra` (which already contained
+Last updated: 2026-11-29 (release candidate). Branch `alex`, fast-forwarded to `petra` (which already contained
 `max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
 exam mode, coaching, LLM helpers and harness.
 
 "Verified" means it was run and observed, with the method stated.
+
+## Release candidate (2026-11-28 night to 2026-11-29)
+
+| Area | State | How it was verified |
+|------|-------|---------------------|
+| Elena has two personalities on one history (`elena` "The worrier", `minimizer` "The minimizer") | Done | 12 engine tests (`personas.test.ts`): same 25 facts, matching numbers and key terms, different start states, 2x2 of personality by student style. Live spot check, text only, 8 model calls: worrier shared her fear on turn 3, minimizer deflected; no validator flags |
+| Harness for Elena's case | Done | `npm run harness -- --case headache-primock-06`: 200 mock interviews, 2 personalities x 5 styles, 0 violations. Chest-pain case: 200, 0 violations |
+| Streaming cannot release unchecked content | Done | 4 API tests (`streamingSafety.test.ts`); independent review with a 5.4M-prefix fuzz of the sentence splitter found no way through |
+| Review fixes | Done | Empty audio is a failure and is not cached; stream retry counts against the budget; "Okay?" is a question. Tests added |
+| Instructor comparison `#/instructor/compare` | Done | Unit tests for pairing; e2e test with two stored runs, paired panels aligned within 1 px |
+| Dashboard on one three-track grid, renamed sections, sidebar 224 px, calmer backdrop | Done | `tests/e2e/layout.spec.ts`, 20 bounding-box tests at 1440x900, 1920x1080, 1024x768, 390x844; screenshots looked at |
+| Personality cards; exam shows "Scenario A/B" only | Done | Layout tests; screenshots. The label is still in the session API response |
+| Team avatar picked up from `public/avatars/elena-v2.glb` or `elena.glb` | Code done | Unit tests only. The model file was not on this machine: Elena's face, emotions and lip-sync with it are NOT verified |
+
+Gates on the final tree, mock mode: typecheck 0, 317 unit tests, build 0, case validation 0, 33 end-to-end tests.
+
+Not verified: audio and lip-sync judged by a person; a real GPU; the instructor overview and exam
+result rows with data; live voice in this round (only text was run live). Known and left: the mood
+of an early first sentence is keyed by session and text, which can cost one extra speech call.
 
 ## Petra's conversation and voice merged; latency and lip-sync work (2026-11-28, night)
 

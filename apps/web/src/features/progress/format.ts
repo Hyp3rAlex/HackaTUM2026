@@ -11,6 +11,12 @@ export function formatDuration(seconds: number): string {
   return minutes === 0 ? `${rest} seconds` : `${minutes} min ${rest} s`;
 }
 
+/** `'Calm. Practise X.'` -> `['Calm.', 'Practise X.']`; one sentence -> `[text, '']`. */
+export function splitFirstSentence(text: string): [string, string] {
+  const end = text.search(/[.!?]\s/);
+  return end === -1 ? [text, ''] : [text.slice(0, end + 1), text.slice(end + 1).trim()];
+}
+
 export interface TrendText {
   direction: 'up' | 'down' | 'level';
   /** e.g. `12 points higher than your earlier average`. */

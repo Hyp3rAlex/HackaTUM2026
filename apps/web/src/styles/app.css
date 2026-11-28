@@ -74,17 +74,13 @@
   --glass-highlight: var(--glass-rim), var(--glass-glow);
 
   /* ---- ambient backdrop: large, static colour fields for the glass to pick up ----
-     Light tints of the brand blue, an azure, a teal and a violet, one per corner. They are pale on
-     purpose: --text-muted must still read at 4.5:1 directly on the canvas at every peak. */
-  --backdrop-brand: rgb(125 162 255 / 16%);
-  --backdrop-azure: rgb(143 211 255 / 32%);
-  --backdrop-teal: rgb(143 232 212 / 36%);
-  --backdrop-violet: rgb(196 181 253 / 24%);
+     A near-neutral canvas with two faint fields of clinical blue, top right and bottom left. The
+     other two corners stay on the canvas colour. --text-muted reads at 4.5:1 at every peak. */
+  --backdrop-brand: rgb(125 162 255 / 11%);
+  --backdrop-azure: rgb(143 199 255 / 13%);
   --backdrop-fields:
     radial-gradient(ellipse 78% 84% at 100% 0%, var(--backdrop-brand) 0%, transparent 100%),
-    radial-gradient(ellipse 74% 88% at 0% 100%, var(--backdrop-azure) 0%, transparent 100%),
-    radial-gradient(ellipse 62% 64% at 100% 100%, var(--backdrop-teal) 0%, transparent 100%),
-    radial-gradient(ellipse 60% 62% at 0% 0%, var(--backdrop-violet) 0%, transparent 100%);
+    radial-gradient(ellipse 74% 88% at 0% 100%, var(--backdrop-azure) 0%, transparent 100%);
 
   /* ---- shape, depth, motion ---- */
   --radius: 20px;
@@ -92,7 +88,7 @@
   --radius-small: 10px;
   --radius-pill: 999px;
   --shadow: 0 18px 44px rgb(20 35 65 / 10%), 0 2px 6px rgb(20 35 65 / 5%);
-  --shadow-soft: 0 1px 2px rgb(20 35 65 / 5%), 0 6px 18px rgb(20 35 65 / 6%);
+  --shadow-soft: 0 1px 2px rgb(20 35 65 / 5%), 0 3px 10px rgb(20 35 65 / 4%);
   --shadow-float: 0 10px 30px rgb(20 35 65 / 16%), 0 1px 3px rgb(20 35 65 / 10%);
   --focus: 0 0 0 2px #ffffff, 0 0 0 4px var(--brand);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

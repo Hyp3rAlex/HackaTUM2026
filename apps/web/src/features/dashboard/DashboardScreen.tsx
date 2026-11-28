@@ -1,109 +1,145 @@
 import type { ReactNode } from 'react';
 import { type Catalog, useCatalog } from '../../app/useCatalog';
 import { setupHref } from '../../app/useHashRoute';
-import { BRAND, EmptyState, Icon, type IconName, SectionHeader, Skeleton } from '../../ui';
-import { NextStep } from '../progress/NextStep';
+import { BRAND, Icon, type IconName, ProgressBar, SectionHeader, Skeleton } from '../../ui';
 import { SessionList } from '../progress/SessionList';
 import { describeTrend, formatDuration, formatPercent } from '../progress/format';
-import { type PracticeRecord, computeStats, usePracticeHistory } from '../progress/history';
+import { type PracticeRecord, computeStats, recommendNext, usePracticeHistory } from '../progress/history';
 import { CaseMonogram } from '../session/CaseMonogram';
 
-const RECENT = 4;
+const RECENT = 3;
 
 export function DashboardScreen() {
   const { catalog, retry } = useCatalog();
   const history = usePracticeHistory();
   const examSeconds = catalog.status === 'ready' ? catalog.health?.exam?.durationSec : undefined;
+  const latest = history[0];
+  const next = recommendNext(history);
 
   return (
     <div className="page page--wide dash" data-testid="dashboard">
-      <section className="dash-hero">
-        <HeroArtwork />
-        <SectionHeader
-          eyebrow={BRAND.tagline}
-          title={BRAND.promise}
-          description="Interview a simulated patient by voice or text. What they tell you depends on what you ask — and on how you ask it."
-          actions={
-            <>
-              <a className="btn btn--primary btn--large btn--pill" href={setupHref('practice')} data-testid="dashboard-start">
-                Start consultation
-                <Icon name="arrowRight" size={18} />
-              </a>
-              <a className="stu-action" href="#/cases">
-                Browse clinical cases
-              </a>
-            </>
-          }
-        />
-      </section>
-
+      {/* One grid for the whole screen: every section below sits on the same three tracks. */}
       <div className="dash-grid">
-        <div className="dash-main">
-          <section aria-labelledby="dash-modes-title">
-            <h2 id="dash-modes-title" className="stu-heading">
-              Two ways to work
-            </h2>
-            <div className="dash-modes">
-              <ModeEntry
-                icon="practice"
-                title="Practice"
-                lead="Learn at your own pace, with feedback right after."
-                points={['The patient’s mood is visible while you talk.', 'A summary shows what you found, what you missed and how you communicated.', 'Kept in your history, and downloadable as PDF or CSV.']}
-                href={setupHref('practice')}
-                action="Prepare a practice consultation"
-              />
-              <ModeEntry
-                icon="exam"
-                title="Exam mode"
-                lead={examSeconds ? `Timed: ${formatDuration(examSeconds)}, submitted automatically.` : 'Timed. The duration is shown when the exam starts.'}
-                points={['No mood display, no reset, no coaching.', 'You get a receipt, not a summary.', 'Results go to the instructor.']}
-                href={setupHref('exam')}
-                action="Read the exam briefing"
-                quiet
-              />
-            </div>
-          </section>
-
-          <section aria-labelledby="dash-recent-title">
-            <div className="stu-heading-row">
-              <h2 id="dash-recent-title" className="stu-heading">
-                Recent consultations
-              </h2>
-              {history.length > 0 ? (
-                <a className="stu-action" href="#/progress">
-                  All {history.length}
-                  <Icon name="arrowRight" size={16} />
+        <section className="dash-hero" data-testid="dash-hero">
+          <HeroArtwork />
+          <SectionHeader
+            title={BRAND.promise}
+            description="Interview a simulated patient by voice or text. What they share depends on what you ask and how you ask it."
+            actions={
+              <>
+                <a className="btn btn--primary btn--large btn--pill" href={setupHref('practice')} data-testid="dashboard-start">
+                  Start consultation
+                  <Icon name="arrowRight" size={18} />
                 </a>
-              ) : null}
-            </div>
-            {history.length > 0 ? (
-              <div className="card stu-flush">
-                <SessionList records={history.slice(0, RECENT)} />
-              </div>
-            ) : (
-              <EmptyState icon="history" title="No consultations yet">
-                Your practice consultations appear here once you finish one. They are kept on the Sentia server for this browser, so they survive a reload.
-              </EmptyState>
-            )}
-          </section>
-        </div>
+                <a className="stu-action" href="#/cases">
+                  Browse clinical cases
+                </a>
+              </>
+            }
+          />
+        </section>
 
-        <aside className="dash-side" aria-label="Your learning">
-          <NextStep records={history} />
-          {history.length > 0 ? <LearningStats records={history} /> : null}
-          <section aria-labelledby="dash-cases-title">
-            <div className="stu-heading-row">
-              <h2 id="dash-cases-title" className="stu-heading">
-                Clinical cases
-              </h2>
-              <a className="stu-action" href="#/cases">
-                Library
+        <section className="dash-section dash-section--all" aria-labelledby="dash-modes-title">
+          <div className="stu-heading-row" data-testid="dash-heading-modes">
+            <h2 id="dash-modes-title" className="stu-heading">
+              Learning modes
+            </h2>
+          </div>
+          <div className="dash-row">
+            <ModeCard
+              testId="mode-card-practice"
+              icon="practice"
+              title="Practice"
+              text="Learn at your own pace. The patient’s mood is visible, and you get feedback right after."
+              href={setupHref('practice')}
+              action="Start practice"
+              primary
+            />
+            <ModeCard
+              testId="mode-card-exam"
+              icon="exam"
+              title="Exam simulation"
+              text={`${examSeconds ? `Timed: ${formatDuration(examSeconds)}.` : 'Timed.'} No mood display and no coaching. Results go to the instructor.`}
+              href={setupHref('exam')}
+              action="Start exam"
+            />
+            {next && latest ? (
+              <ModeCard
+                testId="mode-card-next"
+                icon="target"
+                kicker="Next learning objective"
+                title={next.title}
+                titleTestId="next-step"
+                text={next.detail}
+                note={`${next.basis}.`}
+                href={setupHref('practice', latest.caseId, latest.personaId)}
+                action="Practise this again"
+              />
+            ) : (
+              <ModeCard
+                testId="mode-card-next"
+                icon="target"
+                title="Next learning objective"
+                text="Your next objective appears after your first consultation."
+                href="#/cases"
+                action="Choose a case"
+              />
+            )}
+          </div>
+        </section>
+
+        <section className="dash-section dash-section--wide" aria-labelledby="dash-recent-title">
+          <div className="stu-heading-row" data-testid="dash-heading-recent">
+            <h2 id="dash-recent-title" className="stu-heading">
+              Recent consultations
+            </h2>
+            {latest ? (
+              <a className="stu-action" href="#/progress">
+                View history
                 <Icon name="arrowRight" size={16} />
               </a>
-            </div>
-            <CaseShortlist catalog={catalog} retry={retry} />
-          </section>
-        </aside>
+            ) : null}
+          </div>
+          <div className="dash-panel" data-testid="dash-recent-panel">
+            {latest ? (
+              <SessionList records={history.slice(0, RECENT)} />
+            ) : (
+              <PanelEmpty icon="history" title="No consultations yet" testId="dash-recent-empty">
+                Finished practice consultations appear here.
+              </PanelEmpty>
+            )}
+          </div>
+        </section>
+
+        <section className="dash-section" aria-labelledby="dash-progress-title">
+          <div className="stu-heading-row" data-testid="dash-heading-progress">
+            <h2 id="dash-progress-title" className="stu-heading">
+              Your progress
+            </h2>
+          </div>
+          <div className="dash-panel" data-testid="dash-progress-panel">
+            {latest ? (
+              <ProgressSnapshot records={history} />
+            ) : (
+              <PanelEmpty icon="progress" title="No progress yet" testId="dash-progress-empty">
+                History coverage appears after your first consultation.
+              </PanelEmpty>
+            )}
+          </div>
+        </section>
+
+        <section className="dash-section dash-section--all" aria-labelledby="dash-cases-title">
+          <div className="stu-heading-row">
+            <h2 id="dash-cases-title" className="stu-heading">
+              Clinical cases
+            </h2>
+            <a className="stu-action" href="#/cases">
+              Library
+              <Icon name="arrowRight" size={16} />
+            </a>
+          </div>
+          <CaseShortlist catalog={catalog} retry={retry} />
+        </section>
       </div>
     </div>
   );
@@ -125,20 +161,37 @@ function HeroArtwork() {
   );
 }
 
-function ModeEntry({ icon, title, lead, points, href, action, quiet = false }: { icon: IconName; title: string; lead: string; points: string[]; href: string; action: string; quiet?: boolean }) {
+interface ModeCardProps {
+  testId: string;
+  icon: IconName;
+  kicker?: string;
+  title: string;
+  titleTestId?: string;
+  text: string;
+  note?: string;
+  href: string;
+  action: string;
+  primary?: boolean;
+}
+
+/** Head, title, text and action are four rows shared by the cards of one row (CSS subgrid). */
+function ModeCard({ testId, icon, kicker, title, titleTestId, text, note, href, action, primary = false }: ModeCardProps) {
   return (
-    <article className={`dash-mode${quiet ? ' dash-mode--quiet' : ''}`}>
-      <span className="dash-mode-icon">
-        <Icon name={icon} size={20} />
-      </span>
-      <h3 className="dash-mode-title">{title}</h3>
-      <p className="dash-mode-lead">{lead}</p>
-      <ul className="dash-mode-points">
-        {points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
-      <a className="stu-action stu-action--strong" href={href}>
+    <article className={`dash-card${primary ? ' dash-card--primary' : ''}`} data-testid={testId}>
+      <div className="dash-card-head">
+        <span className="dash-card-icon">
+          <Icon name={icon} size={18} />
+        </span>
+        {kicker ? <span className="dash-card-kicker">{kicker}</span> : null}
+      </div>
+      <h3 className="dash-card-title" data-testid={titleTestId}>
+        {title}
+      </h3>
+      <div className="dash-card-text">
+        <p>{text}</p>
+        {note ? <p className="dash-card-note">{note}</p> : null}
+      </div>
+      <a className={`btn btn--pill dash-card-action${primary ? ' btn--primary' : ''}`} href={href}>
         {action}
         <Icon name="arrowRight" size={16} />
       </a>
@@ -146,26 +199,39 @@ function ModeEntry({ icon, title, lead, points, href, action, quiet = false }: {
   );
 }
 
-function LearningStats({ records }: { records: readonly PracticeRecord[] }) {
+function PanelEmpty({ icon, title, testId, children }: { icon: IconName; title: string; testId: string; children: ReactNode }) {
+  return (
+    <div className="dash-panel-empty" data-testid={testId}>
+      <Icon name={icon} size={20} />
+      <p className="dash-panel-empty-title">{title}</p>
+      <p className="dash-panel-empty-text">{children}</p>
+    </div>
+  );
+}
+
+/** Every figure comes from the stored summaries; rendered only when there is history. */
+function ProgressSnapshot({ records }: { records: readonly PracticeRecord[] }) {
+  const latest = records[0];
+  if (!latest) return null;
   const stats = computeStats(records);
+  const { found, total } = latest.summary.coverage;
   const trend = stats.coverageTrend === null ? null : describeTrend(stats.coverageTrend);
   return (
-    <section className="dash-stats" aria-labelledby="dash-stats-title" data-testid="dashboard-stats">
-      <h2 id="dash-stats-title" className="stu-heading">
-        Your practice so far
-      </h2>
+    <div className="dash-progress" data-testid="dashboard-stats">
+      <div className="dash-progress-latest">
+        <p className="dash-progress-label">Latest consultation</p>
+        <p className="dash-progress-figure">
+          <strong>{found}</strong> of {total} clinical facts discovered
+        </p>
+        <ProgressBar value={found} max={total} label="History coverage in your latest consultation" />
+      </div>
       <dl className="dash-stats-figures">
         <Figure label={stats.sessions === 1 ? 'Consultation' : 'Consultations'} value={stats.sessions} />
-        {stats.averageCoverage !== null ? <Figure label="Average history coverage" value={formatPercent(stats.averageCoverage)} /> : null}
+        {stats.averageCoverage !== null ? <Figure label="Average coverage" value={formatPercent(stats.averageCoverage)} /> : null}
       </dl>
-      {trend ? (
-        <p className="dash-stats-trend">
-          <Icon name={trend.direction === 'level' ? 'activity' : 'progress'} size={16} />
-          Latest consultation: {trend.text.charAt(0).toLowerCase() + trend.text.slice(1)}.
-        </p>
-      ) : null}
-      <p className="stu-footnote">Practice indicators from your own sessions, not grades.</p>
-    </section>
+      {trend ? <p className="dash-stats-trend">Latest consultation: {trend.text.charAt(0).toLowerCase() + trend.text.slice(1)}.</p> : null}
+      <p className="stu-footnote">Practice indicators, not grades.</p>
+    </div>
   );
 }
 
@@ -181,8 +247,8 @@ function Figure({ label, value }: { label: string; value: ReactNode }) {
 function CaseShortlist({ catalog, retry }: { catalog: Catalog; retry: () => void }) {
   if (catalog.status === 'loading') {
     return (
-      <div className="card">
-        <Skeleton lines={3} label="Loading cases…" />
+      <div className="dash-panel dash-panel--pad">
+        <Skeleton lines={2} label="Loading cases…" />
       </div>
     );
   }
