@@ -82,6 +82,11 @@ export function parseCase(input: unknown): LoadedCase {
       if (cue !== cue.toLowerCase()) issues.push(`topic "${topic.key}": cue "${cue}" must be lower-case`);
     }
   }
+  for (const topic of interview.topics) {
+    for (const key of topic.expands) {
+      if (!topicByKey.has(key)) issues.push(`topic "${topic.key}": expands unknown topic "${key}"`);
+    }
+  }
 
   const personaById = new Map<string, Persona>();
   for (const persona of interview.personas) {
@@ -169,6 +174,7 @@ export function parseCase(input: unknown): LoadedCase {
     const lines = [
       persona.openingLine,
       ...persona.unknownReplies,
+      ...persona.clarifyReplies,
       ...persona.injectionReplies,
       ...persona.acknowledgements,
       ...persona.asides.flatMap((aside) => aside.lines),

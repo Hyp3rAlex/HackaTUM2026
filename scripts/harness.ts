@@ -162,7 +162,7 @@ async function runOnce(loaded: LoadedCase, persona: string, style: string, seed:
   const numbers = allowedNumbers(loaded);
   const anyNumbers = new Set([...numbers.values()].flatMap((set) => [...set]).concat(
     loaded.data.interview.biography.flatMap((item) => Object.values(item.lay).flatMap(numbersIn)),
-    loaded.data.interview.personas.flatMap((p) => [p.openingLine, ...p.unknownReplies, ...p.acknowledgements, ...p.injectionReplies, ...p.asides.flatMap((a) => a.lines)].flatMap(numbersIn)),
+    loaded.data.interview.personas.flatMap((p) => [p.openingLine, ...p.unknownReplies, ...p.clarifyReplies, ...p.acknowledgements, ...p.injectionReplies, ...p.asides.flatMap((a) => a.lines)].flatMap(numbersIn)),
   ));
   const result: RunResult = {
     persona,

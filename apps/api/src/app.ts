@@ -54,6 +54,7 @@ export function personaLines(loaded: LoadedCase, personaId: string): string[] {
     ]),
     ...biography.map((item) => layFor(item.lay, personaId)),
     ...persona.unknownReplies,
+    ...persona.clarifyReplies,
     ...persona.acknowledgements,
     ...persona.injectionReplies,
     ...persona.asides.flatMap((aside) => aside.lines),

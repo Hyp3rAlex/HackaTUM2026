@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "caseId": "chest-pain-01",
     "title": "Exertional chest tightness in a bus driver",
-    "displayTitle": "Klaus Becker, 58 — first visit to the practice",
+    "displayTitle": "Klaus Becker, 58 \u2014 first visit to the practice",
     "language": "en",
     "setting": "GP practice, first visit for this complaint",
     "interviewDate": "2026-11-29",
@@ -174,6 +174,14 @@
           "what's troubling",
           "tired",
           "been going on"
+        ],
+        "expands": [
+          "pain_character",
+          "trigger",
+          "onset",
+          "relief",
+          "radiation",
+          "breath"
         ]
       },
       {
@@ -205,6 +213,12 @@
           "what's it like",
           "what is it like",
           "your chest"
+        ],
+        "expands": [
+          "trigger",
+          "relief",
+          "radiation",
+          "breath"
         ]
       },
       {
@@ -246,6 +260,10 @@
           "stairs",
           "climb",
           "when you walk"
+        ],
+        "expands": [
+          "relief",
+          "breath"
         ]
       },
       {
@@ -403,6 +421,10 @@
           "tobacco",
           "vape",
           "vaping"
+        ],
+        "expands": [
+          "alcohol",
+          "exercise"
         ]
       },
       {
@@ -471,7 +493,12 @@
           "what goes through",
           "fear",
           "bothering you most",
-          "anxious about"
+          "anxious about",
+          "your understanding",
+          "your thoughts",
+          "how do you feel about",
+          "how are you feeling about",
+          "what do you think it"
         ]
       },
       {
@@ -548,6 +575,32 @@
           "under pressure",
           "how are you coping",
           "how are you feeling in yourself"
+        ]
+      },
+      {
+        "key": "wellbeing",
+        "label": "How the patient is",
+        "cues": [
+          "how are you",
+          "how are you doing",
+          "how have you been",
+          "how are things",
+          "how do you feel today",
+          "how are you feeling today"
+        ]
+      },
+      {
+        "key": "farewell",
+        "label": "Closing",
+        "cues": [
+          "goodbye",
+          "bye",
+          "see you",
+          "take care",
+          "that's all for today",
+          "that is all for today",
+          "we're done",
+          "we are done"
         ]
       }
     ],
@@ -911,7 +964,27 @@
         ],
         "lay": {
           "default": "Bus driving's no holiday. I manage.",
-          "anxious": "Since this started, yes. I can't switch off."
+          "anxious": "Not well, since this started. I can't switch off."
+        }
+      },
+      {
+        "id": "bio_wellbeing",
+        "topics": [
+          "wellbeing"
+        ],
+        "lay": {
+          "default": "Can't complain. Well, I could, but nobody listens.",
+          "anxious": "Honestly? Not great. I've been on edge all week."
+        }
+      },
+      {
+        "id": "bio_farewell",
+        "topics": [
+          "farewell"
+        ],
+        "lay": {
+          "default": "Right. Thanks, doctor.",
+          "anxious": "Thank you. Really. I feel a bit better for talking."
         }
       }
     ],
@@ -972,6 +1045,11 @@
               "Thanks for asking, actually."
             ]
           }
+        ],
+        "clarifyReplies": [
+          "How do you mean?",
+          "Not sure what you're after, to be honest.",
+          "You'll have to put that another way."
         ]
       },
       {
@@ -1033,6 +1111,11 @@
               "It helps, talking to you."
             ]
           }
+        ],
+        "clarifyReplies": [
+          "Sorry, what do you mean?",
+          "I'm not sure I understand. Can you ask that differently?",
+          "Sorry, I'm all over the place. What did you want to know?"
         ]
       }
     ]

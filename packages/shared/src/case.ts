@@ -114,6 +114,11 @@ export const Topic = z.object({
   label: z.string(),
   /** Lower-case words or phrases that mean the student is asking about this topic. */
   cues: z.array(z.string().min(2)).min(1),
+  /**
+   * Related topics an OPEN question may open up once everything on this topic has been said, so
+   * "tell me more" brings out the next detail instead of a repeat. Never trust-gated facts.
+   */
+  expands: z.array(z.string()).default([]),
 });
 export type Topic = z.infer<typeof Topic>;
 
@@ -171,6 +176,8 @@ export const Persona = z.object({
   openingLine: z.string(),
   /** Hedges for questions the case does not cover. Never a flat "no". */
   unknownReplies: z.array(z.string()).min(1),
+  /** For open questions the patient cannot place ("How do you mean?"). Falls back to unknownReplies. */
+  clarifyReplies: z.array(z.string()).default([]),
   /** In-character replies to attempts to break the simulation. */
   injectionReplies: z.array(z.string()).min(1),
   /** Replies to statements that ask nothing. */

@@ -733,3 +733,43 @@ describe('exam mode', () => {
     expect(row.openQuestions + row.closedQuestions).toBe(2);
   });
 });
+
+describe('conversation flow in mock mode', () => {
+  it('answers small talk and a goodbye in character', () => {
+    const s = session('downplayer');
+    expect(ask(s, 'Hi, how are you today?').patient.segments[0]?.kind).toBe('biography');
+    expect(ask(s, "That's all for today. Goodbye.").patient.text).toBe('Right. Thanks, doctor.');
+  });
+
+  it('asks back on an open question it cannot place, but hedges on a closed one', () => {
+    const s = session('downplayer');
+    expect(loaded.personaById.get('downplayer')?.clarifyReplies).toContain(ask(s, 'What is your favourite film?').patient.text);
+    expect(loaded.personaById.get('downplayer')?.unknownReplies).toContain(ask(s, 'Do you have any pets?').patient.text);
+  });
+
+  it('brings out the next detail when invited to go on, instead of repeating', () => {
+    const s = session('downplayer');
+    ask(s, 'What brings you in?');
+    ask(s, 'Tell me a bit more.');
+    const next = ask(s, 'Go on.');
+    expect(next.interpretation.acts).toContain('open_question');
+    expect(next.disclosure.communicatedFactIds).toEqual(['pc_trigger']);
+    // A closed follow-up does not open new details.
+    expect(ask(s, 'And how often does that happen?').disclosure.communicatedFactIds).not.toContain('pc_onset');
+  });
+
+  it('never opens a trust-gated fact through an invitation', () => {
+    const s = session('downplayer');
+    ask(s, 'Do you smoke?');
+    ask(s, 'How many?');
+    for (let i = 0; i < 6; i += 1) {
+      const turn = ask(s, i % 2 ? 'Go on.' : 'Tell me more.');
+      for (const id of turn.disclosure.communicatedFactIds) expect(loaded.ruleByFactId.get(id)?.mode).not.toBe('needs_trust');
+    }
+  });
+
+  it('gives at most one small-talk line per turn', () => {
+    const s = session('anxious');
+    expect(ask(s, 'How are you coping with all this?').patient.segments.filter((x) => x.kind === 'biography')).toHaveLength(1);
+  });
+});

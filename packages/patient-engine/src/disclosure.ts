@@ -112,6 +112,21 @@ export function planReply(
     }
   }
 
+  // An open question on a topic that has nothing new left opens the next related detail, the way a
+  // patient keeps talking when invited to. Only facts that need no trust qualify.
+  const asked = perTopic.flat();
+  if (asked.length > 0 && asked.every((rule) => state.communicated.has(rule.factId)) && interpretation.acts.includes('open_question')) {
+    const next = interpretation.topics
+      .flatMap((key) => loaded.topicByKey.get(key)?.expands ?? [])
+      .flatMap((key) => loaded.rulesByTopic.get(key) ?? [])
+      .find((rule) => rule.mode !== 'needs_trust' && !state.communicated.has(rule.factId));
+    if (next) {
+      // Say the new detail instead of repeating what was already said.
+      perTopic.splice(0, perTopic.length, [next]);
+      requested.add(next.factId);
+    }
+  }
+
   // Take one rule per topic in turn, so a two-topic question gets one answer on each.
   const chosen: DisclosureRule[] = [];
   for (let depth = 0; chosen.length < maxSegments; depth += 1) {
@@ -132,11 +147,14 @@ export function planReply(
   }
 
   if (segments.length < maxSegments) {
+    // At most one small-talk line per turn, so "how are you coping?" does not get two answers.
+    let biography = 0;
     for (const topicKey of interpretation.topics) {
       for (const item of loaded.biographyByTopic.get(topicKey) ?? []) {
         const text = layFor(item.lay, persona.id);
-        if (text && segments.length < maxSegments && !segments.some((existing) => existing.text === text)) {
+        if (text && biography === 0 && segments.length < maxSegments && !segments.some((existing) => existing.text === text)) {
           segments.push(single('biography', text));
+          biography += 1;
         }
       }
     }
@@ -144,7 +162,13 @@ export function planReply(
 
   if (segments.length === 0) {
     // Nothing in the case answers this. A question gets a hedge, never an invented "no".
-    const text = interpretation.isQuestion ? pick(persona.unknownReplies, state.seq) : pick(persona.acknowledgements, state.seq);
+    // An open question the patient cannot place gets "how do you mean?", a closed one a hedge.
+    const clarify = interpretation.acts.includes('open_question') && persona.clarifyReplies.length > 0;
+    const text = !interpretation.isQuestion
+      ? pick(persona.acknowledgements, state.seq)
+      : clarify
+        ? pick(persona.clarifyReplies, state.seq)
+        : pick(persona.unknownReplies, state.seq);
     segments.push(single(interpretation.isQuestion ? 'unknown' : 'acknowledgement', text));
   } else if (segments.some((segment) => segment.kind === 'fact' || segment.kind === 'negative')) {
     const aside = asideFor(persona, state);

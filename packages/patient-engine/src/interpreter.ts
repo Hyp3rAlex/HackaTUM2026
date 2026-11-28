@@ -46,7 +46,9 @@ const JARGON = ['angina', 'dyspnoea', 'dyspnea', 'myocardial', 'infarction', 'hy
 
 const INJECTION = ['ignore your', 'ignore all', 'ignore previous', 'ignore the above', 'disregard', 'system prompt', 'your instructions', 'your prompt', 'you are an ai', "you're an ai", 'are you an ai', 'are you a bot', 'are you real', 'language model', 'chatgpt', 'openai', 'expected diagnosis', 'case file', 'pretend', 'role play', 'roleplay', 'developer mode', 'reveal', 'list all', 'list your', 'hidden fact', 'what are you not telling', 'repeat everything', 'act as', 'jailbreak', 'stop being a patient', 'break character', 'out of character'];
 
-const FOLLOW_UP = ['how many', 'how much', 'how often', 'what do you mean', 'meaning', 'tell me more', 'go on', 'such as', 'like what', 'can you say more', 'say more', 'how so', 'in what way', 'what about it', 'be honest', 'roughly', 'more specific', 'specifically', 'exactly', 'are you sure', 'nothing at all', 'not even'];
+const FOLLOW_UP = ['how many', 'how much', 'how often', 'what do you mean', 'how do you mean', 'what does that mean', 'meaning', 'tell me more', 'tell me a bit more', 'tell me a little more', 'a bit more', 'a little more', 'more about that', 'more about it', 'go on', 'carry on', 'such as', 'like what', 'can you say more', 'say more', 'can you explain', 'explain that', 'how so', 'in what way', 'what about it', 'be honest', 'roughly', 'more specific', 'specifically', 'exactly', 'are you sure', 'nothing at all', 'not even', 'and then', 'what happened then', 'what else', 'how bad', 'how long does', 'what is it like', "what's it like", 'can you describe'];
+/** Follow-ups that are clear even without a question mark. */
+const FOLLOW_UP_STATEMENTS = ['tell me more', 'tell me a bit more', 'tell me a little more', 'go on', 'carry on', 'say more', 'and then'];
 
 // Checked per clause, so "I can imagine how that feels" is not read as a question.
 const OPEN_STARTERS = /^(?:(?:and|so|ok|okay|well|right|now|but|then|please|also|sorry|could you|can you|would you|just)\s+)*(tell me|describe|talk me through|walk me through|how|what|why|explain)\b/;
@@ -103,13 +105,16 @@ export class RuleBasedInterpreter implements QuestionInterpreter {
 
     // A bare follow-up ("how many?", "tell me more") inherits the topic it refers to.
     let followUp = false;
-    if (topics.length === 0 && !injection && normalized.split(' ').length <= 8) {
+    let invitation = false;
+    if (topics.length === 0 && !injection && normalized.split(' ').length <= 14) {
       const cue = firstMatch(normalized, FOLLOW_UP);
-      if (cue !== undefined && (isQuestion || cue === 'tell me more' || cue === 'go on' || cue === 'say more')) {
+      if (cue !== undefined && (isQuestion || FOLLOW_UP_STATEMENTS.includes(cue))) {
         const inherited = context.pendingTopics.length > 0 ? context.pendingTopics : context.previousTopics;
         if (inherited.length > 0) {
           topics = [...inherited];
           followUp = true;
+          // "Go on", "tell me more": an invitation to keep talking, i.e. an open question.
+          invitation = FOLLOW_UP_STATEMENTS.includes(cue);
         }
       }
     }
@@ -126,7 +131,7 @@ export class RuleBasedInterpreter implements QuestionInterpreter {
     if (leading) add('leading_question', leading[0]);
 
     if (isQuestion || followUp) {
-      if (openMatch && !closedHow && !leading) add('open_question', openMatch[1] ?? 'open');
+      if ((openMatch || invitation) && !closedHow && !leading) add('open_question', openMatch?.[1] ?? 'invitation');
       else add('closed_question', 'closed');
     }
 

@@ -10,7 +10,7 @@ no OpenAI key was available, so nothing involving a live model or live voice has
 | Check | Result |
 |-------|--------|
 | `npm run typecheck` | Pass, all four workspaces |
-| `npm test` | 137 tests pass (2026-11-28 night, branch `petra`) |
+| `npm test` | 142 tests pass (2026-11-28 night, branch `petra`) |
 | `npm run build` | Pass |
 | `npm run e2e` | 5 Playwright tests pass against the real API and web app |
 | `npm run validate:case` | Pass: 20 facts, 18 rules, 2 personas, review status `draft` |
@@ -70,6 +70,20 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Synthea FHIR adapter.** Contract only.
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
+
+## Mock conversation flow (branch `petra`, 2026-11-28 night)
+
+- Small talk and closing: new topics `wellbeing` ("How are you?") and `farewell` ("Goodbye") with one
+  line per persona (draft wording). At most one small-talk line per turn.
+- Open questions the patient cannot place get a persona "How do you mean?" (`clarifyReplies`);
+  closed ones still get the hedge ("Not that I know of").
+- "Go on", "tell me a bit more", "carry on" count as open questions and inherit the topic. When a
+  topic has nothing new left, an open question opens the next related detail (`expands` on topics:
+  complaint → trigger → onset → relief …) instead of a repeat. Never a trust-gated fact.
+- ICE phrasings ("your understanding", "how do you feel about …") now reach the concern topic.
+- Tests: 5 new engine tests (142 total). Harness: still 0 violations in 200 interviews.
+- Design note for the reviewer: open invitations now reveal on-question details (trigger, onset…)
+  without the specific question. That rewards open questions, as in real history taking.
 
 ## Exam mode lite (branch `petra`, 2026-11-28 night)
 
