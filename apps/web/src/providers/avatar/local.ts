@@ -551,7 +551,7 @@ export class LocalAvatarProvider implements AvatarProvider {
         lightDirectPhi: 1.05,
         lightDirectTheta: 0.65,
         lightSpotColor: 0xd6e4ff,
-        lightSpotIntensity: 14,
+        lightSpotIntensity: 15,
         lightSpotPhi: 0.9,
         lightSpotTheta: 3.6,
         lightSpotDispersion: 0.8,
@@ -563,9 +563,46 @@ export class LocalAvatarProvider implements AvatarProvider {
       if (head.scene) head.scene.environmentIntensity = 0.4;
       if (head.renderer) head.renderer.toneMappingExposure = 1.05;
       this.faceShadows(head, three);
+      this.hairLook(head, three);
     } catch {
       // Lighting is cosmetic; keep TalkingHead's defaults if anything is unexpected.
     }
+  }
+
+  /**
+   * Hair cards look like a cut-out sheet with a plain material. Instead: alpha to coverage (smooth,
+   * fine strand edges with the renderer's multisampling instead of a hard cut-out), an anisotropic
+   * highlight stretched along the strands, a little sheen, and slightly glossier strands.
+   */
+  private hairLook(head: TalkingHead, three: typeof import('three')): void {
+    const root = head.armature as InstanceType<typeof three.Object3D> | undefined;
+    root?.traverse((object) => {
+      const mesh = object as InstanceType<typeof three.Mesh>;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      const old = mesh.material as InstanceType<typeof three.MeshStandardMaterial>;
+      if (!/hair|long0|ponytail|braid|bob0|short0/i.test(`${mesh.name} ${old.name}`)) return;
+      mesh.material = new three.MeshPhysicalMaterial({
+        name: old.name,
+        map: old.map,
+        color: old.color,
+        side: three.DoubleSide,
+        alphaTest: 0.25,
+        alphaToCoverage: true,
+        roughness: 0.62,
+        metalness: 0,
+        // Subtle: strong values look metallic and show the flat cards as facets.
+        specularIntensity: 0.3,
+        specularColor: new three.Color(1, 0.9, 0.8),
+        // Strands run along the card's V direction, so the highlight is stretched that way.
+        anisotropy: 0.5,
+        anisotropyRotation: Math.PI / 2,
+        sheen: 0.12,
+        sheenRoughness: 0.6,
+        sheenColor: new three.Color(0.3, 0.2, 0.13),
+        envMapIntensity: 0.35,
+      });
+      old.dispose();
+    });
   }
 
   /** Soft self-shadowing from the key light, aimed and fitted around the head. */
