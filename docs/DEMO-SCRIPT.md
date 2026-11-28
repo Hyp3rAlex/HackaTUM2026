@@ -78,7 +78,8 @@ marked *locked*, with the trust it would have needed.
 - The model never receives a fact she is not ready to share, and every reply is checked before it
   is spoken — including the first sentence that is sent to the voice early.
 - Something the case does not cover gets "I'm not sure", never an invented "no".
-- 200 scripted interviews across student styles: zero rule violations (`npm run harness`).
+- 200 scripted interviews with Elena, both personalities, five student styles: zero rule
+  violations (`npm run harness -- --case headache-primock-06`, deterministic mode).
 - First sound about 1.5 s after the question in our measurements; the mouth follows the audio.
 
 ## If something goes wrong
