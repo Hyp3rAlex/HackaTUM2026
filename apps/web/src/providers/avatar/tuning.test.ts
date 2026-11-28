@@ -27,6 +27,7 @@ describe('choosing the avatar model', () => {
   it('prefers the team model when it has been dropped into the avatars folder', async () => {
     const { resolveAvatarModelUrl } = await import('./local');
     expect(await resolveAvatarModelUrl(head({ 'elena-v2.glb': 'model/gltf-binary', 'mpfb.glb': 'model/gltf-binary' }))).toBe('/avatars/elena-v2.glb');
+    expect(await resolveAvatarModelUrl(head({ 'elena.glb': 'model/gltf-binary', 'elena-v2.glb': 'model/gltf-binary' }))).toBe('/avatars/elena.glb');
     expect(await resolveAvatarModelUrl(head({ 'mpfb.opt.glb': 'application/octet-stream', 'mpfb.glb': 'model/gltf-binary' }))).toBe('/avatars/mpfb.opt.glb');
   });
 

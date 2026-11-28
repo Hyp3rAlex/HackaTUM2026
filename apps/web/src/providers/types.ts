@@ -1,3 +1,4 @@
+import type { BodyGesture } from './avatar/gestures';
 import type { EmotionLabel } from '@vip/shared';
 
 /**
@@ -113,6 +114,9 @@ export interface AvatarProvider {
 
   /** Returns false when the provider cannot express this emotion (caller shows the UI indicator). */
   setEmotion(emotion: EmotionLabel): boolean;
+
+  /** Optional body gesture (e.g. 'hand_temple'). Returns false when the provider cannot show it. */
+  playBodyGesture?(gesture: BodyGesture): boolean;
 
   /** Back to neutral, idle, nothing queued. Keeps loaded assets. */
   reset(): void;

@@ -5,6 +5,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 // hand out a dev URL and emit hashed assets in `vite build`, so nothing is copied into public/.
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
+import { BODY_GESTURES, registerGestures, type BodyGesture } from './gestures';
 import { modelTuning, scaleEyelids } from './tuning';
 import type {
   PcmStream,
@@ -166,7 +167,7 @@ export function defaultAvatarModelUrl(): string {
 }
 
 /** Models looked for in `public/avatars/`, best first, when no model is configured explicitly. */
-export const AVATAR_CANDIDATES = ['elena-v2.glb', 'elena.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
+export const AVATAR_CANDIDATES = ['elena.glb', 'elena-v2.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
 
 /**
  * The team's own Elena model is not in the repository (binary, delivered separately). Dropping it
@@ -330,6 +331,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     this.canvas?.addEventListener('webglcontextlost', this.onContextLost);
 
     this.registerMoods(head);
+    registerGestures(head.gestureTemplates);
     this.wireLipSync(head, headAudio);
 
     // init() runs inside a user gesture, so the context may start. A context that stays suspended
@@ -675,6 +677,19 @@ export class LocalAvatarProvider implements AvatarProvider {
       case 'idle':
         head.opt.avatarIdleEyeContact = 0.3;
         break;
+    }
+  }
+
+  /** Body gesture such as a hand to the temple. Cosmetic: returns false instead of throwing. */
+  playBodyGesture(gesture: BodyGesture): boolean {
+    const head = this.head;
+    const spec = BODY_GESTURES[gesture];
+    if (!head || !spec) return false;
+    try {
+      head.playGesture(gesture, spec.seconds, false, spec.transitionMs);
+      return true;
+    } catch {
+      return false;
     }
   }
 
