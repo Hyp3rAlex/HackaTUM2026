@@ -47,7 +47,7 @@ export function coachingTips(input: CoachingInput, max = 4): Tip[] {
     );
   }
   if (input.partial.length > 0) {
-    improve('Follow up on vague answers', `You only got a vague answer about: ${list(input.partial)}. Ask "How many?" or "Tell me more" to get the real answer.`);
+    improve('Follow up on vague answers', `You only got a vague answer about: ${list(input.partial)}. Follow up with "Tell me more" or "What do you mean?" to get the real answer.`);
   }
   if (count('empathy') === 0 && input.studentTurns >= 3) {
     improve('Acknowledge feelings', 'A short "That sounds worrying" or "Take your time" builds trust. You did not acknowledge the patient\'s feelings.');
