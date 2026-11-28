@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-11-29 (night). Branch `petra`, based on `alex` V0.1.
+Last updated: 2026-11-28 (night). Branch `petra`, based on `alex` V0.1.
 
 "Verified" below means it was run and observed, with the method stated. Everything is **mock mode**:
 no OpenAI key was available, so nothing involving a live model or live voice has been tested.
@@ -70,7 +70,21 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
 
-## LLM patient — built, not yet run live (branch `petra`, 2026-11-29 night)
+## Test harness (component 13, branch `petra`, 2026-11-28 night)
+
+`npm run harness` interviews both personas with five scripted student styles (kind, rushed,
+dismissive, jargon, tricky), 20 runs each with shuffled question order and varied phrasing, and
+checks every reply. Report: `reports/harness-mock-*.md` (raw JSON is gitignored).
+
+First mock run: 200 interviews, 2,280 turns, **0** locked disclosures, **0** leaks, **0** clinical
+terms spoken, **0** unauthorized numbers, **0** invented negatives. Kind students find clearly more
+(downplayer 8.0 facts and 2.05 of 4 trust-gated facts, vs 1.0 and 0 for dismissive students).
+`npm run harness -- --live --runs 2` runs the same checks with the OpenAI helpers (call-capped).
+
+Observation for the medical reviewer: the anxious persona starts at trust 0.5, which already
+unlocks "misses the tablets" (minTrust 0.5), so even a leading question gets that answer.
+
+## LLM patient — built, not yet run live (branch `petra`, 2026-11-28 night)
 
 Code for live mode is in place and tested with fake model replies. **No real OpenAI call has been
 made** (no key yet). Setting `OPENAI_API_KEY` in `.env` switches it on; see `.env.example`.

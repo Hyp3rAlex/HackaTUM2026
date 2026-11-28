@@ -23,3 +23,6 @@ references/
 # downloaded third-party assets and generated audio (see scripts/fetch-assets.mjs)
 apps/web/public/avatars/
 apps/api/.cache/
+
+# harness raw data (the Markdown reports are committed)
+reports/*.json
