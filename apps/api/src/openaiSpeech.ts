@@ -26,12 +26,14 @@ export interface OpenAiSpeechOptions {
 
 const SAMPLE_RATE = 24_000;
 
+// Mood only colours the delivery. Words like "shaky" or "breathless" change the voice itself,
+// which made one patient sound like several people, so they are avoided.
 const MOOD_VOICE: Record<NonNullable<SpeechContext['mood']>, string> = {
-  neutral: 'calm but a little tired',
-  guarded: 'guarded and short, a bit defensive',
-  worried: 'worried and a little restless',
-  scared: 'scared, voice slightly shaky',
-  relieved: 'relieved, warmer and more relaxed',
+  neutral: 'calm',
+  guarded: 'a little more reserved',
+  worried: 'a little worried',
+  scared: 'more anxious, slightly faster',
+  relieved: 'a little more relaxed and warmer',
 };
 
 /** A 44-byte WAV header for 16-bit mono PCM. */
@@ -55,8 +57,8 @@ export function wavFromPcm16(pcm: Buffer, sampleRate = SAMPLE_RATE): Buffer {
 
 export function speakingInstruction(context: SpeechContext | undefined): string {
   const style = context?.style ?? 'natural, conversational';
-  const mood = context?.mood ? ` Right now: ${MOOD_VOICE[context.mood]}.` : '';
-  return `A patient talking to a doctor on a video call. Speaking style: ${style}.${mood} Sound like a real person, not an announcer.`;
+  const mood = context?.mood ? ` Mood: ${MOOD_VOICE[context.mood]}.` : '';
+  return `Voice: ${style}. Keep exactly the same voice, pitch and accent in every line.${mood} A patient talking to her doctor on a video call; natural and conversational, not an announcer.`;
 }
 
 export class OpenAiSpeech implements SpeechSynthesizer {
@@ -87,6 +89,18 @@ export class OpenAiSpeech implements SpeechSynthesizer {
     } catch {
       // not cached yet
     }
+    try {
+      return await this.request(file, text, voice, speed, instructions);
+    } catch (error) {
+      // One more try before another voice takes over: a different voice mid-reply is worse than a
+      // short extra wait. HTTP 4xx errors (bad request, key, quota) will not get better on retry.
+      if (error instanceof Error && /HTTP 4\d\d/.test(error.message)) throw error;
+      this.options.log?.(`retrying once: ${error instanceof Error ? error.message : String(error)}`);
+      return this.request(file, text, voice, speed, instructions);
+    }
+  }
+
+  private async request(file: string, text: string, voice: string, speed: number, instructions: string): Promise<Buffer> {
     this.options.budget?.take();
     const doFetch = this.options.fetch ?? fetch;
     let response: Response;

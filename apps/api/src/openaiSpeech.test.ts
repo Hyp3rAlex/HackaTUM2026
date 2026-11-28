@@ -53,11 +53,28 @@ describe('OpenAI speech', () => {
     expect((await new FallbackSpeech(failing, local).synthesize('Hello.', 'af_sarah', 1)).toString()).toBe('RIFFlocal');
   });
 
+  it('tries once more before giving up, but not on a 4xx error', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls += 1;
+      return calls === 1 ? new Response('{}', { status: 503 }) : new Response(new Uint8Array([1, 0]), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect((await make(flaky).synthesize('Hello.', 'af_sarah', 1)).subarray(0, 4).toString()).toBe('RIFF');
+    expect(calls).toBe(2);
+    const bad = fakeFetch(400);
+    await expect(make(bad.impl).synthesize('Hello.', 'af_sarah', 1)).rejects.toThrow(/HTTP 400/);
+    expect(bad.calls).toHaveLength(1);
+  });
+
   it('builds a valid header and a mood-aware instruction', () => {
     const wav = wavFromPcm16(Buffer.alloc(10));
     expect(wav.readUInt32LE(24)).toBe(24_000);
     expect(wav.readUInt32LE(40)).toBe(10);
-    expect(speakingInstruction({ style: 'gruff', mood: 'guarded' })).toMatch(/gruff.*guarded/);
+    expect(speakingInstruction({ style: 'gruff', mood: 'guarded' })).toMatch(/gruff.*same voice.*reserved/);
+    // Moods must not change the voice itself.
+    for (const mood of ['neutral', 'guarded', 'worried', 'scared', 'relieved'] as const) {
+      expect(speakingInstruction({ style: 'x', mood })).not.toMatch(/shaky|breathless|deep|whisper/i);
+    }
   });
 
   it('config: OpenAI voice in live mode by default, local voice when VIP_LLM=off or VIP_TTS=local', () => {

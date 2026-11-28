@@ -29,7 +29,7 @@ const Env = z.object({
   /** Patient voice. auto: OpenAI speech in live mode (local voice as fallback), local voice otherwise. */
   VIP_TTS: z.enum(['auto', 'local', 'openai']).default('auto'),
   OPENAI_TTS_MODEL: z.string().min(1).default('gpt-4o-mini-tts'),
-  VIP_TTS_TIMEOUT_MS: z.coerce.number().int().min(500).default(8000),
+  VIP_TTS_TIMEOUT_MS: z.coerce.number().int().min(500).default(10000),
   /** Hard cap on OpenAI speech calls per server run (one per spoken sentence; cached lines are free). */
   VIP_TTS_MAX_CALLS: z.coerce.number().int().min(0).default(600),
   VIP_MAX_SESSIONS: z.coerce.number().int().min(1).default(50),
