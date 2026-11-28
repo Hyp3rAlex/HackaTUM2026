@@ -314,6 +314,8 @@ export const SummaryView = z.object({
     endLabel: EmotionLabel,
     timeline: z.array(z.object({ seq: z.number().int(), trust: z.number(), anxiety: z.number(), openness: z.number() })),
   }),
+  /** Up to four concrete tips, most important first, computed from the turn log (no model). */
+  tips: z.array(z.object({ title: z.string(), detail: z.string(), tone: z.enum(['improve', 'good']) })).default([]),
 });
 export type SummaryView = z.infer<typeof SummaryView>;
 

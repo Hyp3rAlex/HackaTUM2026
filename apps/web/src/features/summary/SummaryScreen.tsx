@@ -45,6 +45,20 @@ export function SummaryScreen({ summary, onStartNew }: { summary: SummaryView; o
         </div>
       </section>
 
+      {summary.tips.length > 0 ? (
+        <section className="card" aria-labelledby="tips-heading" data-testid="summary-tips">
+          <h2 id="tips-heading">{summary.tips.every((tip) => tip.tone === 'good') ? 'Feedback' : 'What to work on'}</h2>
+          <ol className="tip-list">
+            {summary.tips.map((tip) => (
+              <li key={tip.title} className={`tip tip--${tip.tone}`}>
+                <span className="tip-title">{tip.title}</span>
+                <span className="tip-detail">{tip.detail}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       <div className="summary-grid">
         <section className="card" aria-labelledby="found-heading">
           <h2 id="found-heading">What you found</h2>

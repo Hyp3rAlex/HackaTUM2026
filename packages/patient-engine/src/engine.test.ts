@@ -773,3 +773,37 @@ describe('conversation flow in mock mode', () => {
     expect(ask(s, 'How are you coping with all this?').patient.segments.filter((x) => x.kind === 'biography')).toHaveLength(1);
   });
 });
+
+describe('coaching tips in the summary', () => {
+  it('names concrete problems for a rude, jargon-heavy interview', () => {
+    const s = session();
+    for (const line of ['Hurry up, what is the problem?', 'Any exertional dyspnoea?', 'Just answer: any family history?', 'Do you smoke?']) ask(s, line);
+    const titles = s.end().tips.map((tip) => tip.title);
+    expect(titles[0]).toBe('Stay patient and respectful');
+    expect(titles).toEqual(expect.arrayContaining(['Use plain words', 'Build trust, then come back']));
+    expect(titles.length).toBeLessThanOrEqual(4);
+  });
+
+  it('never names a fact the student missed, only topics', () => {
+    const s = session();
+    ask(s, 'Do you smoke?');
+    ask(s, 'Anything in the family?');
+    const text = JSON.stringify(s.end().tips);
+    expect(text).toMatch(/Smoking/);
+    expect(text).not.toMatch(/Twenty|sixty|dad|father/i);
+  });
+
+  it('gives positive feedback when there is nothing to fix', () => {
+    const s = session('anxious');
+    for (const line of ["Hello, I'm Sam, a medical student.", 'What brings you in today?', 'That sounds worrying. Tell me more about it.']) ask(s, line);
+    expect(s.end().tips).toEqual([expect.objectContaining({ tone: 'good' })]);
+  });
+});
+
+describe('empathy wording is not mistaken for a question about fears', () => {
+  it.each(['That sounds worrying.', 'That sounds concerning.'])('"%s"', (text) => {
+    const s = session();
+    expect(ask(s, text).interpretation.topics).toEqual([]);
+    expect(ask(s, 'Are you worried about it?').interpretation.topics).toEqual(['concern']);
+  });
+});

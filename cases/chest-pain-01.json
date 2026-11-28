@@ -481,9 +481,7 @@
         "label": "The patient's own worries and ideas",
         "cues": [
           "worried",
-          "worry",
           "worries",
-          "concern",
           "afraid",
           "scared",
           "frighten",
@@ -498,7 +496,15 @@
           "your thoughts",
           "how do you feel about",
           "how are you feeling about",
-          "what do you think it"
+          "what do you think it",
+          "worry about",
+          "your worry",
+          "any worry",
+          "what worries",
+          "concerns",
+          "concerned",
+          "your concern",
+          "any concern"
         ]
       },
       {

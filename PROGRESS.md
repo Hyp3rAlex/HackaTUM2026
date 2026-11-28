@@ -10,7 +10,7 @@ no OpenAI key was available, so nothing involving a live model or live voice has
 | Check | Result |
 |-------|--------|
 | `npm run typecheck` | Pass, all four workspaces |
-| `npm test` | 142 tests pass (2026-11-28 night, branch `petra`) |
+| `npm test` | 148 tests pass (2026-11-28 night, branch `petra`) |
 | `npm run build` | Pass |
 | `npm run e2e` | 5 Playwright tests pass against the real API and web app |
 | `npm run validate:case` | Pass: 20 facts, 18 rules, 2 personas, review status `draft` |
@@ -70,6 +70,15 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Synthea FHIR adapter.** Contract only.
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
+
+## Coaching tips in the practice summary (branch `petra`, 2026-11-28 night)
+
+The practice summary now starts with "What to work on": up to four tips computed from the turn log
+with fixed rules (`packages/patient-engine/src/coaching.ts`): rudeness, held-back topics, jargon,
+too few open questions, vague answers not followed up, no empathy, interruptions, several questions
+at once, no summary. Positive feedback when nothing needs fixing. Tips name topics, never the
+missed facts. Also fixed: "That sounds worrying/concerning" no longer counts as asking about the
+patient's fears (cue collision found by the new tests). 148 tests pass; harness 0 violations.
 
 ## Mock conversation flow (branch `petra`, 2026-11-28 night)
 

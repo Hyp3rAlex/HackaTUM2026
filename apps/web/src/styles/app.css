@@ -1308,6 +1308,40 @@ code {
   margin-top: 0.15rem;
 }
 
+/* ---- coaching tips ---- */
+
+.tip-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--glass-strong);
+  border-left: 4px solid var(--series-anxiety);
+}
+
+.tip--good {
+  border-left-color: var(--accent);
+}
+
+.tip-title {
+  font-weight: 650;
+}
+
+.tip-detail {
+  color: var(--text-muted);
+  font-size: 0.93rem;
+}
+
 /* ---- meters ---------------------------------------------------------------------------------- */
 
 .meter {

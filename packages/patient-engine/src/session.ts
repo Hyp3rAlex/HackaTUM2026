@@ -23,6 +23,7 @@ import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, a
 import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
 import { type ConversationLine, type TurnHelpers, sanitizeInterpretation } from './llm';
 import { median, normalize, percentile } from './text';
+import { coachingTips } from './coaching';
 import { type ValidationContext, validateReply } from './validator';
 
 export class SessionError extends Error {
@@ -718,6 +719,14 @@ export class PatientSession {
     }
 
     const withheld = [...this.lockedAttempts].filter((id) => !this.communicated.has(id)).map(topicLabel);
+    const tips = coachingTips({
+      acts,
+      jargon: [...jargon],
+      interruptions,
+      withheld: [...new Set(withheld)],
+      partial: partiallyElicited.map((item) => item.topic),
+      studentTurns: this.turns.filter((turn) => turn.student).length,
+    });
     return {
       sessionId: this.sessionId,
       caseTitle: clinical.displayTitle ?? `${clinical.patient.name}, ${clinical.patient.age}`,
@@ -735,6 +744,7 @@ export class PatientSession {
         endLabel: labelFor(this.emotion),
         timeline: this.turns.map((turn) => ({ seq: turn.seq, ...turn.emotion.after })),
       },
+      tips,
     };
   }
 }
