@@ -1,83 +1,94 @@
-# Demo script — 3 minutes
+# Demo script — Sentia (about 4 minutes)
 
-Every patient line below was produced by the current engine in **mock mode** (2026-11-28, branch
-`petra`), so the demo works without an API key or network. In live mode the facts are the same but
-the wording varies.
+**The point to land:** the same medical history, two different patients — and how the student talks
+decides what they are told.
 
-Setup: `npm run dev`, Chrome at <http://localhost:5173>, headset on, a second tab with the instructor
-view ready. Type the student lines (or speak them if the room is quiet).
+One case, Elena Ruiz, 32, a first strong headache with visual disturbance, on a video call from
+home. Two personalities on the same 25 clinical facts: **The worrier** and **The minimizer**.
 
-## 0:00 — The problem (15 s)
+The replies quoted below are the deterministic ones (mock mode). They were produced by running
+exactly these questions, and the same sequence is pinned by automated tests
+(`packages/patient-engine/src/personas.test.ts`). In live mode the wording varies; the facts and
+the order in which she opens up do not.
 
-> "Medical students practise history taking on paid actors: few slots, nervous students. VIP is a
-> patient you can interview at 11 pm as often as you like. It only tells you what you ask for, and
-> how much it tells you depends on how you treat it."
+## Before you start
 
-## 0:15 — The downplayer, a kind student (75 s)
+```bash
+npm install
+npm run setup:assets          # placeholder avatar (once)
+# put the team's model at apps/web/public/avatars/elena-v2.glb — it is picked up automatically
+npm run dev                   # live: language model + OpenAI voice (needs OPENAI_API_KEY in .env)
+```
 
-Start screen → **The downplayer** → Practice → Start consultation.
+Open <http://localhost:5173> in Chrome. Use a headset. Do one throwaway consultation first so the
+voice and the avatar are warm.
 
-| Student | Patient | Point to make |
-|---|---|---|
-| *(opening)* | Morning, doctor. Sorry to take up your time. | |
-| Good morning, I'm Sam, one of the medical students. Thanks for coming in. | Hello. Don't mind me, I'm only here because I was told to. | Personality from the first line |
-| What brings you in today? | Honestly, it's probably nothing. Just a bit tired lately. My wife made me come. | **Vague first answer** |
-| Tell me a bit more. | Well. A tight feeling in my chest, like a band. Nothing dramatic. | Truth only when you dig |
-| Go on. | Mostly on the stairs at the depot. | Open questions bring out more |
-| Do you smoke? | Now and then. | Downplaying |
-| How many a day? | Twenty a day, for thirty years. I'm very good at it. | Dry humour, facts on request |
-| That sounds like a lot to deal with. Is there any heart trouble in the family? | I'd rather not get into the family stuff. | **Not trusted enough yet** |
-| I understand, take your time. How are things at home? | Can't complain. Well, I could, but nobody listens. | Empathy builds trust |
-| Thank you for telling me. Has anyone in your family had heart problems? | My dad died of his heart. He was sixty-one. | **Unlocked by trust** |
+**Backup mode** (no network needed): `VIP_LLM=off npm run dev`, after `npm run tts:warm` once.
+Everything below works the same, with the scripted wording and the local voice.
 
-Switch to the instructor tab: trust rising turn by turn, the father's fact moving from *locked* to
-*disclosed*, every emotion change with its reason.
+## 0:00 — The problem (20 s)
 
-## 1:30 — Same question, other personality (20 s)
+Students get a handful of slots with a simulated-patient actor. Sentia is a patient they can
+practise on at any time — one who reacts to how she is treated.
 
-Back → **The worrier** → Start.
+## 0:20 — A: the worrier, with a kind student (70 s)
 
-| Student | Patient |
-|---|---|
-| What brings you in today? | It's my chest. It goes tight, like a band squeezing, and I can't stop thinking about it. Do you think it's serious? |
-| Do you smoke? | Twenty a day. For thirty years. I know, I know. Is that what's done this? |
+Overview → **Start practice** → Elena → **The worrier** → Start consultation.
 
-> "Same disease, same facts, a different person."
+| Say | She answers (mock wording) | Point out |
+|-----|----------------------------|-----------|
+| "Hello Elena, I'm Sam, one of the medical students. What brought you here today?" | "Um, so, I have a really, really strong headache. I don't know what is happening, and I'm quite concerned." | Open and expressive from the first line |
+| "Can you tell me more about when this started?" | "It started this morning. Maybe four hours ago? And it came kind of suddenly." | Lay language, facts only when asked |
+| "That sounds really difficult. I understand why you might be concerned." | "Well, I'm a little bit hypochondriac. So I feel this could be some kind of brain tumour or something. Or maybe a stroke. You hear so many stories." | **Empathy earned trust: she shares her fear on the third turn** |
+| "Thank you for telling me. Take your time. Have you noticed anything with your vision?" | "My vision is quite blurred. It's really weird, like some zigzag lines. A little bit better now, but still there." | Safety-relevant symptoms are never held back |
 
-## 1:50 — A rude student gets less (25 s)
+End consultation. Glance at the feedback: coverage, coaching tips, PDF/CSV download.
 
-Back → **The downplayer** → Start.
+## 1:30 — B: the minimizer, same questions (70 s)
 
-| Student | Patient |
-|---|---|
-| What's wrong? | Honestly, it's probably nothing. Just a bit tired lately. My wife made me come. |
-| Hurry up. Any family history? | I'd rather not get into the family stuff. *(mood: guarded)* |
-| Whatever. Are you worried? | It's my wife who does the worrying. |
+**Practise again** → pick **The minimizer** → the same four lines, word for word, then one more.
+The wording matters: the thanks and "take your time" are part of what earns her trust.
 
-End consultation → the summary: facts found vs. missed topics, the emotion chart, and the coaching
-tips "Stay patient and respectful", "Build trust, then come back", "Ask more open questions",
-"Follow up on vague answers".
+| Say | She answers (mock wording) | Point out |
+|-----|----------------------------|-----------|
+| Same opening question | "It's just a headache, really. I probably shouldn't have called." | Plays it down; the real answer needs a follow-up |
+| Same onset question | "This morning. About four hours ago. It came on suddenly." | **Identical facts**, a third of the words |
+| Same empathic remark | "I'd rather not make a fuss about it." | She dodges — without saying anything untrue. Trust is not there yet |
+| Same vision question, including "Thank you for telling me. Take your time." | "It's a bit blurred. There were some zigzag lines. A little better now, but still there." | The red-flag symptom is still answered plainly |
+| "I can imagine that is frightening. What worries you most about these symptoms?" | "Okay. Honestly? I keep thinking it could be a brain tumour. Or a stroke. I didn't want to say it out loud." | **Same fear, two turns later, after more kindness** |
 
-## 2:15 — Exams (20 s)
+If she still deflects on the last question (in live mode the model reads your tone turn by turn, so the
+trust she has built can differ a little), add one more kind remark and ask again. That she makes you
+earn it is the point, so say so rather than hide it.
 
-Start screen → Mode **Exam** → candidate "A-1042" → Start exam: countdown, no mood display, no
-reset. Submit → the candidate only gets a receipt. Instructor: **Exam results** shows the row with
-facts found, trust-gated facts, open/closed questions, empathy and jargon.
+End consultation.
 
-## 2:35 — Why you can trust it (25 s)
+## 2:40 — C: the instructor sees why (50 s)
 
-Show `reports/harness-mock-*.md`:
+Sidebar → Instructor workspace → **Compare personalities**. The two consultations sit side by side:
+different starting states, different trust curves, the same clinical facts, and the turn in which
+each of them shared her fear.
 
-> "We interviewed the patient 200 times with kind, rushed, rude, jargon-heavy and tricky students,
-> including prompt injection. Zero facts revealed while locked, zero invented numbers, zero medical
-> terms, zero invented negatives. Kind students find eight facts, rude ones one."
+Optional, 15 s: open a third consultation and be dismissive ("It's only a headache. Stop wasting my
+time."). Trust collapses and the fear is never shared. In the instructor's session view the fact is
+marked *locked*, with the trust it would have needed.
 
-> "With the OpenAI key the same engine keeps deciding every fact; the model only understands the
-> question and words the reply, and every reply is checked before it is spoken."
+## 3:30 — Why you can trust it (30 s)
 
-## Backup plan
+- The model never receives a fact she is not ready to share, and every reply is checked before it
+  is spoken — including the first sentence that is sent to the voice early.
+- Something the case does not cover gets "I'm not sure", never an invented "no".
+- 200 scripted interviews across student styles: zero rule violations (`npm run harness`).
+- First sound about 1.5 s after the question in our measurements; the mouth follows the audio.
 
-- **Voice fails:** switch off *Voice replies*; the typed chat is the same patient.
-- **Avatar fails:** the app falls back to voice plus the mood display automatically.
-- **Server down:** play the recorded backup video (record it once the final version is frozen).
-- **Live mode misbehaves:** restart the API with `VIP_LLM=off` for the deterministic patient.
+## If something goes wrong
+
+| Problem | Do this |
+|---------|---------|
+| No network or the model is slow | Restart with `VIP_LLM=off npm run dev` (scripted wording, local voice) |
+| Voice fails mid-demo | The reply appears as text automatically; keep talking, or switch "Voice" off |
+| Avatar does not load | The consultation continues voice-only; reload once between consultations |
+| Microphone misbehaves in a loud room | Type the questions; everything else is identical |
+| Everything fails | Play the backup recording |
+
+Record the backup video the evening before, with exactly this script, both personalities.

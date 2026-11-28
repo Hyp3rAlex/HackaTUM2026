@@ -165,6 +165,30 @@ export function defaultAvatarModelUrl(): string {
   return configured && configured.trim() !== '' ? configured : `${import.meta.env.BASE_URL}avatars/mpfb.glb`;
 }
 
+/** Models looked for in `public/avatars/`, best first, when no model is configured explicitly. */
+export const AVATAR_CANDIDATES = ['elena-v2.glb', 'elena.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
+
+/**
+ * The team's own Elena model is not in the repository (binary, delivered separately). Dropping it
+ * into `apps/web/public/avatars/` is enough: the first candidate that is really there is used.
+ * A missing file is answered with the app's HTML page by the dev server, so the type is checked.
+ */
+export async function resolveAvatarModelUrl(fetchHead: (url: string) => Promise<Response> = (url) => fetch(url, { method: 'HEAD' })): Promise<string> {
+  const configured = import.meta.env?.VITE_AVATAR_MODEL_URL as string | undefined;
+  if (configured && configured.trim() !== '') return configured;
+  const base = `${import.meta.env?.BASE_URL ?? '/'}avatars/`;
+  for (const name of AVATAR_CANDIDATES) {
+    try {
+      const response = await fetchHead(base + name);
+      const type = response.headers.get('content-type') ?? '';
+      if (response.ok && !type.includes('text/html')) return base + name;
+    } catch {
+      /* try the next one */
+    }
+  }
+  return `${base}mpfb.glb`;
+}
+
 export class LocalAvatarProvider implements AvatarProvider {
   readonly id = 'local';
   readonly capabilities: AvatarCapabilities = {
@@ -213,7 +237,7 @@ export class LocalAvatarProvider implements AvatarProvider {
       throw new Error('WebGL 2 is not available in this browser, so the 3D avatar cannot render.');
     }
 
-    const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : defaultAvatarModelUrl();
+    const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : await resolveAvatarModelUrl();
     const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 2;
     const devicePixelRatio = window.devicePixelRatio || 1;
     const view = settings.cameraView;
