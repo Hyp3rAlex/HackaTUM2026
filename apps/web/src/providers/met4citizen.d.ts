@@ -84,6 +84,9 @@ declare module '@met4citizen/talkinghead' {
     lookAtCamera(ms: number): void;
     lookAhead(ms: number): void;
     makeEyeContact(ms: number): void;
+    /** Hand gesture ('shrug', 'side', ...) or animated emoji ('😒', 'yes', ...). Unknown names do nothing. */
+    playGesture(name: string, durationSec?: number, mirror?: boolean, transitionMs?: number): void;
+    stopGesture(transitionMs?: number): void;
     start(): void;
     stop(): void;
     dispose(): void;

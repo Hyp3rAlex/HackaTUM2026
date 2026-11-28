@@ -51,6 +51,33 @@ const EMOTION_TO_MOOD: Readonly<Record<EmotionLabel, string>> = {
 
 const SUPPORTED_EMOTIONS: readonly EmotionLabel[] = ['neutral', 'guarded', 'worried', 'scared', 'relieved'];
 
+/** Scared: brows up and drawn together, eyes wide, lips stretched. */
+const SCARED_FACE: Readonly<Record<string, number>> = {
+  browInnerUp: 1,
+  browOuterUpLeft: 0.35,
+  browOuterUpRight: 0.35,
+  eyeSquintLeft: 0,
+  eyeSquintRight: 0,
+  eyeWideLeft: 0.8,
+  eyeWideRight: 0.8,
+  mouthStretchLeft: 0.4,
+  mouthStretchRight: 0.4,
+  mouthFrownLeft: 0.25,
+  mouthFrownRight: 0.25,
+  mouthShrugLower: 0.3,
+};
+
+/**
+ * A short visible reaction when the mood changes, so the student sees the effect of what they just
+ * said: TalkingHead's built-in animated expressions ('yes' is a nod). The lasting face is the mood.
+ */
+const MOOD_REACTION: Readonly<Partial<Record<EmotionLabel, { gesture: string; seconds: number }>>> = {
+  guarded: { gesture: '😒', seconds: 1.6 },
+  worried: { gesture: '😔', seconds: 1.6 },
+  scared: { gesture: '😳', seconds: 1.6 },
+  relieved: { gesture: 'yes', seconds: 1.4 },
+};
+
 /** How long HeadAudio output is ignored after an interrupt, so the tail of the audio cannot reopen the mouth. */
 const MOUTH_HOLD_MS = 250;
 /** How long a live stream is gated to silence after an interrupt (covers the remote buffer-clear round trip). */
@@ -113,10 +140,6 @@ function webglAvailable(): boolean {
   } catch {
     return false;
   }
-}
-
-function scaled(values: Record<string, number>, factor: number): Record<string, number> {
-  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value * factor]));
 }
 
 export function defaultAvatarModelUrl(): string {
@@ -431,8 +454,12 @@ export class LocalAvatarProvider implements AvatarProvider {
 
   setEmotion(emotion: EmotionLabel): boolean {
     if (!SUPPORTED_EMOTIONS.includes(emotion)) return false;
+    const changed = emotion !== this.emotion;
     this.emotion = emotion;
-    return this.head ? this.applyEmotion(emotion) : true;
+    if (!this.head) return true;
+    const applied = this.applyEmotion(emotion);
+    if (applied && changed) this.playReaction(emotion);
+    return applied;
   }
 
   reset(): void {
@@ -504,9 +531,9 @@ export class LocalAvatarProvider implements AvatarProvider {
   };
 
   /**
-   * Custom moods are the built-in `neutral` mood with a different resting face, kept subtle: a
-   * patient in a consultation, not a cartoon. `scared` keeps the faster breathing of the built-in
-   * `fear` mood but not its wide head turns.
+   * Custom moods are the built-in `neutral` mood with a different resting face. Strong enough to read
+   * at a glance on a laptop screen, still a patient in a consultation, not a cartoon. `scared` keeps
+   * the faster breathing of the built-in `fear` mood but not its wide head turns.
    */
   private registerMoods(head: TalkingHead): void {
     const neutral = head.animMoods.neutral;
@@ -518,41 +545,59 @@ export class LocalAvatarProvider implements AvatarProvider {
       anims,
     });
 
+    // Guarded: lowered brows, narrowed eyes, pressed lips, gaze down and away.
     head.animMoods.guarded = derive({
-      eyesLookDown: 0.15,
-      browDownLeft: 0.3,
-      browDownRight: 0.3,
-      eyeSquintLeft: 0.25,
-      eyeSquintRight: 0.25,
-      mouthPressLeft: 0.35,
-      mouthPressRight: 0.35,
-      mouthFrownLeft: 0.15,
-      mouthFrownRight: 0.15,
-    });
-    head.animMoods.worried = derive({
-      eyesLookDown: 0.15,
-      browInnerUp: 0.55,
-      browDownLeft: 0.1,
-      browDownRight: 0.1,
-      eyeSquintLeft: 0.2,
-      eyeSquintRight: 0.2,
+      eyesLookDown: 0.3,
+      browDownLeft: 0.6,
+      browDownRight: 0.6,
+      eyeSquintLeft: 0.45,
+      eyeSquintRight: 0.45,
+      mouthPressLeft: 0.6,
+      mouthPressRight: 0.6,
       mouthFrownLeft: 0.35,
       mouthFrownRight: 0.35,
-      mouthPressLeft: 0.15,
-      mouthPressRight: 0.15,
+      mouthRollLower: 0.2,
     });
+    // Worried: raised inner brows, downturned mouth.
+    head.animMoods.worried = derive({
+      eyesLookDown: 0.2,
+      browInnerUp: 0.85,
+      browDownLeft: 0.15,
+      browDownRight: 0.15,
+      eyeSquintLeft: 0.25,
+      eyeSquintRight: 0.25,
+      mouthFrownLeft: 0.6,
+      mouthFrownRight: 0.6,
+      mouthPressLeft: 0.3,
+      mouthPressRight: 0.3,
+    });
+    // Relieved: a real (if small) smile that reaches the eyes.
     head.animMoods.relieved = derive({
-      mouthSmile: 0.22,
-      browInnerUp: 0.15,
-      cheekSquintLeft: 0.15,
-      cheekSquintRight: 0.15,
+      mouthSmile: 0.45,
+      browInnerUp: 0.2,
+      cheekSquintLeft: 0.35,
+      cheekSquintRight: 0.35,
+      eyeSquintLeft: 0.15,
+      eyeSquintRight: 0.15,
     });
     if (fear) {
       const neutralHead = neutral.anims.find((anim) => anim.name === 'head');
       const anims = fear.anims.map((anim) => (anim.name === 'head' && neutralHead ? neutralHead : anim));
-      head.animMoods.scared = derive(scaled(fear.baseline, 0.75), anims);
+      // The built-in fear squints, which cancels the wide eyes on this model; scared needs them open.
+      head.animMoods.scared = derive({ ...fear.baseline, ...SCARED_FACE }, anims);
     } else {
-      head.animMoods.scared = derive({ browInnerUp: 0.5, eyeWideLeft: 0.45, eyeWideRight: 0.45 });
+      head.animMoods.scared = derive(SCARED_FACE);
+    }
+  }
+
+  /** Brief expression on a mood change. Cosmetic: a failure must never affect the consultation. */
+  private playReaction(emotion: EmotionLabel): void {
+    const reaction = MOOD_REACTION[emotion];
+    if (!reaction || !this.head) return;
+    try {
+      this.head.playGesture(reaction.gesture, reaction.seconds);
+    } catch {
+      // Older TalkingHead builds or a model without the needed blend shapes: the mood face still shows.
     }
   }
 
