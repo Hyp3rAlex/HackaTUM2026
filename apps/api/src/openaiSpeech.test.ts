@@ -53,6 +53,19 @@ describe('OpenAI speech', () => {
     expect((await new FallbackSpeech(failing, local).synthesize('Hello.', 'af_sarah', 1)).toString()).toBe('RIFFlocal');
   });
 
+  it('treats an empty 200 as a failure and never caches silence', async () => {
+    let calls = 0;
+    const empty = (async () => {
+      calls += 1;
+      return new Response(new Uint8Array(0), { status: 200 });
+    }) as unknown as typeof fetch;
+    const speech = make(empty);
+    await expect(speech.synthesize('Hello there my friend.', 'af_sarah', 1, true)).rejects.toThrow(/no audio/);
+    // Not cached: asking again calls the service again instead of replaying silence.
+    await expect(speech.synthesize('Hello there my friend.', 'af_sarah', 1, true)).rejects.toThrow(/no audio/);
+    expect(calls).toBe(2);
+  });
+
   it('tries once more before giving up, but not on a 4xx error', async () => {
     let calls = 0;
     const flaky = (async () => {

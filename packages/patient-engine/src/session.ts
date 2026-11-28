@@ -1019,6 +1019,7 @@ const BACKCHANNELS = new Set(['ok', 'okay', 'alright', 'all right', 'i see', 'ri
 
 /** A short listening noise that asks nothing and carries no content the patient must react to. */
 export function isBackchannel(text: string, ruleBased: Interpretation): boolean {
-  if (ruleBased.topics.length > 0 || ruleBased.injection || ruleBased.invitation || ruleBased.followUp) return false;
+  // "Okay?" or "Right?" asks something: that goes to the normal path.
+  if (text.includes('?') || ruleBased.topics.length > 0 || ruleBased.injection || ruleBased.invitation || ruleBased.followUp) return false;
   return BACKCHANNELS.has(normalize(text).replace(/[.!,]+$/g, '').trim());
 }

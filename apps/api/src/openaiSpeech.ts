@@ -197,6 +197,8 @@ export class OpenAiSpeech implements SpeechSynthesizer {
         this.options.log?.(`retrying once: ${error instanceof Error ? error.message : String(error)}`);
         await this.request(job, request);
       }
+      // An empty 200 is a failure: never cache silence, let another voice take over.
+      if (!job.started) throw new Error('OpenAI speech returned no audio');
       job.end();
     } catch (error) {
       job.fail(error);

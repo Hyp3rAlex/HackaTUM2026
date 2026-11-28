@@ -194,6 +194,8 @@ export async function chatJsonStream(options: OpenAiOptions, request: ChatJsonRe
   let sse = new SseContent();
   let response: { status: number; body: Buffer } | undefined;
   for (let attempt = 0; !response; attempt += 1) {
+    // The retry is a second billed request, so it counts against the budget too.
+    if (attempt > 0) budget?.take();
     sse = new SseContent();
     // Chunks can end in the middle of a multi-byte character; the decoder carries the remainder.
     const decoder = new TextDecoder();

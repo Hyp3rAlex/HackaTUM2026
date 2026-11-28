@@ -42,7 +42,7 @@ describe('live mode: fewer model calls', () => {
     const interpreter = new RuleBasedInterpreter();
     const check = (text: string) => isBackchannel(text, interpreter.interpret(text, loaded, { previousTopics: [], pendingTopics: [] }));
     for (const text of ['Okay.', 'I see', 'Thank you!', 'mhm', 'Got it.']) expect(check(text), text).toBe(true);
-    for (const text of ['Okay, and the smoking?', 'Yes', 'No', 'Why?', 'Tell me more', 'Thanks, do you smoke?', 'I see you are worried']) expect(check(text), text).toBe(false);
+    for (const text of ['Okay, and the smoking?', 'Okay?', 'Right?', 'Yes', 'No', 'Why?', 'Tell me more', 'Thanks, do you smoke?', 'I see you are worried']) expect(check(text), text).toBe(false);
   });
 });
 
