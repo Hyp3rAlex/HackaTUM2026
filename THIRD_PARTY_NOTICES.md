@@ -16,6 +16,7 @@ ship with each npm package under `node_modules/<package>/LICENSE`.
 | Asset | Licence | Origin | How it gets here |
 |---|---|---|---|
 | Placeholder avatar `mpfb.glb` | CC0 1.0 (public domain dedication), as stated in the TalkingHead README | Created by the TalkingHead author with Blender and the MPFB (MakeHuman) extension; https://github.com/met4citizen/TalkingHead/blob/v1.8.2/avatars/mpfb.glb | NOT committed. `node scripts/fetch-assets.mjs` downloads it to `apps/web/public/avatars/` (gitignored). `--optimize` writes a recompressed copy `mpfb.opt.glb` of the same asset. |
+| Patient avatar `elena.glb` (Elena Ruiz) | CC0 1.0: built from MakeHuman/MPFB 2 system assets (base mesh, skin, eyes, brows, lashes, teeth, tongue, `long01` hair, `female_casualsuit02` top), which are CC0; our own changes (tints, cleaned top texture, TalkingHead rig export, Meshopt/WebP compression) are released under the same terms | Built with Blender 5.3, MPFB 2.0.18 and the TalkingHead Blender add-on (tools only; their licences do not apply to the exported model) | Committed at `apps/web/public/avatars/elena.glb` (2.2 MB, force-added past the `avatars/` ignore rule). |
 | Speech fixtures `apps/web/public/fixtures/patient-test.wav`, `patient-test-2.wav` | Generated audio; the synthesis model Kokoro-82M is Apache-2.0 | Synthesized locally with Kokoro for lip-sync testing | Committed test fixtures. |
 
 ## Clinical source material
