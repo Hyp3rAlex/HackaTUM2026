@@ -140,3 +140,15 @@ describe('live mode through the API', () => {
     expect(config.llm).toMatchObject({ model: 'gpt-4.1-mini', interpreter: true, phraser: false });
   });
 });
+
+describe('key redaction', () => {
+  it('removes full and masked keys from provider error text', async () => {
+    const { redactKeys } = await import('./openai');
+    expect(redactKeys('Incorrect API key provided: sk-proj-abc*****************wxyz. You can find')).toBe('Incorrect API key provided: [redacted key] You can find');
+    expect(redactKeys('nothing to hide')).toBe('nothing to hide');
+    const failing: typeof fetch = async () => new Response(JSON.stringify({ error: { message: 'Incorrect API key provided: sk-abc***xyz', code: 'invalid_api_key' } }), { status: 401 });
+    const error = await chatJson({ apiKey: SECRET, model: 'm', timeoutMs: 1000, fetch: failing }, { system: 's', user: 'u', schemaName: 'x', schema: { type: 'object' } }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(LlmError);
+    expect((error as Error).message).not.toMatch(/sk-/);
+  });
+});

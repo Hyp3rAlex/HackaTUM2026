@@ -125,6 +125,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // Live = a language model reads the questions and words the replies. Facts are still decided by the engine.
     mode: live ? 'live' : 'mock',
     capabilities: { localTts: deps.speech.available, realtimeVoice: false },
+    exam: { durationSec: Math.round((deps.examDurationMs ?? 10 * 60_000) / 1000) },
   }));
 
   app.get('/api/cases', async () => ({

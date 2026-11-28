@@ -1,31 +1,185 @@
+import type { CaseSummaryView } from '@vip/shared';
+import type { HealthView } from '@vip/shared';
+import { useCallback, useEffect, useRef } from 'react';
+import type { StartOptions } from '../features/consultation/controller';
 import { ConsultationRoom } from '../features/consultation/ConsultationRoom';
 import { useConsultation } from '../features/consultation/useConsultation';
+import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { ExamResultsScreen } from '../features/exams/ExamResultsScreen';
 import { ExamSubmittedScreen } from '../features/exams/ExamSubmittedScreen';
 import { InstructorScreen } from '../features/instructor/InstructorScreen';
-import { SessionSelect } from '../features/session/SessionSelect';
-import { SummaryScreen } from '../features/summary/SummaryScreen';
-import { useHashRoute } from './useHashRoute';
+import { ProgressScreen } from '../features/progress/ProgressScreen';
+import { practiceHistory, usePracticeHistory } from '../features/progress/history';
+import { CaseLibraryScreen } from '../features/session/CaseLibraryScreen';
+import { SessionSetupScreen } from '../features/session/SessionSetupScreen';
+import { SummaryScreen, type SummaryLink } from '../features/summary/SummaryScreen';
+import { AppShell, EmptyState, type NavKey } from '../ui';
+import { useCatalog } from './useCatalog';
+import { type Route, reviewHref, setupHref, useHashRoute } from './useHashRoute';
+
+const ROUTE_TITLES: Record<Route['name'], string> = {
+  home: 'Overview',
+  cases: 'Clinical cases',
+  setup: 'Prepare a consultation',
+  progress: 'My progress',
+  review: 'Learning feedback',
+  exams: 'Exam results',
+  instructor: 'Session analysis',
+};
+
+/** On navigation, name the page in the tab title and start reading at the content. */
+function useRouteAnnouncement(route: Route): void {
+  const title = route.name === 'setup' && route.purpose === 'exam' ? 'Examination briefing' : ROUTE_TITLES[route.name];
+  const first = useRef(true);
+  useEffect(() => {
+    document.title = `${title} — Sentia`;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [title, route.name]);
+}
 
 export function App() {
   const route = useHashRoute();
-  // Keyed so a different session id gets a fresh poller.
-  if (route.name === 'exams') return <ExamResultsScreen />;
-  if (route.name === 'instructor') return <InstructorScreen key={route.sessionId} sessionId={route.sessionId} />;
-  return <StudentApp />;
+  useRouteAnnouncement(route);
+  if (route.name === 'exams') {
+    return (
+      <AppShell area="instructor" active="exam-results">
+        <ExamResultsScreen />
+      </AppShell>
+    );
+  }
+  if (route.name === 'instructor') {
+    return (
+      <AppShell area="instructor">
+        {/* Keyed so a different session id gets a fresh poller. */}
+        <InstructorScreen key={route.sessionId} sessionId={route.sessionId} />
+      </AppShell>
+    );
+  }
+  return <StudentApp route={route} />;
 }
 
-function StudentApp() {
-  const { state, actions, stageRef } = useConsultation();
+const NAV: Partial<Record<Route['name'], NavKey>> = { home: 'overview', cases: 'cases', progress: 'progress', review: 'progress' };
 
+function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'instructor' }> }) {
+  const { state, actions, stageRef } = useConsultation();
+  const { catalog } = useCatalog();
+  const history = usePracticeHistory();
+  const mode = catalog.status === 'ready' ? (catalog.health?.mode ?? null) : null;
+
+  // A finished practice consultation becomes a stored record and a route of its own, so the
+  // feedback can be revisited and the browser's back button behaves. Exams are never stored.
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    const { summary, session, caseSummary } = state;
+    if (state.phase !== 'ended' || !summary || !session || saved.current === summary.sessionId) return;
+    saved.current = summary.sessionId;
+    practiceHistory.add({
+      version: 1,
+      id: summary.sessionId,
+      endedAt: new Date().toISOString(),
+      caseId: session.case.caseId,
+      personaId: session.persona.id,
+      patientName: (caseSummary ?? session.case).patient.name,
+      summary,
+    });
+    // Hash first, so the setup screen does not flash before the summary appears.
+    window.location.hash = reviewHref(summary.sessionId);
+    actions.leave();
+  }, [state, actions]);
+
+  // The exam receipt stays until the candidate moves on: any navigation leaves it behind.
+  const receiptRoute = useRef<string | null>(null);
+  const routeKey = JSON.stringify(route);
+  useEffect(() => {
+    if (state.phase !== 'ended' || !state.receipt) {
+      receiptRoute.current = null;
+      return;
+    }
+    if (receiptRoute.current === null) receiptRoute.current = routeKey;
+    else if (receiptRoute.current !== routeKey) actions.leave();
+  }, [state.phase, state.receipt, routeKey, actions]);
+
+  // The setup screen unmounts while the consultation starts. If the start fails it comes back, and
+  // must come back with the same choices: they are written to the address, the candidate kept here.
+  const candidate = useRef('');
+  const start = useCallback(
+    (selected: CaseSummaryView, personaId: string, health: HealthView | null, options: StartOptions) => {
+      candidate.current = options.candidate ?? '';
+      window.history.replaceState(null, '', setupHref(options.purpose, selected.caseId, personaId));
+      actions.start(selected, personaId, health, options);
+    },
+    [actions],
+  );
+
+  if (state.phase === 'starting' || state.phase === 'active') {
+    return <ConsultationRoom state={state} actions={actions} stageRef={stageRef} />;
+  }
   if (state.phase === 'ended' && state.receipt) {
-    return <ExamSubmittedScreen receipt={state.receipt} onStartNew={actions.leave} />;
+    return (
+      <AppShell area="student" active="exam" mode={mode}>
+        <ExamSubmittedScreen
+          receipt={state.receipt}
+          onStartNew={() => {
+            actions.leave();
+            window.location.hash = '#/';
+          }}
+        />
+      </AppShell>
+    );
   }
-  if (state.phase === 'ended' && state.summary) {
-    return <SummaryScreen summary={state.summary} onStartNew={actions.leave} />;
-  }
-  if (state.phase === 'idle') {
-    return <SessionSelect startError={state.startError} onStart={actions.start} />;
-  }
-  return <ConsultationRoom state={state} actions={actions} stageRef={stageRef} />;
+  // Between "ended" and the redirect above there is one render; keep the shell steady meanwhile.
+  if (state.phase === 'ended') return <AppShell area="student" active="progress" mode={mode}>{null}</AppShell>;
+
+  const active: NavKey = route.name === 'setup' ? (route.purpose === 'exam' ? 'exam' : 'practice') : (NAV[route.name] ?? 'overview');
+
+  let screen;
+  if (route.name === 'cases') screen = <CaseLibraryScreen />;
+  else if (route.name === 'setup') {
+    screen = (
+      <SessionSetupScreen
+        key={`${route.purpose}:${route.caseId ?? ''}:${route.personaId ?? ''}`}
+        purpose={route.purpose}
+        initialCaseId={route.caseId}
+        initialPersonaId={route.personaId}
+        initialCandidate={route.purpose === 'exam' ? candidate.current : undefined}
+        startError={state.startError}
+        onStart={start}
+      />
+    );
+  } else if (route.name === 'progress') screen = <ProgressScreen />;
+  else if (route.name === 'review') {
+    const record = history.find((item) => item.id === route.recordId);
+    const cases = catalog.status === 'ready' ? catalog.cases : [];
+    screen = record ? (
+      <SummaryScreen
+        summary={record.summary}
+        recordedAt={record.endedAt}
+        again={{ label: 'Practise again', href: setupHref('practice', record.caseId, record.personaId) }}
+        alternatives={otherPersonas(cases, record.caseId, record.personaId)}
+      />
+    ) : (
+      <EmptyState icon="history" title="This summary is no longer stored" action={<a className="btn btn--primary" href="#/progress">Go to my progress</a>}>
+        Practice summaries are kept in this browser only. It may have been cleared.
+      </EmptyState>
+    );
+  } else screen = <DashboardScreen />;
+
+  return (
+    <AppShell area="student" active={active} mode={mode}>
+      {screen}
+    </AppShell>
+  );
+}
+
+/** Links to the same case with each other personality, if the case is still available. */
+function otherPersonas(cases: readonly CaseSummaryView[], caseId: string, personaId: string): SummaryLink[] {
+  const found = cases.find((item) => item.caseId === caseId);
+  if (!found) return [];
+  return found.personas
+    .filter((persona) => persona.id !== personaId)
+    .map((persona) => ({ label: `Try “${persona.label}”`, href: setupHref('practice', caseId, persona.id) }));
 }

@@ -1,26 +1,67 @@
 import { useSyncExternalStore } from 'react';
+import type { Purpose } from '@vip/shared';
 
-export type Route = { name: 'home' } | { name: 'exams' } | { name: 'instructor'; sessionId: string };
+export type Route =
+  | { name: 'home' }
+  | { name: 'cases' }
+  | { name: 'setup'; purpose: Purpose; caseId?: string; personaId?: string }
+  | { name: 'progress' }
+  | { name: 'review'; recordId: string }
+  | { name: 'exams' }
+  | { name: 'instructor'; sessionId: string };
+
+function decode(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return undefined;
+  }
+}
 
 /**
- * `#/instructor/exams` lists exam results, `#/instructor/<sessionId>` opens the instructor view;
- * everything else is the student app.
+ * Student workspace: `#/`, `#/cases`, `#/practice`, `#/exam`, `#/progress`, `#/progress/<id>`.
+ * Instructor workspace: `#/instructor/exams`, `#/instructor/<sessionId>`.
+ * Anything unknown falls back to the overview.
  */
 export function parseRoute(hash: string): Route {
-  if (/^#\/instructor\/exams\/?$/.test(hash)) return { name: 'exams' };
-  const match = /^#\/instructor\/([^/?#]+)/.exec(hash);
-  if (match?.[1]) {
-    try {
-      return { name: 'instructor', sessionId: decodeURIComponent(match[1]) };
-    } catch {
-      return { name: 'home' };
-    }
+  const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
+  const parts = path.split('/').filter(Boolean);
+  const [first, second] = parts;
+
+  if (first === 'instructor') {
+    if (!second || second === 'exams') return { name: 'exams' };
+    const sessionId = decode(second);
+    return sessionId ? { name: 'instructor', sessionId } : { name: 'home' };
+  }
+  if (first === 'cases') return { name: 'cases' };
+  if (first === 'practice' || first === 'exam') {
+    const params = new URLSearchParams(query);
+    return {
+      name: 'setup',
+      purpose: first === 'exam' ? 'exam' : 'practice',
+      caseId: params.get('case') ?? undefined,
+      personaId: params.get('persona') ?? undefined,
+    };
+  }
+  if (first === 'progress') {
+    const recordId = decode(second);
+    return recordId ? { name: 'review', recordId } : { name: 'progress' };
   }
   return { name: 'home' };
 }
 
-export const instructorHref = (sessionId: string): string => `#/instructor/${encodeURIComponent(sessionId)}`;
+const enc = encodeURIComponent;
+export const instructorHref = (sessionId: string): string => `#/instructor/${enc(sessionId)}`;
 export const EXAMS_HREF = '#/instructor/exams';
+export const reviewHref = (recordId: string): string => `#/progress/${enc(recordId)}`;
+export function setupHref(purpose: Purpose, caseId?: string, personaId?: string): string {
+  const params = new URLSearchParams();
+  if (caseId) params.set('case', caseId);
+  if (personaId) params.set('persona', personaId);
+  const query = params.toString();
+  return `#/${purpose === 'exam' ? 'exam' : 'practice'}${query ? `?${query}` : ''}`;
+}
 
 function subscribe(listener: () => void): () => void {
   window.addEventListener('hashchange', listener);

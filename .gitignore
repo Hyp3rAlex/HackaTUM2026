@@ -29,3 +29,7 @@ reports/*.json
 
 # stored exam results (apps/api/src/examArchive.ts)
 apps/api/.data/
+
+# local screenshots for design review
+design-review/
+tests/e2e/.tmp/

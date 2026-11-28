@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
-import { ArrowIcon, LevelIcon, MicIcon } from '../../app/icons';
 import { ACTIVITY_LABELS, EMOTION_LABELS } from '../../app/labels';
 import { instructorHref } from '../../app/useHashRoute';
-import { ModeBadge } from '../session/ModeBadge';
+import { BRAND, BrandMark, Icon, ModeBadge, StatusBadge } from '../../ui';
 import { AVATAR_UNAVAILABLE_NOTICE } from './controller';
 import type { ConsultationState, TranscriptEntry } from './controller';
+import { formatCountdown, isNearBottom, timeFraction } from './roomLogic';
 import type { ConsultationActions } from './useConsultation';
 
 interface Props {
@@ -14,8 +14,12 @@ interface Props {
   stageRef: RefObject<HTMLDivElement | null>;
 }
 
-const DISCLOSURE = 'The patient, voice and face are AI-generated. Educational simulation, not medical advice.';
-
+/**
+ * The consultation studio: patient on the left, conversation on the right.
+ *
+ * The element behind `stageRef` belongs to the avatar provider. It is rendered unconditionally and
+ * never re-keyed, so state updates, focus mode and full screen never remount the avatar.
+ */
 export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const { session, caseSummary } = state;
   const patient = session?.case.patient ?? caseSummary?.patient ?? null;
@@ -25,115 +29,121 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const firstName = patient?.name.split(' ')[0] ?? 'Patient';
   const exam = session?.exam ?? null;
   const mic = state.mic;
-  const micLabel = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on' : 'Microphone off';
+  const micHint = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on — click to mute' : 'Microphone off — click to speak';
+  const room = useRef<HTMLElement | null>(null);
+  const { fullscreen, toggleFullscreen, fullscreenSupported } = useFullscreen(room);
 
   return (
-    <main className="room shell" data-testid="consultation-room" data-phase={state.phase}>
-      <header className="topbar glass">
-        <span className="brand-mark" aria-hidden="true">
-          VIP
-        </span>
-        <div className="topbar-patient">
+    <main ref={room} className="studio" data-testid="consultation-room" data-phase={state.phase} data-exam={exam ? 'true' : 'false'}>
+      <header className="studio-bar glass">
+        <BrandMark size={28} compact />
+        <div className="studio-patient">
           <h1 data-testid="patient-name">{patient ? `${patient.name}, ${patient.age}` : 'Patient'}</h1>
-          <p className="topbar-sub">
+          <p>
             {setting}
             {session ? ` · ${session.persona.label}` : ''}
           </p>
         </div>
-        <div className="topbar-right">
-          {exam ? <ExamTimer endsAt={exam.endsAt} active={state.phase === 'active'} onTimeUp={actions.end} /> : null}
+        <div className="studio-bar-right">
+          {exam ? <ExamTimer endsAt={exam.endsAt} durationSec={exam.durationSec} active={state.phase === 'active' && state.busy === null} onTimeUp={actions.end} /> : null}
           <ModeBadge mode={session?.mode ?? null} />
-          <span
-            className={`chip-pill status-dot status-dot--${state.connection}`}
+          <StatusBadge
+            tone={state.connection === 'online' ? 'success' : 'danger'}
+            icon={state.connection === 'online' ? 'check' : 'alert'}
             data-testid="connection-indicator"
             data-connection={state.connection}
           >
             {state.connection === 'online' ? 'Connected' : 'Server unreachable'}
-          </span>
-          {reviewStatus === 'draft' ? <span className="chip-pill">Synthetic case · pending medical review</span> : null}
+          </StatusBadge>
+          {reviewStatus === 'draft' ? <StatusBadge tone="warning">Synthetic case · pending medical review</StatusBadge> : null}
           {session && !exam ? (
-            <a
-              className="btn btn--soft btn--pill"
-              data-testid="open-instructor"
-              href={instructorHref(session.sessionId)}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="btn btn--soft btn--pill btn--small" data-testid="open-instructor" href={instructorHref(session.sessionId)} target="_blank" rel="noreferrer">
+              <Icon name="instructor" size={16} />
               Instructor view
               <span className="visually-hidden"> (opens in a new tab)</span>
             </a>
           ) : null}
+          {fullscreenSupported ? (
+            <button
+              type="button"
+              className="studio-icon-btn"
+              data-testid="fullscreen-toggle"
+              aria-pressed={fullscreen}
+              aria-label="Full screen"
+              title={fullscreen ? 'Leave full screen' : 'Full screen'}
+              onClick={toggleFullscreen}
+            >
+              <Icon name={fullscreen ? 'collapse' : 'expand'} size={18} />
+            </button>
+          ) : null}
         </div>
       </header>
 
-      <div className="room-grid">
-        <section className="stage glass" aria-label="Patient">
+      <div className="studio-grid">
+        <section className="studio-stage" aria-label="Patient">
+          <div className="studio-backdrop" aria-hidden="true" />
           {/* The avatar provider owns everything inside this element. React renders nothing into it. */}
-          <div ref={stageRef} className="stage-canvas" data-testid="avatar-stage" data-avatar={state.avatarStatus} />
+          <div ref={stageRef} className="studio-canvas" data-testid="avatar-stage" data-avatar={state.avatarStatus} />
           {state.avatarStatus === 'loading' ? (
-            <div className="stage-overlay" role="status">
+            <div className="studio-overlay" role="status">
               <span className="spinner" aria-hidden="true" />
               Preparing the patient…
             </div>
           ) : null}
           {state.avatarStatus !== 'loading' && !state.avatarVisual ? (
-            <div className="stage-overlay stage-overlay--placeholder" aria-hidden="true">
-              <svg viewBox="0 0 120 120" className="stage-silhouette">
+            <div className="studio-overlay studio-overlay--placeholder">
+              <svg viewBox="0 0 120 120" className="studio-silhouette" aria-hidden="true">
                 <circle cx="60" cy="44" r="22" />
                 <path d="M18 112c2-26 20-40 42-40s40 14 42 40z" />
               </svg>
+              <p data-testid="avatar-fallback-notice" role="status">
+                {state.avatarStatus === 'fallback' ? AVATAR_UNAVAILABLE_NOTICE : 'Avatar and audio unavailable — text only'}
+              </p>
             </div>
           ) : null}
 
-          <span
-            className={`stage-activity chip-pill chip-pill--float pill--${state.activity}`}
-            data-testid="activity-indicator"
-            data-activity={state.activity}
-            role="status"
-          >
-            <LevelIcon />
+          <span className={`studio-activity glass studio-activity--${state.activity}`} data-testid="activity-indicator" data-activity={state.activity}>
+            <span className="level-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
             <span className="visually-hidden">Patient is </span>
             {ACTIVITY_LABELS[state.activity]}
           </span>
 
           {/* In an exam the mood is not shown, so it cannot be used as a hint. */}
-          <div className={`mood-card glass${state.emotionOnAvatar ? '' : ' mood-card--emphasis'}`} hidden={exam !== null}>
-            <span className="mood-card-label">Patient mood</span>
-            <span
-              className={`mood-pill mood-pill--${state.emotion}`}
-              data-testid="emotion-indicator"
-              data-emotion={state.emotion}
-              role="status"
-            >
+          <div className={`studio-mood glass${state.emotionOnAvatar ? '' : ' studio-mood--emphasis'}`} hidden={exam !== null}>
+            <span className="studio-mood-label" aria-hidden="true">
+              Patient seems
+            </span>
+            <span className={`mood mood--${state.emotion}`} data-testid="emotion-indicator" data-emotion={state.emotion} role="status">
+              <span className="mood-dot" aria-hidden="true" />
               <span className="visually-hidden">Patient seems </span>
               {EMOTION_LABELS[state.emotion]}
             </span>
           </div>
 
-          <div className="dock glass" role="toolbar" aria-label="Consultation controls">
+          <div className="studio-dock glass" role="group" aria-label="Consultation controls">
             <button
               type="button"
               className={`dock-mic${mic.on ? ' dock-mic--on' : ''}`}
               data-testid="mic-toggle"
               aria-pressed={mic.on}
-              aria-label={micLabel}
-              title={micLabel}
+              aria-label="Microphone"
+              title={mic.reason ?? micHint}
               aria-describedby={mic.reason ? 'mic-reason' : undefined}
               disabled={state.phase !== 'active' || !mic.available || mic.starting}
               onClick={actions.toggleMic}
             >
-              <MicIcon />
+              <Icon name={mic.on ? 'mic' : 'micOff'} size={22} />
             </button>
-            <button
-              type="button"
-              className="btn btn--dock"
-              data-testid="interrupt"
-              disabled={!state.patientSpeaking}
-              onClick={actions.interrupt}
-            >
-              Interrupt
+            <button type="button" className="dock-btn" data-testid="interrupt" disabled={!state.patientSpeaking} onClick={actions.interrupt}>
+              <Icon name="hand" size={18} />
+              <span>Interrupt</span>
             </button>
-            <label className="btn btn--dock dock-switch">
+            <label className="dock-btn dock-switch" title="Hear the patient's replies aloud">
               <input
                 type="checkbox"
                 role="switch"
@@ -141,63 +151,73 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
                 data-testid="voice-replies-toggle"
                 onChange={(event) => actions.setVoiceReplies(event.target.checked)}
               />
+              <Icon name={state.voiceReplies ? 'volume' : 'volumeOff'} size={18} />
+              <span>Voice</span>
               <span className="dock-switch-track" aria-hidden="true" />
-              <span>Voice replies</span>
             </label>
             {exam ? null : (
-              <button
-                type="button"
-                className="btn btn--dock"
-                data-testid="reset-session"
-                disabled={starting || state.busy !== null}
-                onClick={actions.reset}
-              >
-                {state.busy === 'reset' ? 'Resetting…' : 'Reset'}
+              <button type="button" className="dock-btn" data-testid="reset-session" disabled={starting || state.busy !== null} onClick={actions.reset}>
+                <Icon name="reset" size={18} />
+                <span>{state.busy === 'reset' ? 'Resetting…' : 'Reset'}</span>
               </button>
             )}
-            <button
-              type="button"
-              className="btn btn--dark btn--pill"
-              data-testid="end-consultation"
-              disabled={starting || state.busy !== null}
-              onClick={actions.end}
-            >
-              {state.busy === 'end' ? 'Ending…' : exam ? 'Submit exam' : 'End consultation'}
+            <button type="button" className="dock-end" data-testid="end-consultation" disabled={starting || state.busy !== null} onClick={actions.end}>
+              <Icon name="end" size={18} />
+              <span>{state.busy === 'end' ? 'Ending…' : exam ? 'Submit exam' : 'End consultation'}</span>
             </button>
           </div>
         </section>
 
-        <section className="talk glass" aria-labelledby="talk-heading">
-          <div className="talk-header">
+        <section className="studio-talk" aria-labelledby="talk-heading">
+          <div className="studio-talk-header">
             <h2 id="talk-heading">Conversation</h2>
-            <span className="muted">Live transcript</span>
+            <span className="muted">{mic.on ? 'Listening for your voice' : 'Live transcript'}</span>
           </div>
-          {state.avatarStatus === 'fallback' || state.avatarStatus === 'none' ? (
-            <p className="notice notice--info" role="status" data-testid="avatar-fallback-notice">
-              {state.avatarStatus === 'fallback' ? AVATAR_UNAVAILABLE_NOTICE : 'Avatar and audio unavailable — text only'}
-            </p>
-          ) : null}
           <Notices state={state} onDismiss={actions.dismissNotice} />
           <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={firstName} />
           <Composer state={state} actions={actions} />
+          <p className="studio-disclosure" data-testid="ai-disclosure">
+            {BRAND.disclosure}
+          </p>
         </section>
       </div>
-
-      <footer className="room-footer">
-        <p className="disclosure" data-testid="ai-disclosure">
-          {DISCLOSURE}
-        </p>
-      </footer>
     </main>
   );
 }
 
-/** Countdown for exams. Submits once when the time runs out. */
-function ExamTimer({ endsAt, active, onTimeUp }: { endsAt: string; active: boolean; onTimeUp: () => void }) {
+const SUBMIT_RETRY_MS = 5000;
+
+/** Full screen for the whole studio. The avatar element stays mounted; only the viewport changes. */
+function useFullscreen(target: RefObject<HTMLElement | null>) {
+  const [fullscreen, setFullscreen] = useState(false);
+  const supported = typeof document !== 'undefined' && document.fullscreenEnabled === true;
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement !== null);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      // Leaving the consultation also leaves full screen.
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void target.current?.requestFullscreen().catch(() => undefined);
+  }, [target]);
+
+  return { fullscreen, toggleFullscreen, fullscreenSupported: supported };
+}
+
+/** Countdown for exams. Submits when the time runs out, and tries again if that submission fails. */
+function ExamTimer({ endsAt, durationSec, active, onTimeUp }: { endsAt: string; durationSec: number; active: boolean; onTimeUp: () => void }) {
   const deadline = Date.parse(endsAt);
   const [now, setNow] = useState(() => Date.now());
-  const fired = useRef(false);
-  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const lastAttempt = useRef(0);
+  // An unreadable deadline must neither show nonsense nor submit the exam at once.
+  const valid = Number.isFinite(deadline);
+  const left = valid ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 500);
@@ -205,17 +225,28 @@ function ExamTimer({ endsAt, active, onTimeUp }: { endsAt: string; active: boole
   }, []);
 
   useEffect(() => {
-    if (left === 0 && active && !fired.current) {
-      fired.current = true;
+    // `active` is false while a submission is in flight; after a failure it turns true again.
+    if (valid && left === 0 && active && now - lastAttempt.current >= SUBMIT_RETRY_MS) {
+      lastAttempt.current = now;
       onTimeUp();
     }
-  }, [left, active, onTimeUp]);
+  }, [valid, left, active, now, onTimeUp]);
 
-  const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const low = valid && left <= 60;
+  const shown = valid ? formatCountdown(left) : '–:––';
   return (
-    <span className={`chip-pill exam-timer${left <= 60 ? ' exam-timer--low' : ''}`} data-testid="exam-timer" role="timer" aria-live="off">
+    <span className={`exam-clock${low ? ' exam-clock--low' : ''}`} data-testid="exam-timer" role="timer" aria-live="off" aria-label={`Exam time: ${shown} left`}>
       <span className="badge badge--exam">EXAM</span>
-      {label} left
+      <Icon name={low ? 'alert' : 'clock'} size={16} />
+      <span className="exam-clock-time">{shown}</span>
+      <span className="exam-clock-unit">{low ? 'left · final minute' : 'left'}</span>
+      <span className="exam-clock-bar" aria-hidden="true">
+        <span style={{ width: `${Math.round(timeFraction(left, durationSec) * 100)}%` }} />
+      </span>
+      {/* Announced once, instead of every second. */}
+      <span className="visually-hidden" role="status">
+        {low && left > 0 ? 'One minute left.' : ''}
+      </span>
     </span>
   );
 }
@@ -228,7 +259,7 @@ function Notices({ state, onDismiss }: { state: ConsultationState; onDismiss: (i
         <li key={notice.id} className={`notice notice--${notice.tone}`} role={notice.tone === 'error' ? 'alert' : 'status'}>
           <span>{notice.text}</span>
           <button type="button" className="notice-dismiss" aria-label={`Dismiss: ${notice.text}`} onClick={() => onDismiss(notice.id)}>
-            ×
+            <Icon name="close" size={16} />
           </button>
         </li>
       ))}
@@ -236,66 +267,78 @@ function Notices({ state, onDismiss }: { state: ConsultationState; onDismiss: (i
   );
 }
 
-function Transcript({
-  entries,
-  partial,
-  starting,
-  patientName,
-}: {
-  entries: TranscriptEntry[];
-  partial: string;
-  starting: boolean;
-  patientName: string;
-}) {
+function Transcript({ entries, partial, starting, patientName }: { entries: TranscriptEntry[]; partial: string; starting: boolean; patientName: string }) {
   const scroller = useRef<HTMLDivElement | null>(null);
+  // Follow new messages only while the reader is at the bottom; scrolling up to re-read is respected.
+  const following = useRef(true);
+  const [behind, setBehind] = useState(false);
   const lastText = entries[entries.length - 1]?.text;
 
-  useEffect(() => {
+  const toLatest = useCallback(() => {
     const element = scroller.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [entries.length, lastText, partial]);
+    if (!element) return;
+    element.scrollTop = element.scrollHeight;
+    following.current = true;
+    setBehind(false);
+  }, []);
+
+  useEffect(() => {
+    if (following.current) toLatest();
+    else setBehind(true);
+  }, [entries.length, lastText, partial, toLatest]);
+
+  const onScroll = () => {
+    const element = scroller.current;
+    if (!element) return;
+    following.current = isNearBottom(element.scrollTop, element.clientHeight, element.scrollHeight);
+    if (following.current) setBehind(false);
+  };
 
   return (
-    <div
-      ref={scroller}
-      className="transcript"
-      data-testid="transcript"
-      role="log"
-      aria-live="polite"
-      aria-label="Conversation transcript"
-      tabIndex={0}
-    >
-      {entries.length === 0 ? (
-        <p className="muted transcript-empty">{starting ? 'Connecting to the patient…' : 'The conversation will appear here.'}</p>
-      ) : null}
-      {entries.map((entry) => (
-        <div
-          key={entry.key}
-          className={`bubble bubble--${entry.role}${entry.pending ? ' bubble--pending' : ''}`}
-          data-testid={`transcript-entry-${entry.role}`}
-          data-pending={entry.pending ? 'true' : 'false'}
-          data-interrupted={entry.interrupted ? 'true' : 'false'}
-        >
-          <span className={`bubble-who${entry.role === 'student' ? ' visually-hidden' : ''}`}>
-            {entry.role === 'student' ? 'You' : patientName}
-          </span>
-          <p className="bubble-text">
-            {entry.text || (
-              <span className="typing" aria-label="Patient is about to answer">
-                <span />
-                <span />
-                <span />
+    <div className="studio-transcript-wrap">
+      <div ref={scroller} className="transcript" data-testid="transcript" role="log" aria-live="polite" aria-label="Conversation transcript" tabIndex={0} onScroll={onScroll}>
+        {entries.length === 0 ? <p className="muted transcript-empty">{starting ? 'Connecting to the patient…' : 'The conversation will appear here.'}</p> : null}
+        {entries.map((entry) => (
+          <div
+            key={entry.key}
+            className={`bubble bubble--${entry.role}${entry.pending ? ' bubble--pending' : ''}${entry.interrupted ? ' bubble--interrupted' : ''}`}
+            data-testid={`transcript-entry-${entry.role}`}
+            data-pending={entry.pending ? 'true' : 'false'}
+            data-interrupted={entry.interrupted ? 'true' : 'false'}
+          >
+            <span className="bubble-who">{entry.role === 'student' ? 'You' : patientName}</span>
+            <p className="bubble-text">
+              {entry.text || (
+                <span className="typing">
+                  <span className="visually-hidden">The patient is about to answer</span>
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                </span>
+              )}
+            </p>
+            {entry.interrupted ? (
+              <span className="bubble-note">
+                <Icon name="hand" size={12} /> Interrupted
               </span>
-            )}
-          </p>
-          {entry.interrupted ? <span className="bubble-note">Interrupted</span> : null}
-        </div>
-      ))}
-      {partial ? (
-        <div className="bubble bubble--student bubble--partial" data-testid="transcript-partial" aria-hidden="true">
-          <span className="bubble-who">You (listening…)</span>
-          <p className="bubble-text">{partial}</p>
-        </div>
+            ) : entry.role === 'student' && entry.pending ? (
+              <span className="bubble-note">Sending…</span>
+            ) : null}
+          </div>
+        ))}
+        {partial ? (
+          <div className="bubble bubble--student bubble--partial" data-testid="transcript-partial" aria-hidden="true">
+            <span className="bubble-who">
+              <Icon name="mic" size={12} /> Hearing you…
+            </span>
+            <p className="bubble-text">{partial}</p>
+          </div>
+        ) : null}
+      </div>
+      {behind ? (
+        <button type="button" className="transcript-latest glass" data-testid="transcript-latest" onClick={toLatest}>
+          <Icon name="chevronDown" size={16} /> Latest message
+        </button>
       ) : null}
     </div>
   );
@@ -350,21 +393,15 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
           data-testid="utterance-input"
           rows={1}
           maxLength={maxChars}
-          placeholder={active ? 'Ask about smoking, medication, family…' : 'Connecting…'}
+          placeholder={active ? 'Type what you would say to the patient…' : 'Connecting…'}
           value={text}
           disabled={locked}
           aria-describedby="composer-hint"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button
-          type="submit"
-          className="composer-send"
-          data-testid="send-utterance"
-          aria-label={state.turnInFlight ? 'Sending…' : 'Send'}
-          disabled={!canSend}
-        >
-          <ArrowIcon />
+        <button type="submit" className="composer-send" data-testid="send-utterance" aria-label={state.turnInFlight ? 'Sending…' : 'Send'} disabled={!canSend}>
+          <Icon name="send" size={18} />
         </button>
       </div>
       <span id="composer-hint" className="composer-hint">
@@ -372,8 +409,8 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
         {remaining <= 80 ? ` · ${remaining} characters left` : ''}
       </span>
       {mic.reason ? (
-        <p id="mic-reason" className="muted mic-reason" data-testid="mic-reason">
-          {mic.reason}
+        <p id="mic-reason" className="mic-reason" data-testid="mic-reason">
+          <Icon name="info" size={14} /> {mic.reason}
         </p>
       ) : null}
     </form>

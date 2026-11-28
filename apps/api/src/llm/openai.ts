@@ -68,6 +68,11 @@ export interface ChatJsonRequest {
   maxTokens?: number;
 }
 
+/** Removes anything that looks like an API key, including the partly masked form. */
+export function redactKeys(text: string): string {
+  return text.replace(/sk-[A-Za-z0-9_*.-]{4,}/g, '[redacted key]');
+}
+
 /** One structured call. Resolves with the parsed JSON object; throws `LlmError` on any problem. */
 export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest, budget?: CallBudget): Promise<unknown> {
   budget?.take();
@@ -101,7 +106,8 @@ export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest,
     let type: string | undefined;
     try {
       const parsed = (await response.json()) as { error?: { message?: unknown; code?: unknown; type?: unknown } };
-      if (typeof parsed.error?.message === 'string') detail = ` (${parsed.error.message.slice(0, 200)})`;
+      // OpenAI echoes a masked copy of a rejected key in its message; keep even that out of logs.
+      if (typeof parsed.error?.message === 'string') detail = ` (${redactKeys(parsed.error.message).slice(0, 200)})`;
       if (typeof parsed.error?.code === 'string') code = parsed.error.code;
       if (typeof parsed.error?.type === 'string') type = parsed.error.type;
     } catch {

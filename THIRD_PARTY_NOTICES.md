@@ -29,3 +29,9 @@ ship with each npm package under `node_modules/<package>/LICENSE`.
 | Tool | Licence | Use |
 |---|---|---|
 | glTF Transform CLI (`@gltf-transform/cli`) | MIT | Only when `node scripts/fetch-assets.mjs --optimize` is run (fetched via `npx`). |
+
+## Inter (typeface)
+
+- Package: `@fontsource-variable/inter` (self-hosted variable font files).
+- Licence: SIL Open Font License 1.1. Copyright The Inter Project Authors.
+- Bundled into the web build.

@@ -1,9 +1,122 @@
 # Progress
 
-Last updated: 2026-11-28 (night). Branch `petra`, based on `alex` V0.1.
+Last updated: 2026-11-28 (evening). Branch `alex`, fast-forwarded to `petra` (which already contained
+`max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
+exam mode, coaching, LLM helpers and harness.
 
-"Verified" below means it was run and observed, with the method stated. Everything is **mock mode**:
-no OpenAI key was available, so nothing involving a live model or live voice has been tested.
+"Verified" means it was run and observed, with the method stated.
+
+## Sentia redesign (2026-11-28)
+
+The product is now called **Sentia** in everything a user sees. Repository, packages, environment
+variables and API endpoints keep their names.
+
+### What changed
+
+| Area | Change |
+|------|--------|
+| Brand | Original symbol and wordmark, favicon, page title and metadata, Devpost cover (`docs/brand/sentia-cover.svg`, 1500 × 1000) |
+| Design system | New token block in `apps/web/src/styles/app.css` (blue palette, spacing, type, radii, glass, motion); self-hosted Inter; `docs/DESIGN-SYSTEM.md` |
+| Glass | Only on navigation, the consultation dock, status pills over the avatar and dialogs. Content is on solid surfaces. Opaque fallback without `backdrop-filter` and under reduced transparency |
+| App shell | Sidebar on desktop, top bar plus bottom tab bar below 900 px; separate instructor workspace shell |
+| Routes | `#/` overview, `#/cases`, `#/practice`, `#/exam`, `#/progress`, `#/progress/<id>` (stored summary), `#/instructor/exams`, `#/instructor/<sessionId>` (unchanged) |
+| Overview | Welcome, one Start action, practice/exam entry cards with the real exam duration, cases from the API, recent consultations, statistics and next step from stored history; honest empty states |
+| Clinical cases | Cards generated from the API only; no clinical title, no invented specialties |
+| Setup | Step-by-step preparation; exam variant is a briefing with candidate id, real duration and rules |
+| Consultation studio | Full-viewport split (patient about 60 %, conversation about 40 %), calm backdrop, floating glass dock (microphone, interrupt, voice, reset, end), activity and mood pills, exam clock with a gentle low-time state, transcript that only auto-scrolls while you are at the end, full-screen toggle |
+| Feedback | Outcome with coverage ring, coaching tips, next objective, coverage by category, learning opportunities (answers stay hidden), behaviour bars, emotion chart |
+| Instructor | Tabs: Overview (annotated emotion timeline, key moments), Clinical facts (grouped, search, status filter, why withheld), Conversation analysis (cause and effect per turn), Diagnostics (latency, sources, flags, raw ledger) |
+| Exams | Briefing, submission receipt, results list with search, status filter and totals from real data |
+| Practice history | Summaries stored in this browser only (`localStorage`, max 30), clearable; exams, candidate ids and transcripts are never stored |
+
+New code: `apps/web/src/ui/` (AppShell, BrandMark, Icon, Tabs, Accordion, Dialog, StatusBadge,
+MetricCard, ProgressBar/Ring, EmptyState, Skeleton), `app/useCatalog.ts`,
+`features/dashboard`, `features/progress`, `features/session/CaseLibraryScreen.tsx`,
+`features/instructor/*Tab.tsx` and `events.ts`, style files `ui.css`, `consultation.css`,
+`student.css`, `analytics.css`.
+
+Functional changes outside the interface:
+
+- `GET /api/health` now includes `exam.durationSec`, so the briefing can state the real duration.
+- OpenAI error text is stripped of anything key-shaped before it can be logged.
+- A finished practice consultation redirects to its stored summary; the exam receipt is left on any
+  navigation (found by a new end-to-end test).
+
+### Quality gate (last run, mock mode, `VIP_LLM=off`)
+
+| Check | Result |
+|-------|--------|
+| `npm run typecheck` | Pass, all workspaces |
+| `npm test` | 199 tests pass |
+| `npm run build` | Pass |
+| `npm run e2e` | 11 Playwright tests pass (5 existing, 6 new: navigation, practice history, exams not stored, instructor filters, no instructor data in student responses, phone layout) |
+| `npm run validate:case` | Pass, both cases |
+| `npm run harness` | 200 mock interviews, 0 violations |
+| Independent review (ECC React reviewer and accessibility architect) | See "Review" below |
+
+### Review
+
+- **React reviewer (ECC):** no critical or high findings; the avatar stage is never remounted, the
+  start gesture stays synchronous, exams never reach the history. Fixed: exam receipt returned to
+  the wrong screen, setup choices lost after a failed start, exam timer did not retry a failed
+  auto-submit, unreadable deadline guarded. Not fixed: instructor accordions close when switching
+  tabs; the exam clock trusts the client clock; the catalog is not refreshed during a long visit.
+- **Accessibility architect (ECC), WCAG 2.2 AA:** fixed the skip link (it broke hash routing), focus
+  rings hidden by other shadows or clipping (now real outlines, which also work in forced colours),
+  low-contrast hint text and input borders, dialog on glass, page titles and focus on navigation,
+  over-announcing status pill, chart keyboard readout, scroll padding under the fixed bars, and
+  several labels. Not fixed: buttons that become disabled while focused drop focus; chart marker
+  tooltips cannot be dismissed with Escape; a few minor items from the audit.
+
+### OpenAI integration (verified separately, deliberately bounded)
+
+- The backend loads `OPENAI_API_KEY` from the root `.env` and reports `mode: live`
+  (`gpt-4.1-mini`, interpreter + phraser).
+- Live smoke test: three student turns across two server runs with call caps of 6 and 2 — at most
+  six model calls in total. The interpreter mapped a paraphrased opening question to the right topic
+  and the phraser reworded the authorized answer; about 2.4–2.7 s per turn. One interpreter call
+  failed once with a network error and the turn fell back to the rule-based path as designed.
+- The key was never printed. `.env` is mode 600 and gitignored.
+- **This is LLM-assisted conversation, not OpenAI Realtime voice.** The voice is still local speech
+  synthesis; Realtime remains unimplemented.
+- All other development, tests, screenshots and the harness ran with `VIP_LLM=off`.
+
+### Verified in a browser (headless Chromium, software rendering)
+
+Overview, case library, practice and exam setup, consultation (text turns, interruption by a new
+question, reset, end), feedback, progress, clearing history, instructor tabs with live updates,
+fact search and filter, diagnostics, exam countdown, exam submission, exam results, bottom
+navigation on a phone. Screens were captured at 1440 × 900, 1366 × 768 and 390 × 844 and inspected;
+no console errors; no horizontal overflow. Local screenshots are in `design-review/` (gitignored).
+
+### Needs a person
+
+- **Audio**: nobody has listened. Voice quality, doubled audio and echo are unchecked.
+- **Microphone recognition** (browser Web Speech API) and barge-in with speakers.
+- **Real GPU performance** of the avatar next to the glass effects (only software rendering here).
+- **Screen reader pass** (NVDA or VoiceOver) and Windows High Contrast.
+- **1920 × 1080** and tablet widths were covered by automated overflow checks only.
+- **Full screen** toggle was not exercised (headless).
+- The avatar is still the female CC0 placeholder with a male voice for "Klaus".
+
+### Known limitations
+
+- The instructor workspace is a demo: open by default, optional shared key. `VITE_INSTRUCTOR_KEY` is
+  shipped to the browser and is not a secret.
+- Practice history is per browser. Clearing site data removes it.
+- Emotion values are simulation variables, not validated measurements. Feedback numbers are practice
+  indicators, not grades.
+- In live mode each student turn costs up to two model calls; `VIP_LLM_MAX_CALLS` caps a server run.
+
+### Next priorities
+
+1. Listen to a full consultation with a headset; fix anything audible.
+2. Male avatar model for Klaus.
+3. Record the backup demo video (kind and rushed interview, both personas).
+4. OpenAI Realtime voice, if the budget and time allow; otherwise demo with local voice plus LLM
+   assistance.
+
+## Earlier status (branch `petra`)
 
 ## Quality gate (last run)
 

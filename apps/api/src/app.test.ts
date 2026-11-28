@@ -38,6 +38,7 @@ describe('api', () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const health = HealthView.parse((await app.inject({ url: '/api/health' })).json());
     expect(health).toMatchObject({ mode: 'mock', capabilities: { localTts: false, realtimeVoice: false } });
+    expect(health.exam).toEqual({ durationSec: 600 });
   });
 
   it('lists cases without instructor data', async () => {

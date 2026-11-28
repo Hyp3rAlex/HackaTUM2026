@@ -45,6 +45,8 @@ export const HealthView = z.object({
     /** Live Realtime voice is configured (requires OPENAI_API_KEY). */
     realtimeVoice: z.boolean(),
   }),
+  /** Length of an exam consultation, so the preparation screen can state it before the start. */
+  exam: z.object({ durationSec: z.number().int() }).optional(),
 });
 export type HealthView = z.infer<typeof HealthView>;
 
