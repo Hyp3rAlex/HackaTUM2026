@@ -97,7 +97,7 @@ export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest,
     } catch (error) {
       const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       if (timedOut) throw new LlmError(`OpenAI call timed out after ${options.timeoutMs} ms.`);
-      if (attempt >= 1 || deadline - Date.now() < 1000) throw new LlmError('OpenAI could not be reached.');
+      if (attempt >= 1 || deadline - Date.now() < 300) throw new LlmError('OpenAI could not be reached.');
     }
   }
   if (!response.ok) {

@@ -7,6 +7,7 @@ import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
 import { LlmComposer, LlmInterpreter, LlmResponder } from './llm/helpers';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
+import { FallbackSpeech, OpenAiSpeech } from './openaiSpeech';
 import { KokoroSpeech, NoSpeech } from './tts';
 
 // Optional repo-root .env. Real environment variables take precedence.
@@ -17,7 +18,24 @@ const config = loadConfig();
 const cases = loadCases(config.casesDir);
 
 const ttsReady = config.localTts && KokoroSpeech.isInstalled();
-const speech = ttsReady ? new KokoroSpeech(config.cacheDir, (message) => console.log(`[tts] ${message}`)) : new NoSpeech();
+const localSpeech = ttsReady ? new KokoroSpeech(config.cacheDir, (message) => console.log(`[tts] ${message}`)) : new NoSpeech();
+// Live mode speaks with OpenAI's voice (faster, mood in the voice); the local voice is the fallback.
+const speech =
+  config.cloudTts
+    ? new FallbackSpeech(
+        new OpenAiSpeech({
+          apiKey: config.cloudTts.apiKey,
+          model: config.cloudTts.model,
+          timeoutMs: config.cloudTts.timeoutMs,
+          cacheDir: config.cacheDir,
+          budget: new CallBudget(config.cloudTts.maxCalls),
+          log: (message) => console.warn(`[tts] ${message}`),
+        }),
+        localSpeech,
+        (message) => console.warn(`[tts] ${message}`),
+      )
+    : localSpeech;
+const voiceLabel = config.cloudTts ? `OpenAI ${config.cloudTts.model}${ttsReady ? ' (local fallback)' : ''}` : ttsReady ? 'local' : 'off';
 
 let llm: AppDeps['llm'];
 if (config.llm) {
@@ -58,9 +76,9 @@ await app.listen({ host: config.host, port: config.port });
 console.log(`[api] http://${config.host}:${config.port}  cases: ${[...cases.keys()].join(', ')}`);
 if (config.llm) {
   const parts = config.llm.singleCall ? 'one call per turn' : [config.llm.interpreter && 'interpreter', config.llm.phraser && 'phraser'].filter(Boolean).join(' + ');
-  console.log(`[api] mode: LIVE (${config.llm.model}: ${parts || 'no helpers'}; max ${config.llm.maxCalls} calls). local voice: ${ttsReady ? 'on' : 'off'}`);
+  console.log(`[api] mode: LIVE (${config.llm.model}: ${parts || 'no helpers'}; max ${config.llm.maxCalls} calls). voice: ${voiceLabel}`);
 } else {
-  console.log(`[api] mode: MOCK (deterministic engine${config.hasOpenAiKey ? ', VIP_LLM=off' : ''}).  local voice: ${ttsReady ? 'on' : 'off'}`);
+  console.log(`[api] mode: MOCK (deterministic engine${config.hasOpenAiKey ? ', VIP_LLM=off' : ''}).  voice: ${voiceLabel}`);
 }
 if (!config.instructorKey) console.log('[api] instructor endpoint is open (set INSTRUCTOR_KEY to require a key).');
 

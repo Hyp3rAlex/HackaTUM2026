@@ -13,7 +13,7 @@ import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
 import type { ExamArchive } from './examArchive';
 import { SessionStore } from './sessionStore';
-import type { SpeechSynthesizer } from './tts';
+import type { SpeechContext, SpeechSynthesizer } from './tts';
 
 export const VERSION = '0.1.0';
 
@@ -42,6 +42,11 @@ class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Voice details for a cloud voice: the persona's voice name and style, and the current mood. */
+function speechContext(voice: PatientSession['voice'], mood: SpeechContext['mood']): SpeechContext {
+  return { realtimeVoice: voice.realtime, style: voice.style, mood };
 }
 
 /** Every line a persona can say, so the mock voice can be synthesized ahead of the question. */
@@ -150,7 +155,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       // fresh; pre-synthesising would only keep the voice busy while real replies wait.
       const persona = loaded.personaById.get(body.personaId);
       const lines = [...(live ? [persona?.openingLine ?? ''] : personaLines(loaded, body.personaId)), ...(persona?.thinkingFillers ?? [])];
-      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed);
+      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed, speechContext(session.voice, session.toSessionView().emotion));
     }
     return reply.status(201).send(session.toSessionView());
   });
@@ -184,7 +189,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (text === undefined) throw new HttpError(404, 'segment_not_found', 'No such filler.');
     if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
     try {
-      const wav = await deps.speech.synthesize(text, session.voice.local, session.voice.speed, true);
+      const wav = await deps.speech.synthesize(text, session.voice.local, session.voice.speed, true, speechContext(session.voice, session.toSessionView().emotion));
       return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
     } catch (error) {
       app.log.error(error);
@@ -201,7 +206,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       if (!segment) throw new HttpError(404, 'segment_not_found', 'No such reply segment.');
       if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
       try {
-        const wav = await deps.speech.synthesize(segment.text, session.voice.local, session.voice.speed, true);
+        const mood = session.findTurn(request.params.turnId)?.emotion.label;
+        const wav = await deps.speech.synthesize(segment.text, session.voice.local, session.voice.speed, true, speechContext(session.voice, mood));
         return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
       } catch (error) {
         app.log.error(error);

@@ -11,7 +11,7 @@ import type {
   VoiceEvent,
   VoiceProvider,
 } from '../../providers/types';
-import { ConsultationController, VOICE_UNAVAILABLE_NOTICE } from './controller';
+import { ConsultationController, VOICE_UNAVAILABLE_NOTICE, wavDurationMs } from './controller';
 
 const caseSummary: CaseSummaryView = {
   caseId: 'case-1',
@@ -154,7 +154,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
       reports.push({ turnId, body });
       return { accepted: true, emotion: 'worried' };
     },
-    fetchFillerAudio: async () => new ArrayBuffer(4),
+    fetchFillerAudio: async () => wav(500),
     fetchSegmentAudio: async () => {
       if (audioError.value) throw audioError.value;
       return new ArrayBuffer(8);
@@ -179,6 +179,28 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
     newId: () => 'client-event-0001',
   });
   return { controller, avatar, fallback, voice, reports, submitted, api, replies, audioError };
+}
+
+/** A silent 16-bit mono WAV of the given length. */
+function wav(ms: number): ArrayBuffer {
+  const rate = 24_000;
+  const bytes = Math.round((rate * 2 * ms) / 1000);
+  const view = new DataView(new ArrayBuffer(44 + bytes));
+  const put = (offset: number, text: string) => [...text].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+  put(0, 'RIFF');
+  view.setUint32(4, 36 + bytes, true);
+  put(8, 'WAVE');
+  put(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  put(36, 'data');
+  view.setUint32(40, bytes, true);
+  return view.buffer;
 }
 
 const flush = async (): Promise<void> => {
@@ -260,6 +282,23 @@ describe('ConsultationController', () => {
     // Opening (0, 1), then the filler (-1) queued ahead of the reply (0).
     expect(indexes).toEqual([0, 1, -1, 0]);
     expect(h.controller.getState().transcript.some((entry) => entry.text === '')).toBe(false);
+  });
+
+  it('skips a thinking sound that is too long to stay out of the way', async () => {
+    const h = harness();
+    h.api.fetchFillerAudio = async () => wav(2500);
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 1 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+    await h.controller.submit('How long?');
+    await flush();
+    expect(h.avatar.spoken.map((clip) => clip.segmentIndex)).toEqual([0, 1, 0]);
+    expect(wavDurationMs(wav(1200))).toBeCloseTo(1200, 0);
   });
 
   it('makes no thinking sound in mock mode, where replies are instant', async () => {

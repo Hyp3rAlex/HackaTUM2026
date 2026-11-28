@@ -616,7 +616,11 @@ export class ConsultationController {
       // Left the session (or started another) while loading: drop the result.
       if (this.state.session?.sessionId !== session.sessionId) return;
     }
-    this.fillers = loaded;
+    // A filler longer than a breath would hold up the reply queued behind it.
+    this.fillers = loaded.filter((data) => {
+      const ms = wavDurationMs(data);
+      return ms !== null && ms <= MAX_FILLER_MS;
+    });
   }
 
   /** One retry on a network failure; the same `clientEventId` makes it idempotent. */
@@ -951,3 +955,23 @@ export class ConsultationController {
     return `${role}-${this.entrySeq}`;
   }
 }
+
+const MAX_FILLER_MS = 1600;
+
+/** Duration of a PCM WAV from its header, or null when it is not one. */
+export function wavDurationMs(data: ArrayBuffer): number | null {
+  if (data.byteLength < 44) return null;
+  const view = new DataView(data);
+  const tag = (offset: number) => String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3));
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  const byteRate = view.getUint32(28, true);
+  if (byteRate === 0) return null;
+  // Walk the chunks to find "data" (some encoders add extra chunks before it).
+  for (let offset = 12; offset + 8 <= data.byteLength; ) {
+    const size = view.getUint32(offset + 4, true);
+    if (tag(offset) === 'data') return (Math.min(size, data.byteLength - offset - 8) / byteRate) * 1000;
+    offset += 8 + size + (size % 2);
+  }
+  return null;
+}
+

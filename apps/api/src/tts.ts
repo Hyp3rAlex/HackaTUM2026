@@ -3,13 +3,23 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 
-/** Speech synthesis for mock mode. Only ever given text the patient engine produced. */
+/** Extra voice details a cloud voice can use; the local voice ignores them. */
+export interface SpeechContext {
+  /** Voice name for the cloud provider (the persona's `voice.realtime`). */
+  realtimeVoice?: string;
+  /** The persona's speaking style. */
+  style?: string;
+  /** The patient's mood for this line. */
+  mood?: 'neutral' | 'guarded' | 'worried' | 'scared' | 'relieved';
+}
+
+/** Speech synthesis. Only ever given text the patient engine produced. */
 export interface SpeechSynthesizer {
   readonly available: boolean;
   /** WAV bytes for `text`. Urgent requests jump ahead of background warm-up work. */
-  synthesize(text: string, voice: string, speed: number, urgent?: boolean): Promise<Buffer>;
+  synthesize(text: string, voice: string, speed: number, urgent?: boolean, context?: SpeechContext): Promise<Buffer>;
   /** Synthesize in the background so later requests are served from cache. */
-  warm(lines: readonly string[], voice: string, speed: number): void;
+  warm(lines: readonly string[], voice: string, speed: number, context?: SpeechContext): void;
 }
 
 export class NoSpeech implements SpeechSynthesizer {
