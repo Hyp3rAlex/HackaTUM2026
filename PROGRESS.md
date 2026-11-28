@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-11-28, end of V0.1. Branch `alex`.
+Last updated: 2026-11-29 (night). Branch `petra`, based on `alex` V0.1.
 
 "Verified" below means it was run and observed, with the method stated. Everything is **mock mode**:
 no OpenAI key was available, so nothing involving a live model or live voice has been tested.
@@ -69,6 +69,29 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Synthea FHIR adapter.** Contract only.
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
+
+## LLM patient — built, not yet run live (branch `petra`, 2026-11-29 night)
+
+Code for live mode is in place and tested with fake model replies. **No real OpenAI call has been
+made** (no key yet). Setting `OPENAI_API_KEY` in `.env` switches it on; see `.env.example`.
+
+- `apps/api/src/llm/openai.ts`: Chat Completions with Structured Outputs (`json_schema`, strict),
+  timeout, call budget (`VIP_LLM_MAX_CALLS`, default 400 per server run), errors never contain the key.
+- `apps/api/src/llm/helpers.ts`: `LlmInterpreter` (reads the question with the last 6 turns, returns
+  topic keys and communication acts) and `LlmPhraser` (rewords the approved reply in character).
+- `packages/patient-engine/src/llm.ts` + `PatientSession.submitTurnAsync`: the engine still decides
+  every fact. The interpreter's topics are limited to the case's topic list; it can add but never
+  remove rudeness, jargon or injection flags. The phraser only receives the approved segments, and
+  each reworded segment must pass the same validator (no forbidden terms, no leaked locked facts,
+  no numbers that are not in the approved text); otherwise the pre-written wording is used. Any
+  failure or timeout falls back to the deterministic path and is flagged in the turn log. Turns of
+  one session run strictly one at a time.
+- Tests: 8 engine tests and 7 API tests with fake helpers / fake `fetch`.
+
+To do when the key arrives: confirm the model name (`OPENAI_TEXT_MODEL`, default `gpt-4.1-mini`)
+is included, run a short live interview, measure the added latency (two calls per turn), and tune
+the prompts. With live phrasing, Kokoro synthesizes new wording on demand, so the first audio of a
+reply takes a few seconds longer than in mock mode with a warm cache.
 
 ## Conversation tuning (branch `petra`, 2026-11-28)
 

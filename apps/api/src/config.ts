@@ -10,11 +10,34 @@ const Env = z.object({
   VIP_LOCAL_TTS: z.enum(['on', 'off']).default('on'),
   /** When set, the instructor endpoint requires this value in the `x-instructor-key` header. */
   INSTRUCTOR_KEY: z.string().min(1).optional(),
-  /** Never logged, never sent to the browser. Only its presence is used in V0.1. */
+  /** Never logged, never sent to the browser. Enables the model-backed interpreter and phraser. */
   OPENAI_API_KEY: z.string().min(1).optional(),
+  /** `off` keeps the deterministic engine even when a key is set. */
+  VIP_LLM: z.enum(['auto', 'off']).default('auto'),
+  VIP_LLM_INTERPRETER: z.enum(['on', 'off']).default('on'),
+  VIP_LLM_PHRASER: z.enum(['on', 'off']).default('on'),
+  /** Chat model for both helpers. Check that the key includes it. */
+  OPENAI_TEXT_MODEL: z.string().min(1).default('gpt-4.1-mini'),
+  /** Only for reasoning models, e.g. `minimal` or `low`. */
+  OPENAI_REASONING_EFFORT: z.string().min(1).optional(),
+  OPENAI_BASE_URL: z.string().url().optional(),
+  VIP_LLM_TIMEOUT_MS: z.coerce.number().int().min(500).default(5000),
+  /** Hard cap on model calls per server run, to protect a capped key. */
+  VIP_LLM_MAX_CALLS: z.coerce.number().int().min(0).default(400),
   VIP_MAX_SESSIONS: z.coerce.number().int().min(1).default(50),
   VIP_SESSION_TTL_MINUTES: z.coerce.number().int().min(1).default(120),
 });
+
+export interface LlmConfig {
+  apiKey: string;
+  model: string;
+  reasoningEffort?: string;
+  baseUrl?: string;
+  timeoutMs: number;
+  maxCalls: number;
+  interpreter: boolean;
+  phraser: boolean;
+}
 
 export interface Config {
   host: string;
@@ -24,6 +47,8 @@ export interface Config {
   localTts: boolean;
   instructorKey?: string;
   hasOpenAiKey: boolean;
+  /** Null when the deterministic engine is used (no key, or VIP_LLM=off). */
+  llm: LlmConfig | null;
   maxSessions: number;
   sessionTtlMs: number;
 }
@@ -39,6 +64,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     localTts: parsed.VIP_LOCAL_TTS === 'on',
     instructorKey: parsed.INSTRUCTOR_KEY,
     hasOpenAiKey: parsed.OPENAI_API_KEY !== undefined,
+    llm:
+      parsed.OPENAI_API_KEY && parsed.VIP_LLM !== 'off'
+        ? {
+            apiKey: parsed.OPENAI_API_KEY,
+            model: parsed.OPENAI_TEXT_MODEL,
+            reasoningEffort: parsed.OPENAI_REASONING_EFFORT,
+            baseUrl: parsed.OPENAI_BASE_URL,
+            timeoutMs: parsed.VIP_LLM_TIMEOUT_MS,
+            maxCalls: parsed.VIP_LLM_MAX_CALLS,
+            interpreter: parsed.VIP_LLM_INTERPRETER === 'on',
+            phraser: parsed.VIP_LLM_PHRASER === 'on',
+          }
+        : null,
     maxSessions: parsed.VIP_MAX_SESSIONS,
     sessionTtlMs: parsed.VIP_SESSION_TTL_MINUTES * 60_000,
   };

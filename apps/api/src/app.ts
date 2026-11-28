@@ -1,5 +1,5 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { type LoadedCase, PatientSession, SessionError, layFor, toCaseSummaryView } from '@vip/patient-engine';
+import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor, toCaseSummaryView } from '@vip/patient-engine';
 import { type ApiError, CreateSessionRequest, type HealthView, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
@@ -12,6 +12,8 @@ export interface AppDeps {
   cases: Map<string, LoadedCase>;
   speech: SpeechSynthesizer;
   instructorKey?: string;
+  /** Model helpers for live mode. Absent = deterministic mock mode. */
+  llm?: TurnHelpers & { describe?: () => string };
   maxSessions?: number;
   sessionTtlMs?: number;
   logger?: boolean;
@@ -57,6 +59,8 @@ function sameKey(a: string, b: string): boolean {
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024 });
+  const live = Boolean(deps.llm?.interpreter || deps.llm?.phraser);
+  const helpers: TurnHelpers = live ? { interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
   const store = new SessionStore(deps.maxSessions ?? 50, deps.sessionTtlMs ?? 2 * 60 * 60 * 1000);
 
   const sessionOf = (id: string): PatientSession => {
@@ -90,8 +94,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.get('/api/health', async (): Promise<HealthView> => ({
     ok: true,
     version: VERSION,
-    // V0.1 always runs the deterministic engine. Live voice is not implemented yet.
-    mode: 'mock',
+    // Live = a language model reads the questions and words the replies. Facts are still decided by the engine.
+    mode: live ? 'live' : 'mock',
     capabilities: { localTts: deps.speech.available, realtimeVoice: false },
   }));
 
@@ -103,7 +107,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (!loaded) throw new HttpError(404, 'case_not_found', 'Unknown case.');
     const session = new PatientSession(loaded, body.personaId, {
       sessionId: randomUUID(),
-      mode: 'mock',
+      mode: live ? 'live' : 'mock',
       audioAvailable: deps.speech.available,
     });
     store.add(session);
@@ -116,7 +120,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>('/api/sessions/:id/turns', async (request) => {
     const session = sessionOf(request.params.id);
     const body = SubmitTurnRequest.parse(request.body);
-    return session.toTurnView(session.submitTurn(body));
+    return session.toTurnView(await session.submitTurnAsync(body, helpers));
   });
 
   app.post<{ Params: { id: string; turnId: string } }>('/api/sessions/:id/turns/:turnId/playback', async (request) => {

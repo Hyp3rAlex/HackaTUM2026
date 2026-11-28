@@ -17,9 +17,10 @@ import type {
 import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './caseRepository';
 import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
 import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
-import { type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
+import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
+import { type ConversationLine, type TurnHelpers, sanitizeInterpretation } from './llm';
 import { median, normalize, percentile } from './text';
-import { validateReply } from './validator';
+import { type ValidationContext, validateReply } from './validator';
 
 export class SessionError extends Error {
   constructor(
@@ -81,6 +82,8 @@ export class PatientSession {
   private byClientEvent = new Map<string, TurnRecord>();
   /** Turn ids from before the last reset; reports for them are stale. */
   private retiredTurnIds = new Set<string>();
+  /** Serializes async turns of this session. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly loaded: LoadedCase,
@@ -171,7 +174,72 @@ export class PatientSession {
   // ---- turns ---------------------------------------------------------------------------------
 
   submitTurn(request: SubmitTurnRequest): TurnRecord {
-    // Idempotency: the same client event always maps to the same turn.
+    const duplicate = this.admit(request);
+    if (duplicate) return duplicate;
+    const started = this.now();
+    // The previous reply is settled first: what was heard decides what can be said now.
+    this.settlePending(request.interruptedPatient);
+    const interpretation = this.interpreter.interpret(request.text, this.loaded, this.interpretationContext());
+    const record = this.recordTurn(request, interpretation, started, []);
+    return this.finishTurn(record, request, started);
+  }
+
+  /**
+   * The same turn with optional model helpers (live mode). Turns are processed one at a time per
+   * session, so a slow model call can never interleave two turns. Any helper failure falls back
+   * to the deterministic path and is flagged in the ledger.
+   */
+  submitTurnAsync(request: SubmitTurnRequest, helpers: TurnHelpers = {}): Promise<TurnRecord> {
+    const run = this.queue.then(() => this.runTurnAsync(request, helpers));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async runTurnAsync(request: SubmitTurnRequest, helpers: TurnHelpers): Promise<TurnRecord> {
+    const duplicate = this.admit(request);
+    if (duplicate) return duplicate;
+    const started = this.now();
+    const epoch = this.epoch;
+    this.settlePending(request.interruptedPatient);
+
+    const context = this.interpretationContext();
+    const ruleBased = this.interpreter.interpret(request.text, this.loaded, context);
+    let interpretation = ruleBased;
+    const flags: string[] = [];
+    if (helpers.interpreter) {
+      try {
+        const candidate = await helpers.interpreter.interpret(request.text, this.loaded, { ...context, recent: this.recentLines() });
+        interpretation = sanitizeInterpretation(candidate, this.loaded, ruleBased);
+      } catch {
+        flags.push('llm_interpreter_failed');
+      }
+      this.assertSameEpoch(epoch);
+    }
+
+    const record = this.recordTurn(request, interpretation, started, flags);
+    if (helpers.phraser) {
+      const recent = this.recentLines(record.seq);
+      try {
+        const texts = await helpers.phraser.phrase({
+          patientName: this.loaded.data.clinical.patient.name,
+          persona: { label: this.persona.label, description: this.persona.description, voiceStyle: this.persona.voice.style },
+          emotion: record.emotion.label,
+          studentText: request.text,
+          recent,
+          segments: record.patient.segments.map(({ kind, text }) => ({ kind, text })),
+        });
+        this.applyPhrasing(record, texts);
+      } catch {
+        record.validation.flags.push('llm_phraser_failed');
+      }
+      // A reset during the call retires this turn; it must not be committed into the new state.
+      if (record.epoch !== this.epoch) return record;
+    }
+    return this.finishTurn(record, request, started);
+  }
+
+  /** Idempotency and limits. Returns the earlier turn for a repeated client event. */
+  private admit(request: SubmitTurnRequest): TurnRecord | undefined {
     const duplicate = this.byClientEvent.get(request.clientEventId);
     if (duplicate) {
       if (duplicate.student?.text !== request.text) {
@@ -179,22 +247,39 @@ export class PatientSession {
       }
       return duplicate;
     }
-
     if (this.ended) throw new SessionError('session_ended', 'This consultation has ended.');
     if (this.turns.length > this.limits.maxTurns) throw new SessionError('turn_limit', 'The consultation has reached its turn limit.');
     if (request.text.length > this.limits.maxUtteranceChars) throw new SessionError('utterance_too_long', 'That message is too long.');
+    return undefined;
+  }
 
-    const started = this.now();
-    // The previous reply is settled first: what was heard decides what can be said now.
-    this.settlePending(request.interruptedPatient);
+  private assertSameEpoch(epoch: number): void {
+    if (this.ended) throw new SessionError('session_ended', 'This consultation has ended.');
+    if (epoch !== this.epoch) throw new SessionError('event_conflict', 'The consultation was reset while this message was being processed.');
+  }
 
-    const seq = this.turns.length;
-    const normalizedText = normalize(request.text);
+  private interpretationContext() {
     const previous = this.turns[this.turns.length - 1];
-    const interpretation = this.interpreter.interpret(request.text, this.loaded, {
+    return {
       previousTopics: previous?.interpretation.topics ?? [],
       pendingTopics: this.topicsOf(previous?.disclosure.communicatedVagueFactIds ?? []),
-    });
+    };
+  }
+
+  /** The last few exchanged lines, oldest first, optionally only from turns before `beforeSeq`. */
+  private recentLines(beforeSeq = Number.POSITIVE_INFINITY, maxTurns = 6): ConversationLine[] {
+    const lines: ConversationLine[] = [];
+    for (const turn of this.turns.filter((candidate) => candidate.seq < beforeSeq).slice(-maxTurns)) {
+      if (turn.student) lines.push({ speaker: 'student', text: turn.student.text });
+      if (turn.status !== 'cancelled') lines.push({ speaker: 'patient', text: turn.patient.text });
+    }
+    return lines;
+  }
+
+  /** Emotion, disclosure plan and validation for one utterance. Appends the turn to the ledger. */
+  private recordTurn(request: SubmitTurnRequest, interpretation: Interpretation, started: number, flags: string[]): TurnRecord {
+    const seq = this.turns.length;
+    const normalizedText = normalize(request.text);
 
     const acts: StudentAct[] = [...interpretation.acts];
     const evidence = { ...interpretation.evidence };
@@ -219,7 +304,7 @@ export class PatientSession {
     );
     for (const id of plan.lockedFactIds) this.lockedAttempts.add(id);
 
-    const { segments, flags, source } = this.validate(plan.segments, seq);
+    const validated = this.validate(plan.segments, seq);
 
     const record: TurnRecord = {
       schemaVersion: 1,
@@ -249,17 +334,50 @@ export class PatientSession {
         communicatedFactIds: [],
         communicatedVagueFactIds: [],
       },
-      patient: { text: segments.map((segment) => segment.text).join(' '), segments, source },
+      patient: { text: validated.segments.map((segment) => segment.text).join(' '), segments: validated.segments, source: validated.source },
       status: 'pending_playback',
-      latency: { engineMs: Math.max(0, this.now() - started) },
-      validation: { flags },
+      latency: { engineMs: 0 },
+      validation: { flags: [...flags, ...validated.flags] },
     };
     this.turns.push(record);
     this.byClientEvent.set(request.clientEventId, record);
-
-    // A reply that is only displayed has been communicated the moment it is returned.
-    if (request.delivery === 'text') this.commit(record, segments.length, 'complete');
     return record;
+  }
+
+  private finishTurn(record: TurnRecord, request: SubmitTurnRequest, started: number): TurnRecord {
+    record.latency.engineMs = Math.max(0, this.now() - started);
+    // A reply that is only displayed has been communicated the moment it is returned.
+    if (request.delivery === 'text') this.commit(record, record.patient.segments.length, 'complete');
+    return record;
+  }
+
+  /**
+   * Replace segment wording with the phraser's version where it passes the same checks as the
+   * template. The facts a segment carries never change, only how it is said.
+   */
+  private applyPhrasing(record: TurnRecord, texts: readonly string[]): void {
+    const segments = record.patient.segments;
+    if (!Array.isArray(texts) || texts.length !== segments.length) {
+      record.validation.flags.push('llm_phraser_shape');
+      return;
+    }
+    const context = this.validationContext(segments);
+    let changed = false;
+    segments.forEach((segment, index) => {
+      const candidate = typeof texts[index] === 'string' ? texts[index].trim() : '';
+      if (!candidate || candidate === segment.text) return;
+      const found = validateReply(candidate, context);
+      if (found.length > 0) {
+        record.validation.flags.push(...found.map((flag) => `segment${index}:llm_rejected:${flag}`));
+        return;
+      }
+      segment.text = candidate;
+      changed = true;
+    });
+    if (changed) {
+      record.patient.text = segments.map((segment) => segment.text).join(' ');
+      record.patient.source = 'llm';
+    }
   }
 
   /** The client reports how much of a spoken reply was actually heard. */
@@ -335,9 +453,9 @@ export class PatientSession {
     return [...new Set(factIds.flatMap((id) => this.loaded.ruleByFactId.get(id)?.topics.slice(0, 1) ?? []))];
   }
 
-  /** Run every planned segment through the validator; a failing segment is replaced by a hedge. */
-  private validate(planned: PlannedSegment[], seq: number): { segments: LedgerSegment[]; flags: string[]; source: TurnRecord['patient']['source'] } {
-    const saying = new Set(planned.flatMap((segment) => segment.factIds));
+  /** What a reply may contain this turn: no forbidden terms, no leaked facts, no new numbers. */
+  private validationContext(segments: readonly { text: string; factIds: readonly string[] }[]): ValidationContext {
+    const saying = new Set(segments.flatMap((segment) => segment.factIds));
     const protectedFacts = this.loaded.data.interview.rules
       .filter((rule) => {
         const id = rule.factId;
@@ -346,16 +464,21 @@ export class PatientSession {
         return isLocked(rule, this.emotion.trust) || vaguePending;
       })
       .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
+    return {
+      forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
+      protectedFacts,
+      authorizedTexts: segments.map((item) => item.text),
+      maxWords: this.limits.maxReplyWords,
+    };
+  }
 
+  /** Run every planned segment through the validator; a failing segment is replaced by a hedge. */
+  private validate(planned: PlannedSegment[], seq: number): { segments: LedgerSegment[]; flags: string[]; source: TurnRecord['patient']['source'] } {
+    const context = this.validationContext(planned);
     const flags: string[] = [];
     let source: TurnRecord['patient']['source'] = 'template';
     const segments = planned.map((segment, index): LedgerSegment => {
-      const found = validateReply(segment.text, {
-        forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
-        protectedFacts,
-        authorizedTexts: planned.map((item) => item.text),
-        maxWords: this.limits.maxReplyWords,
-      });
+      const found = validateReply(segment.text, context);
       if (found.length === 0) return { index, ...segment, heard: 'pending' };
       flags.push(...found.map((flag) => `segment${index}:${flag}`));
       source = 'fallback';
