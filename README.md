@@ -8,6 +8,11 @@ simulated patient by voice or text. The patient has a fixed medical history, a p
 emotional state that reacts to how the student communicates — and only reveals what it is asked,
 when it trusts enough.
 
+The demo case is Elena Ruiz, 32, with a first strong headache. She comes in two personalities on the
+**same** medical history: *the worrier* (expressive, anxious) and *the minimizer* (reserved, plays
+things down, shares her fear only once trust is built). Instructors can put two consultations side
+by side at `#/instructor/compare`. The walkthrough is in `docs/DEMO-SCRIPT.md`.
+
 > Educational prototype built by a student team. Not an Avelios product, not a medical device, not
 > medical advice and not an accredited examination. All patient data is synthetic. The patient,
 > voice and face are AI-generated.
@@ -28,6 +33,7 @@ git clone https://github.com/Hyp3rAlex/HackaTUM2026.git
 cd HackaTUM2026
 npm install
 npm run setup:assets   # downloads the 3D avatar model (about 37 MB, CC0) — once
+# optional: copy the team's Elena model to apps/web/public/avatars/elena-v2.glb (picked up automatically)
 npm run tts:warm       # optional, about 5–10 min: pre-renders the patient's voice so replies are instant
 npm run dev            # API on http://127.0.0.1:3001, web on http://localhost:5173
 ```
@@ -56,6 +62,7 @@ VIP_LLM=off npm run dev
 | `npm run build` | Production build of the web app |
 | `npm run e2e` | Playwright end-to-end tests (starts the servers itself) |
 | `npm run validate:case` | Validate the case files |
+| `npm run harness -- --case headache-primock-06` | 200 scripted interviews against the rules (deterministic; add `--live` only on purpose) |
 | `npm run tts:warm` | Pre-render every patient line |
 
 ## Layout

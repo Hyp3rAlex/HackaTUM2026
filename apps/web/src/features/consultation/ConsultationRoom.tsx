@@ -43,7 +43,8 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
           <h1 data-testid="patient-name">{patient ? `${patient.name}, ${patient.age}` : 'Patient'}</h1>
           <p>
             {setting}
-            {session ? ` · ${session.persona.label}` : ''}
+            {/* In an exam the patient's manner is part of the assessment, so it is not named. */}
+            {session && !exam ? ` · ${session.persona.label}` : ''}
           </p>
         </div>
         <div className="studio-bar-right">
