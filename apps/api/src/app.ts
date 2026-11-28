@@ -19,6 +19,8 @@ export const VERSION = '0.1.0';
 
 export interface AppDeps {
   cases: Map<string, LoadedCase>;
+  /** Also list cases marked `listed: false`. They can always be started by id. */
+  listHiddenCases?: boolean;
   speech: SpeechSynthesizer;
   instructorKey?: string;
   /** Model helpers for live mode. Absent = deterministic mock mode. */
@@ -125,7 +127,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     capabilities: { localTts: deps.speech.available, realtimeVoice: false },
   }));
 
-  app.get('/api/cases', async () => ({ cases: [...deps.cases.values()].map(toCaseSummaryView) }));
+  app.get('/api/cases', async () => ({
+    cases: [...deps.cases.values()].filter((loaded) => loaded.data.listed || deps.listHiddenCases).map(toCaseSummaryView),
+  }));
 
   app.post('/api/sessions', async (request, reply) => {
     const body = CreateSessionRequest.parse(request.body);

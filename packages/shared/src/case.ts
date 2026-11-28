@@ -64,7 +64,9 @@ export const ClinicalFact = z.object({
     .array(z.object({ system: z.string(), code: z.string(), display: z.string().optional() }))
     .default([]),
   source: z
-    .object({ system: z.enum(['manual', 'synthea']), reference: z.string().optional() })
+    // `primock57`: taken from the PriMock57 mock consultations (CC BY 4.0); `reference` names the
+    // transcript time or note line. `manual`: written by the case author.
+    .object({ system: z.enum(['manual', 'synthea', 'primock57']), reference: z.string().optional() })
     .default({ system: 'manual' }),
 });
 export type ClinicalFact = z.infer<typeof ClinicalFact>;
@@ -88,6 +90,8 @@ export const ClinicalCase = z.object({
     household: z.string(),
   }),
   facts: z.array(ClinicalFact).min(1),
+  /** Credit for the source material, shown to instructors (e.g. a CC BY dataset). */
+  attribution: z.string().optional(),
   instructorOnly: z.object({
     expectedDiagnosis: z.string(),
     teachingPoints: z.array(z.string()).default([]),
@@ -206,7 +210,12 @@ export const InterviewProfile = z.object({
 });
 export type InterviewProfile = z.infer<typeof InterviewProfile>;
 
-export const VipCase = z.object({ clinical: ClinicalCase, interview: InterviewProfile });
+export const VipCase = z.object({
+  clinical: ClinicalCase,
+  interview: InterviewProfile,
+  /** False keeps the case out of the student's case list (it still loads, e.g. for tests). */
+  listed: z.boolean().default(true),
+});
 export type VipCase = z.infer<typeof VipCase>;
 
 // ---------------------------------------------------------------------------------------------

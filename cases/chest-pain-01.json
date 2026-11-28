@@ -1,9 +1,10 @@
 {
+  "listed": false,
   "clinical": {
     "schemaVersion": 1,
     "caseId": "chest-pain-01",
     "title": "Exertional chest tightness in a bus driver",
-    "displayTitle": "Klaus Becker, 58 \u2014 first visit to the practice",
+    "displayTitle": "Klaus Becker, 58 — first visit to the practice",
     "language": "en",
     "setting": "GP practice, first visit for this complaint",
     "interviewDate": "2026-11-29",

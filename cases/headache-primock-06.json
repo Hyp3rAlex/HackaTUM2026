@@ -1,0 +1,1470 @@
+{
+  "listed": true,
+  "clinical": {
+    "schemaVersion": 1,
+    "caseId": "headache-primock-06",
+    "title": "Sudden first-onset unilateral headache with visual disturbance",
+    "displayTitle": "Elena Ruiz, 32 — video consultation",
+    "language": "en",
+    "setting": "GP video consultation; the patient is at home",
+    "interviewDate": "2026-11-29",
+    "patient": {
+      "name": "Elena Ruiz",
+      "age": 32,
+      "sex": "female",
+      "occupation": "marketing coordinator at a travel company (authored)",
+      "household": "lives with her partner Tomás, who is at work today (authored)"
+    },
+    "facts": [
+      {
+        "id": "pc_headache",
+        "category": "presenting_complaint",
+        "statement": "New severe headache",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:36 \"a really, really strong headache\"; note \"PC: presenting with headache - significant\""
+        }
+      },
+      {
+        "id": "pc_onset",
+        "category": "presenting_complaint",
+        "statement": "Started this morning, about 4 hours before the consultation, sudden onset",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:44, 01:09, 01:19, 02:52; note \"Sx. started this morning\", \"sudden onset headache\""
+        }
+      },
+      {
+        "id": "pc_severity",
+        "category": "presenting_complaint",
+        "statement": "Severity 6/10 (a previous kidney stone was 10/10)",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:30; note \"severity score - 6/10\""
+        }
+      },
+      {
+        "id": "pc_new",
+        "category": "presenting_complaint",
+        "statement": "First headache of this kind",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:58-02:02; note \"New headache\""
+        }
+      },
+      {
+        "id": "pc_site",
+        "category": "presenting_complaint",
+        "statement": "Left side of the head only; not clearly behind the eye",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:16, 06:36; note \"Headache over left side of head\""
+        }
+      },
+      {
+        "id": "assoc_vision",
+        "category": "associated_symptoms",
+        "statement": "Blurred vision with zigzag lines, slightly improving",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:24, 03:07; note \"Vision blurry - funny lines\", \"Still having visual problems - some improvement\""
+        }
+      },
+      {
+        "id": "assoc_dizzy",
+        "category": "associated_symptoms",
+        "statement": "Feels dizzy",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:44; note \"dizzy\""
+        }
+      },
+      {
+        "id": "assoc_aggravating",
+        "category": "associated_symptoms",
+        "statement": "Worse looking at screens and with movement; wants to keep her head still",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 03:07-03:23; note \"Looking at screens making sx. Worse\", \"When moving sx. Worse\""
+        }
+      },
+      {
+        "id": "assoc_nausea",
+        "category": "associated_symptoms",
+        "statement": "Nauseous, vomited twice when the headache started, still feels sick",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 03:34-03:49; note \"Has felt nauseous - and vomited x2\""
+        }
+      },
+      {
+        "id": "tx_paracetamol",
+        "category": "medication",
+        "statement": "Took paracetamol about 3 hours ago without improvement",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:39, 02:52; note \"Has tried paracetamol 3 hours ago- no improvement\""
+        }
+      },
+      {
+        "id": "neg_neuro",
+        "category": "associated_symptoms",
+        "statement": "No weakness in arms or legs, walking normally (no neurological symptoms)",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 06:00, 06:09, 06:12; note \"No neurological symptoms\""
+        }
+      },
+      {
+        "id": "pmh_stones",
+        "category": "past_history",
+        "statement": "Kidney stones in the past",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:30, 03:53; note \"Pmh: renal stones\""
+        }
+      },
+      {
+        "id": "neg_pmh_other",
+        "category": "past_history",
+        "statement": "No other medical problems",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:08 \"not actually\""
+        }
+      },
+      {
+        "id": "med_none",
+        "category": "medication",
+        "statement": "No regular medication",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:59; note \"Dhx: nil regular\""
+        }
+      },
+      {
+        "id": "allergy_none",
+        "category": "allergy",
+        "statement": "No known drug allergies",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:04-05:06 \"not that I'm aware\"; note \"NKDA\""
+        }
+      },
+      {
+        "id": "preg_unlikely",
+        "category": "past_history",
+        "statement": "Pregnancy unlikely (\"I really doubt it\")",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:11; note \"Unlikely to be pregnant\""
+        }
+      },
+      {
+        "id": "fh_migraine",
+        "category": "family_history",
+        "statement": "Mother has migraines",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:08; note \"Fhx: mother - migraines\""
+        }
+      },
+      {
+        "id": "fh_thyroid",
+        "category": "family_history",
+        "statement": "Mother has hypothyroidism",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:17, 04:44; note \"Hypothyroidism\""
+        }
+      },
+      {
+        "id": "neg_fh_other",
+        "category": "family_history",
+        "statement": "No other family history she is aware of",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:52 \"not that I'm aware\""
+        }
+      },
+      {
+        "id": "ice_idea",
+        "category": "ideas_concerns_expectations",
+        "statement": "Doubts it is migraine: has never had one and thought migraine starts at a younger age",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 07:16-07:20"
+        }
+      },
+      {
+        "id": "ice_fear",
+        "category": "ideas_concerns_expectations",
+        "statement": "Calls herself \"a little bit hypochondriac\"; afraid it is a brain tumour or a stroke",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:27; note \"Worried re: brain cancer or a stroke\""
+        }
+      },
+      {
+        "id": "ice_expect",
+        "category": "ideas_concerns_expectations",
+        "statement": "Wonders whether she should go to A&E urgently; hopes it will go away today",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:42, 08:31; note \"wondering if needs to go to a&e\""
+        }
+      },
+      {
+        "id": "sh_smoking",
+        "category": "social_history",
+        "statement": "Non-smoker [authored]",
+        "polarity": "negative",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      },
+      {
+        "id": "sh_alcohol",
+        "category": "social_history",
+        "statement": "Occasional glass of wine at the weekend [authored]",
+        "polarity": "positive",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      },
+      {
+        "id": "sh_drugs",
+        "category": "social_history",
+        "statement": "No recreational drugs [authored]",
+        "polarity": "negative",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      }
+    ],
+    "attribution": "Medical content adapted from PriMock57, consultation day4_consultation06 (Babylon Health; Papadopoulos Korfiatis et al., ACL 2022), licensed CC BY 4.0: https://github.com/babylonhealth/primock57. Name, backstory, lifestyle answers, personality and emotion rules are authored for VIP.",
+    "instructorOnly": {
+      "expectedDiagnosis": "Likely migraine (first presentation); serious secondary causes still to be excluded. Per the consulting clinician's note, PriMock57 day4_consultation06.",
+      "teachingPoints": [
+        "Sudden, first-ever headache with visual disturbance: the source clinician arranged a same-day face-to-face review with neurological examination.",
+        "Neck stiffness, fever and rash were on the clinician's plan but never asked in the source consultation; the patient can only say she has not checked.",
+        "Video findings in the source: appeared well, brightly lit room, not photophobic.",
+        "Ideas, concerns, expectations: she fears a brain tumour or stroke and wonders about A&E; she shares the fear only once she feels listened to.",
+        "Initial plan in the source: ibuprofen, an anti-sickness medicine and a sugary drink until the appointment.",
+        "Smoking, alcohol and drugs answers are authored (not in the source) and need medical review."
+      ]
+    },
+    "review": {
+      "status": "draft"
+    }
+  },
+  "interview": {
+    "topics": [
+      {
+        "key": "connection",
+        "label": "The video connection",
+        "cues": [
+          "hear me",
+          "see me",
+          "connection",
+          "audio",
+          "camera"
+        ],
+        "expands": []
+      },
+      {
+        "key": "chief_complaint",
+        "label": "Reason for the call",
+        "cues": [
+          "what brings you",
+          "what brought you",
+          "how can i help",
+          "what can i do for you",
+          "what's the problem",
+          "what is the problem",
+          "what's going on",
+          "what is going on",
+          "what's wrong",
+          "what is wrong",
+          "what happened",
+          "what's been happening",
+          "why are you calling",
+          "why did you call",
+          "why have you called",
+          "what seems to be",
+          "what's troubling",
+          "the reason for",
+          "about the headache",
+          "about your headache",
+          "about this headache",
+          "tell me about it"
+        ],
+        "expands": [
+          "onset",
+          "vision",
+          "site",
+          "nausea",
+          "dizziness"
+        ]
+      },
+      {
+        "key": "onset",
+        "label": "When it started",
+        "cues": [
+          "when did",
+          "how long",
+          "since when",
+          "start",
+          "started",
+          "begin",
+          "began",
+          "came on",
+          "come on",
+          "sudden",
+          "suddenly",
+          "gradual",
+          "how quickly",
+          "all at once",
+          "what time",
+          "this morning"
+        ],
+        "expands": [
+          "severity",
+          "painkillers"
+        ]
+      },
+      {
+        "key": "severity",
+        "label": "How bad it is",
+        "cues": [
+          "how bad",
+          "how severe",
+          "severity",
+          "scale",
+          "out of ten",
+          "out of 10",
+          "score",
+          "worst pain",
+          "rate the",
+          "how strong",
+          "how painful",
+          "how much does it hurt",
+          "intensity"
+        ],
+        "expands": []
+      },
+      {
+        "key": "previous",
+        "label": "Previous headaches",
+        "cues": [
+          "before",
+          "first time",
+          "ever had",
+          "happened before",
+          "similar",
+          "in the past",
+          "used to get",
+          "usually get",
+          "had headaches",
+          "had a headache like"
+        ],
+        "expands": []
+      },
+      {
+        "key": "site",
+        "label": "Where it hurts and what it feels like",
+        "cues": [
+          "where is",
+          "where exactly",
+          "which side",
+          "what part of",
+          "where does it hurt",
+          "location",
+          "front of",
+          "back of your head",
+          "behind the eye",
+          "behind your eye",
+          "one side",
+          "both sides",
+          "point to"
+        ],
+        "expands": [
+          "aggravating"
+        ]
+      },
+      {
+        "key": "character",
+        "label": "What the pain feels like",
+        "cues": [
+          "what does it feel like",
+          "what does the pain feel like",
+          "what kind of pain",
+          "what sort of pain",
+          "describe the pain",
+          "describe it",
+          "throbbing",
+          "pressure",
+          "sharp",
+          "dull",
+          "stabbing",
+          "pounding",
+          "what is the pain like",
+          "what's the pain like"
+        ],
+        "expands": [
+          "site"
+        ]
+      },
+      {
+        "key": "vision",
+        "label": "Changes in vision",
+        "cues": [
+          "vision",
+          "see properly",
+          "seeing",
+          "eyes",
+          "eyesight",
+          "blurry",
+          "blurred",
+          "lines",
+          "zigzag",
+          "zig zag",
+          "flashing",
+          "lights in",
+          "double"
+        ],
+        "expands": [
+          "aggravating"
+        ]
+      },
+      {
+        "key": "dizziness",
+        "label": "Dizziness",
+        "cues": [
+          "dizzy",
+          "dizziness",
+          "lightheaded",
+          "light-headed",
+          "light headed",
+          "spinning",
+          "faint",
+          "off balance"
+        ],
+        "expands": []
+      },
+      {
+        "key": "aggravating",
+        "label": "What makes it better or worse",
+        "cues": [
+          "worse",
+          "better",
+          "makes it",
+          "screens",
+          "screen",
+          "light bother",
+          "bright light",
+          "noise",
+          "moving",
+          "movement",
+          "eases",
+          "helps",
+          "relieve",
+          "anything help"
+        ],
+        "expands": []
+      },
+      {
+        "key": "nausea",
+        "label": "Nausea and vomiting",
+        "cues": [
+          "sick",
+          "nausea",
+          "nauseous",
+          "nauseated",
+          "vomit",
+          "vomiting",
+          "vomited",
+          "throw up",
+          "threw up",
+          "thrown up",
+          "queasy",
+          "your stomach"
+        ],
+        "expands": []
+      },
+      {
+        "key": "painkillers",
+        "label": "Painkillers taken",
+        "cues": [
+          "painkiller",
+          "pain killer",
+          "paracetamol",
+          "ibuprofen",
+          "taken anything",
+          "take anything",
+          "tried anything",
+          "anything for the pain",
+          "anything for it",
+          "tablets for",
+          "medicine for",
+          "something for"
+        ],
+        "expands": []
+      },
+      {
+        "key": "neuro",
+        "label": "Weakness, numbness, walking",
+        "cues": [
+          "weak",
+          "weakness",
+          "numb",
+          "numbness",
+          "tingling",
+          "pins and needles",
+          "arms or legs",
+          "arm or leg",
+          "your arms",
+          "your legs",
+          "walk",
+          "walking",
+          "speech",
+          "speaking",
+          "slurred",
+          "your face",
+          "confused",
+          "confusion"
+        ],
+        "expands": []
+      },
+      {
+        "key": "pmh",
+        "label": "Past medical history",
+        "cues": [
+          "medical problems",
+          "medical history",
+          "health problems",
+          "health conditions",
+          "conditions",
+          "illnesses",
+          "been ill",
+          "operations",
+          "surgery",
+          "past history",
+          "kidney",
+          "any other problems",
+          "in the past have you",
+          "anything else in the past",
+          "been in hospital"
+        ],
+        "expands": []
+      },
+      {
+        "key": "medication",
+        "label": "Regular medication",
+        "cues": [
+          "regular medication",
+          "regular medicine",
+          "any medication",
+          "any medications",
+          "any medicines",
+          "medication",
+          "medications",
+          "medicines",
+          "prescription",
+          "take regularly",
+          "tablets regularly",
+          "on any tablets",
+          "on any pills"
+        ],
+        "expands": []
+      },
+      {
+        "key": "allergy",
+        "label": "Allergies",
+        "cues": [
+          "allerg",
+          "reaction to"
+        ],
+        "expands": []
+      },
+      {
+        "key": "pregnancy",
+        "label": "Possible pregnancy",
+        "cues": [
+          "pregnant",
+          "pregnancy",
+          "could you be",
+          "expecting a baby"
+        ],
+        "expands": []
+      },
+      {
+        "key": "family_history",
+        "label": "Family history",
+        "cues": [
+          "family",
+          "mother",
+          "mum",
+          "mom",
+          "father",
+          "dad",
+          "parents",
+          "sister",
+          "brother",
+          "siblings",
+          "run in",
+          "runs in",
+          "relatives",
+          "inherited",
+          "genetic"
+        ],
+        "expands": []
+      },
+      {
+        "key": "migraine",
+        "label": "Her thoughts on migraine",
+        "cues": [
+          "migraine",
+          "migraines"
+        ],
+        "expands": []
+      },
+      {
+        "key": "concern",
+        "label": "Her worries",
+        "cues": [
+          "worried about",
+          "worry about",
+          "your worry",
+          "any worry",
+          "what worries",
+          "worrying you",
+          "concerned",
+          "concerns",
+          "your concern",
+          "any concern",
+          "scared",
+          "afraid",
+          "frightened",
+          "what do you think it is",
+          "what do you think is going on",
+          "what do you think might",
+          "any ideas",
+          "your thoughts",
+          "thinking it might",
+          "what are you worried",
+          "fear",
+          "worst",
+          "worried it",
+          "most worried",
+          "worried that",
+          "worried might",
+          "worried this",
+          "frightens you",
+          "scares you"
+        ],
+        "expands": []
+      },
+      {
+        "key": "expectations",
+        "label": "What she hopes for",
+        "cues": [
+          "hoping",
+          "hope",
+          "expect",
+          "expecting",
+          "what would you like",
+          "what do you want",
+          "a&e",
+          "a and e",
+          "emergency",
+          "go to hospital",
+          "what should i",
+          "looking for today"
+        ],
+        "expands": []
+      },
+      {
+        "key": "smoking",
+        "label": "Smoking",
+        "cues": [
+          "smoke",
+          "smoking",
+          "smoker",
+          "cigarette",
+          "cigarettes",
+          "tobacco",
+          "vape",
+          "vaping"
+        ],
+        "expands": []
+      },
+      {
+        "key": "alcohol",
+        "label": "Alcohol",
+        "cues": [
+          "alcohol",
+          "drink",
+          "drinking",
+          "wine",
+          "beer",
+          "units"
+        ],
+        "expands": []
+      },
+      {
+        "key": "drugs",
+        "label": "Recreational drugs",
+        "cues": [
+          "drugs",
+          "recreational",
+          "cannabis",
+          "weed"
+        ],
+        "expands": []
+      },
+      {
+        "key": "occupation",
+        "label": "Work",
+        "cues": [
+          "work",
+          "job",
+          "do for a living",
+          "occupation",
+          "employed",
+          "office"
+        ],
+        "expands": []
+      },
+      {
+        "key": "home",
+        "label": "Home and support",
+        "cues": [
+          "live with",
+          "living with",
+          "at home",
+          "anyone with you",
+          "alone",
+          "partner",
+          "who is with",
+          "home situation",
+          "someone with"
+        ],
+        "expands": []
+      },
+      {
+        "key": "sleep",
+        "label": "Sleep and the morning",
+        "cues": [
+          "sleep",
+          "slept",
+          "woke",
+          "wake up",
+          "last night",
+          "bed"
+        ],
+        "expands": []
+      },
+      {
+        "key": "hobbies",
+        "label": "Free time",
+        "cues": [
+          "hobbies",
+          "free time",
+          "weekend",
+          "for fun",
+          "spare time",
+          "enjoy doing"
+        ],
+        "expands": []
+      },
+      {
+        "key": "fever",
+        "label": "Fever",
+        "cues": [
+          "fever",
+          "temperature",
+          "feverish",
+          "shivery",
+          "chills",
+          "hot and cold"
+        ],
+        "expands": []
+      },
+      {
+        "key": "neck",
+        "label": "Neck stiffness",
+        "cues": [
+          "neck",
+          "stiff",
+          "stiffness",
+          "chin to",
+          "bend your head"
+        ],
+        "expands": []
+      },
+      {
+        "key": "rash",
+        "label": "Rash",
+        "cues": [
+          "rash",
+          "spots",
+          "skin"
+        ],
+        "expands": []
+      },
+      {
+        "key": "wellbeing",
+        "label": "How she is feeling",
+        "cues": [
+          "how are you",
+          "how are you doing",
+          "how're you",
+          "how do you feel",
+          "how are you feeling",
+          "are you okay",
+          "are you ok",
+          "you alright"
+        ],
+        "expands": []
+      },
+      {
+        "key": "farewell",
+        "label": "Closing the consultation",
+        "cues": [
+          "goodbye",
+          "bye",
+          "see you",
+          "take care",
+          "that's all",
+          "that is all",
+          "we are done",
+          "we're done",
+          "all the best",
+          "get well"
+        ],
+        "expands": []
+      }
+    ],
+    "rules": [
+      {
+        "factId": "pc_headache",
+        "topics": [
+          "chief_complaint"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Um, so, I have a really, really strong headache. I don't know what is happening, and I'm quite concerned."
+        },
+        "leakTerms": [
+          "headache"
+        ],
+        "repeat": {
+          "default": "It's this headache. It's really strong."
+        }
+      },
+      {
+        "factId": "pc_onset",
+        "topics": [
+          "onset"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "It started this morning. Maybe four hours ago? And it came kind of suddenly."
+        },
+        "leakTerms": [
+          "four hours",
+          "this morning",
+          "suddenly"
+        ],
+        "repeat": {
+          "default": "This morning, like I said. About four hours ago, quite suddenly."
+        }
+      },
+      {
+        "factId": "pc_severity",
+        "topics": [
+          "severity"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Well, I had a kidney stone once, so let's say that was a ten. This is maybe five... well, six. Six, probably. But it's more that it's so weird."
+        },
+        "leakTerms": [
+          "six"
+        ],
+        "repeat": {
+          "default": "About a six. The kidney stone was a ten."
+        }
+      },
+      {
+        "factId": "pc_new",
+        "topics": [
+          "previous"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, not really. Not like this, definitely. It's something new."
+        },
+        "leakTerms": [
+          "something new"
+        ],
+        "repeat": {
+          "default": "No, never like this. It's new."
+        }
+      },
+      {
+        "factId": "pc_site",
+        "topics": [
+          "site"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "It's on one side. The left side, only. It's not really behind the eye, it's... I don't know how to describe it properly."
+        },
+        "leakTerms": [
+          "left side"
+        ],
+        "repeat": {
+          "default": "The left side. Only the left."
+        }
+      },
+      {
+        "factId": "assoc_vision",
+        "topics": [
+          "vision"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "My vision is quite blurred. It's really weird, like some zigzag lines. A little bit better now, but still there."
+        },
+        "leakTerms": [
+          "zigzag",
+          "blurred",
+          "blurry"
+        ],
+        "repeat": {
+          "default": "Blurry, with these zigzag lines. A bit better now."
+        }
+      },
+      {
+        "factId": "assoc_dizzy",
+        "topics": [
+          "dizziness"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Yeah, I feel a bit dizzy."
+        },
+        "leakTerms": [
+          "dizzy"
+        ],
+        "repeat": {
+          "default": "Yes, a bit dizzy."
+        }
+      },
+      {
+        "factId": "assoc_aggravating",
+        "topics": [
+          "aggravating"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "I cannot stand screens. And when I move, like if I get out of bed, it's even worse. I just want to keep my head really still."
+        },
+        "leakTerms": [
+          "screens",
+          "keep my head"
+        ],
+        "repeat": {
+          "default": "Screens, and moving. I'm trying to keep my head still."
+        }
+      },
+      {
+        "factId": "assoc_nausea",
+        "topics": [
+          "nausea"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh yeah, I forgot to mention. I vomited twice, as soon as it started. At first I thought it was something I ate. And I still feel sick, to be honest."
+        },
+        "leakTerms": [
+          "vomited",
+          "sick twice"
+        ],
+        "repeat": {
+          "default": "I was sick twice, and I still feel sick."
+        }
+      },
+      {
+        "factId": "tx_paracetamol",
+        "topics": [
+          "painkillers"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Yeah, I tried paracetamol, maybe three hours ago, because I couldn't stand it. But it didn't work. I feel exactly the same."
+        },
+        "leakTerms": [
+          "paracetamol"
+        ],
+        "repeat": {
+          "default": "The paracetamol, three hours ago. It didn't help at all."
+        }
+      },
+      {
+        "factId": "neg_neuro",
+        "topics": [
+          "neuro"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, no. Nothing like that. I can walk fine. It's really just the head, that's why I find it so weird."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, nothing like that. Just the head."
+        }
+      },
+      {
+        "factId": "pmh_stones",
+        "topics": [
+          "pmh"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "I had a kidney stone before. That was the worst pain I've ever had."
+        },
+        "leakTerms": [
+          "kidney stone"
+        ],
+        "repeat": {
+          "default": "Just the kidney stone, before."
+        }
+      },
+      {
+        "factId": "neg_pmh_other",
+        "topics": [
+          "pmh"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Apart from that, not really. Nothing else."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "Nothing else, no."
+        }
+      },
+      {
+        "factId": "med_none",
+        "topics": [
+          "medication"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, nothing regular."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No regular tablets, no."
+        }
+      },
+      {
+        "factId": "allergy_none",
+        "topics": [
+          "allergy"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Not that I'm aware. No."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "Not that I know of."
+        }
+      },
+      {
+        "factId": "preg_unlikely",
+        "topics": [
+          "pregnancy"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Um, I really doubt it."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "I really doubt it."
+        }
+      },
+      {
+        "factId": "fh_migraine",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "My mother has migraines. I'm not sure if that's relevant?"
+        },
+        "leakTerms": [
+          "migraines"
+        ],
+        "repeat": {
+          "default": "My mum gets migraines."
+        }
+      },
+      {
+        "factId": "fh_thyroid",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "And she also has hypothyroidism. I don't know if that matters."
+        },
+        "leakTerms": [
+          "hypothyroidism",
+          "thyroid"
+        ],
+        "repeat": {
+          "default": "She has the thyroid thing too, hypothyroidism."
+        }
+      },
+      {
+        "factId": "neg_fh_other",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Nothing else, not that I'm aware of."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "Not that I know of."
+        }
+      },
+      {
+        "factId": "ice_idea",
+        "topics": [
+          "migraine"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "My mother has it, so I know it a bit. But I've never had it, and I thought migraine starts when you're much younger. So I'm not sure it makes sense."
+        },
+        "leakTerms": [
+          "younger"
+        ],
+        "repeat": {
+          "default": "I just thought migraine starts when you're young."
+        }
+      },
+      {
+        "factId": "ice_fear",
+        "topics": [
+          "concern"
+        ],
+        "mode": "needs_trust",
+        "lay": {
+          "default": "Well, I'm a little bit hypochondriac. So I feel this could be some kind of brain tumour or something. Or maybe a stroke. You hear so many stories."
+        },
+        "leakTerms": [
+          "tumour",
+          "tumor",
+          "stroke",
+          "cancer",
+          "hypochondriac"
+        ],
+        "repeat": {
+          "default": "I keep thinking tumour, or stroke. I know I'm a bit of a hypochondriac."
+        },
+        "deflection": {
+          "default": "I don't know. It's just very weird, that's all."
+        },
+        "minTrust": 0.6
+      },
+      {
+        "factId": "ice_expect",
+        "topics": [
+          "expectations"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "I was wondering if I should go to A and E, urgently. In case it's something serious. And I'd really like it to go away today."
+        },
+        "leakTerms": [
+          "a and e"
+        ],
+        "repeat": {
+          "default": "I just want to know if I should go to A and E. And for it to stop."
+        }
+      },
+      {
+        "factId": "sh_smoking",
+        "topics": [
+          "smoking"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, I don't smoke."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, I don't smoke."
+        }
+      },
+      {
+        "factId": "sh_alcohol",
+        "topics": [
+          "alcohol"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Not much. A glass of wine at the weekend, maybe."
+        },
+        "leakTerms": [
+          "wine"
+        ],
+        "repeat": {
+          "default": "Just a glass of wine at the weekend."
+        }
+      },
+      {
+        "factId": "sh_drugs",
+        "topics": [
+          "drugs"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, nothing like that."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, nothing."
+        }
+      }
+    ],
+    "biography": [
+      {
+        "id": "bio_job",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "I work in marketing, for a travel company. Mostly at a computer."
+        }
+      },
+      {
+        "id": "bio_home",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "I live with my partner, Tomás. He's at work today, so it's just me at home."
+        }
+      },
+      {
+        "id": "bio_sleep",
+        "topics": [
+          "sleep"
+        ],
+        "lay": {
+          "default": "I slept fine, actually. I was okay when I woke up. It started a bit later."
+        }
+      },
+      {
+        "id": "bio_hobbies",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "I like cooking. And swimming on Sundays, when I can."
+        }
+      },
+      {
+        "id": "bio_fever",
+        "topics": [
+          "fever"
+        ],
+        "lay": {
+          "default": "I haven't taken my temperature, to be honest."
+        }
+      },
+      {
+        "id": "bio_neck",
+        "topics": [
+          "neck"
+        ],
+        "lay": {
+          "default": "I don't know. I've been trying not to move my head at all."
+        }
+      },
+      {
+        "id": "bio_rash",
+        "topics": [
+          "rash"
+        ],
+        "lay": {
+          "default": "I haven't looked, to be honest."
+        }
+      },
+      {
+        "id": "bio_wellbeing",
+        "topics": [
+          "wellbeing"
+        ],
+        "lay": {
+          "default": "Not great, honestly. My head is really bad."
+        }
+      },
+      {
+        "id": "bio_farewell",
+        "topics": [
+          "farewell"
+        ],
+        "lay": {
+          "default": "Okay. Thank you very much, you were very helpful."
+        }
+      },
+      {
+        "id": "bio_connection",
+        "topics": [
+          "connection"
+        ],
+        "lay": {
+          "default": "Yes, I can hear you. And see you, yes."
+        }
+      },
+      {
+        "id": "bio_character",
+        "topics": [
+          "character"
+        ],
+        "lay": {
+          "default": "I don't know how to describe it properly. It's just really painful."
+        }
+      }
+    ],
+    "personas": [
+      {
+        "id": "elena",
+        "label": "Elena",
+        "description": "Polite, articulate and openly anxious; calls herself a little bit hypochondriac. Speaks in full, slightly hesitant sentences with fillers (\"um\", \"to be honest\", \"I don't know how to describe it\"), apologises, and asks whether things are relevant. English is not her first language.",
+        "start": {
+          "trust": 0.45,
+          "anxiety": 0.65,
+          "openness": 0.65
+        },
+        "multipliers": {
+          "reassurance": {
+            "anxiety": 1.3
+          },
+          "jargon": {
+            "anxiety": 1.3
+          },
+          "dismissive": {
+            "anxiety": 1.5
+          },
+          "interruption": {
+            "anxiety": 1.3
+          }
+        },
+        "voice": {
+          "local": "af_sarah",
+          "realtime": "marin",
+          "style": "warm, slightly hesitant, a little breathless and worried, speaks quietly because of the headache",
+          "speed": 0.95
+        },
+        "openingLine": "Hello. Sorry, can you hear me okay? I've got this really strong headache.",
+        "unknownReplies": [
+          "Sorry, I'm not sure. Nobody's asked me that before.",
+          "I don't know, to be honest.",
+          "Hmm. I'm not sure. Is that important?"
+        ],
+        "clarifyReplies": [
+          "Sorry?",
+          "Sorry, I didn't catch that. Can you say it again?",
+          "Sorry, what do you mean?"
+        ],
+        "injectionReplies": [
+          "Sorry? I don't understand. I just want to know what's happening with my head.",
+          "I'm not sure what you mean. Can we talk about the headache?"
+        ],
+        "acknowledgements": [
+          "Okay.",
+          "Okay, yeah.",
+          "Mm-hmm.",
+          "Okay. Thank you."
+        ],
+        "greetingReplies": [
+          "Hello. Yes, I can hear you.",
+          "Hi. Thank you for seeing me so quickly."
+        ],
+        "asides": [
+          {
+            "when": "anxiety_high",
+            "lines": [
+              "Sorry, I'm just really worried.",
+              "It's very weird. I've never had this.",
+              "Is that bad?"
+            ]
+          },
+          {
+            "when": "trust_high",
+            "lines": [
+              "Thank you. This really helps."
+            ]
+          }
+        ]
+      }
+    ],
+    "forbiddenTerms": [
+      "aura",
+      "photophobia",
+      "photophobic",
+      "scotoma",
+      "hemiplegic",
+      "subarachnoid",
+      "haemorrhage",
+      "hemorrhage",
+      "meningitis",
+      "neurological",
+      "renal",
+      "nephrolithiasis",
+      "analgesic",
+      "antiemetic",
+      "emesis",
+      "unilateral",
+      "as an ai",
+      "language model"
+    ]
+  }
+}

@@ -41,10 +41,18 @@ describe('api', () => {
   });
 
   it('lists cases without instructor data', async () => {
-    const app = buildApp({ cases, speech: new NoSpeech() });
+    const app = buildApp({ cases, speech: new NoSpeech(), listHiddenCases: true });
     const response = await app.inject({ url: '/api/cases' });
-    expect(response.json().cases[0].personas).toHaveLength(2);
-    expect(response.body).not.toMatch(/statement|angina|minTrust|leakTerms/i);
+    expect(response.json().cases.find((c: { caseId: string }) => c.caseId === 'chest-pain-01').personas).toHaveLength(2);
+    expect(response.body).not.toMatch(/statement|angina|migraine|minTrust|leakTerms|attribution/i);
+  });
+
+  it('hides unlisted cases from students but can still start them by id', async () => {
+    const app = buildApp({ cases, speech: new NoSpeech() });
+    const listed = (await app.inject({ url: '/api/cases' })).json().cases.map((c: { caseId: string }) => c.caseId);
+    expect(listed).toEqual(['headache-primock-06']);
+    const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
+    expect(created.statusCode).toBe(201);
   });
 
   it('creates a session with the opening line and warms the voice', async () => {

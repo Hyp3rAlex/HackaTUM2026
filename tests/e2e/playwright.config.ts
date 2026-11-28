@@ -26,7 +26,7 @@ export default defineConfig({
       command: 'npx tsx apps/api/src/main.ts',
       cwd: '../..',
       // Always the deterministic engine: tests must never spend OpenAI credit, even with a key in .env.
-      env: { PORT: String(API_PORT), VIP_LOCAL_TTS: 'off', VIP_LLM: 'off', VIP_DATA_DIR: DATA_DIR },
+      env: { PORT: String(API_PORT), VIP_LOCAL_TTS: 'off', VIP_LLM: 'off', VIP_DATA_DIR: DATA_DIR, VIP_LIST_HIDDEN_CASES: 'on' },
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,
     },

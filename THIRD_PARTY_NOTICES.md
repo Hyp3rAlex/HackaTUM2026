@@ -18,6 +18,12 @@ ship with each npm package under `node_modules/<package>/LICENSE`.
 | Placeholder avatar `mpfb.glb` | CC0 1.0 (public domain dedication), as stated in the TalkingHead README | Created by the TalkingHead author with Blender and the MPFB (MakeHuman) extension; https://github.com/met4citizen/TalkingHead/blob/v1.8.2/avatars/mpfb.glb | NOT committed. `node scripts/fetch-assets.mjs` downloads it to `apps/web/public/avatars/` (gitignored). `--optimize` writes a recompressed copy `mpfb.opt.glb` of the same asset. |
 | Speech fixtures `apps/web/public/fixtures/patient-test.wav`, `patient-test-2.wav` | Generated audio; the synthesis model Kokoro-82M is Apache-2.0 | Synthesized locally with Kokoro for lip-sync testing | Committed test fixtures. |
 
+## Clinical source material
+
+| Material | Licence | Origin | Use |
+|---|---|---|---|
+| PriMock57 consultation `day4_consultation06` (transcript and clinician's note) | CC BY 4.0 | Babylon Health; Papadopoulos Korfiatis, Moramarco, Sarac, Savkov: "PriMock57: A Dataset Of Primary Care Mock Consultations", ACL 2022. https://github.com/babylonhealth/primock57 | Adapted into `cases/headache-primock-06.json`: the medical facts and the patient's wording follow the source; each fact names its transcript time or note line. Changes: the patient's name and date of birth are replaced, and her backstory, lifestyle answers (marked "authored"), personality and emotion rules are written for VIP. The source data itself is not committed. |
+
 ## Tools run on demand (not dependencies)
 
 | Tool | Licence | Use |

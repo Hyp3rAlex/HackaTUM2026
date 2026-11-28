@@ -40,6 +40,7 @@ if (config.llm) {
 
 const app = buildApp({
   cases,
+  listHiddenCases: config.listHiddenCases,
   speech,
   llm,
   instructorKey: config.instructorKey,

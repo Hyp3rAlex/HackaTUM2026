@@ -30,6 +30,8 @@ const Env = z.object({
   /** Length of an exam consultation. */
   VIP_EXAM_MINUTES: z.coerce.number().min(1).max(120).default(10),
   VIP_SESSION_TTL_MINUTES: z.coerce.number().int().min(1).default(120),
+  /** `on` also lists cases marked `listed: false` (the test suite's case). */
+  VIP_LIST_HIDDEN_CASES: z.enum(['on', 'off']).default('off'),
 });
 
 export interface LlmConfig {
@@ -57,6 +59,7 @@ export interface Config {
   sessionTtlMs: number;
   examDurationMs: number;
   dataDir: string;
+  listHiddenCases: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -87,5 +90,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionTtlMs: parsed.VIP_SESSION_TTL_MINUTES * 60_000,
     examDurationMs: parsed.VIP_EXAM_MINUTES * 60_000,
     dataDir: parsed.VIP_DATA_DIR ?? fileURLToPath(new URL('../.data', import.meta.url)),
+    listHiddenCases: parsed.VIP_LIST_HIDDEN_CASES === 'on',
   };
 }
