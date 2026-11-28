@@ -5,11 +5,11 @@ import { flushSync } from 'react-dom';
 import { api } from '../../api/client';
 import { createAvatarProvider, createFallbackAvatarProvider, createVoiceProvider } from '../../providers';
 import { ConsultationController } from './controller';
-import type { ConsultationState } from './controller';
+import type { ConsultationState, StartOptions } from './controller';
 
 export interface ConsultationActions {
   /** Call directly from the click handler of "Start consultation". */
-  start(caseSummary: CaseSummaryView, personaId: string, health: HealthView | null): void;
+  start(caseSummary: CaseSummaryView, personaId: string, health: HealthView | null, options?: StartOptions): void;
   submit(text: string): Promise<boolean>;
   interrupt(): void;
   toggleMic(): void;
@@ -48,11 +48,11 @@ export function useConsultation(): Consultation {
   useEffect(() => () => controller.dispose(), [controller]);
 
   const start = useCallback<ConsultationActions['start']>(
-    (caseSummary, personaId, health) => {
+    (caseSummary, personaId, health, options) => {
       // Render the room synchronously so the avatar stage exists while we are still inside the
       // user's click: `avatar.init` needs that gesture to be allowed to start audio.
       flushSync(() => controller.prepare(caseSummary, health));
-      void controller.begin(personaId, stageRef.current);
+      void controller.begin(personaId, stageRef.current, options);
     },
     [controller],
   );

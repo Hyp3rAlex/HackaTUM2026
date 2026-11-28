@@ -23,6 +23,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const reviewStatus = session?.case.reviewStatus ?? caseSummary?.reviewStatus;
   const setting = session?.case.setting ?? caseSummary?.setting ?? 'Consultation';
   const firstName = patient?.name.split(' ')[0] ?? 'Patient';
+  const exam = session?.exam ?? null;
   const mic = state.mic;
   const micLabel = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on' : 'Microphone off';
 
@@ -40,6 +41,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
           </p>
         </div>
         <div className="topbar-right">
+          {exam ? <ExamTimer endsAt={exam.endsAt} active={state.phase === 'active'} onTimeUp={actions.end} /> : null}
           <ModeBadge mode={session?.mode ?? null} />
           <span
             className={`chip-pill status-dot status-dot--${state.connection}`}
@@ -49,7 +51,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
             {state.connection === 'online' ? 'Connected' : 'Server unreachable'}
           </span>
           {reviewStatus === 'draft' ? <span className="chip-pill">Synthetic case · pending medical review</span> : null}
-          {session ? (
+          {session && !exam ? (
             <a
               className="btn btn--soft btn--pill"
               data-testid="open-instructor"
@@ -94,7 +96,8 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
             {ACTIVITY_LABELS[state.activity]}
           </span>
 
-          <div className={`mood-card glass${state.emotionOnAvatar ? '' : ' mood-card--emphasis'}`}>
+          {/* In an exam the mood is not shown, so it cannot be used as a hint. */}
+          <div className={`mood-card glass${state.emotionOnAvatar ? '' : ' mood-card--emphasis'}`} hidden={exam !== null}>
             <span className="mood-card-label">Patient mood</span>
             <span
               className={`mood-pill mood-pill--${state.emotion}`}
@@ -141,15 +144,17 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
               <span className="dock-switch-track" aria-hidden="true" />
               <span>Voice replies</span>
             </label>
-            <button
-              type="button"
-              className="btn btn--dock"
-              data-testid="reset-session"
-              disabled={starting || state.busy !== null}
-              onClick={actions.reset}
-            >
-              {state.busy === 'reset' ? 'Resetting…' : 'Reset'}
-            </button>
+            {exam ? null : (
+              <button
+                type="button"
+                className="btn btn--dock"
+                data-testid="reset-session"
+                disabled={starting || state.busy !== null}
+                onClick={actions.reset}
+              >
+                {state.busy === 'reset' ? 'Resetting…' : 'Reset'}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn--dark btn--pill"
@@ -157,7 +162,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
               disabled={starting || state.busy !== null}
               onClick={actions.end}
             >
-              {state.busy === 'end' ? 'Ending…' : 'End consultation'}
+              {state.busy === 'end' ? 'Ending…' : exam ? 'Submit exam' : 'End consultation'}
             </button>
           </div>
         </section>
@@ -184,6 +189,34 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
         </p>
       </footer>
     </main>
+  );
+}
+
+/** Countdown for exams. Submits once when the time runs out. */
+function ExamTimer({ endsAt, active, onTimeUp }: { endsAt: string; active: boolean; onTimeUp: () => void }) {
+  const deadline = Date.parse(endsAt);
+  const [now, setNow] = useState(() => Date.now());
+  const fired = useRef(false);
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (left === 0 && active && !fired.current) {
+      fired.current = true;
+      onTimeUp();
+    }
+  }, [left, active, onTimeUp]);
+
+  const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  return (
+    <span className={`chip-pill exam-timer${left <= 60 ? ' exam-timer--low' : ''}`} data-testid="exam-timer" role="timer" aria-live="off">
+      <span className="badge badge--exam">EXAM</span>
+      {label} left
+    </span>
   );
 }
 

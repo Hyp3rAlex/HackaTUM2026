@@ -1,9 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-export type Route = { name: 'home' } | { name: 'instructor'; sessionId: string };
+export type Route = { name: 'home' } | { name: 'exams' } | { name: 'instructor'; sessionId: string };
 
-/** `#/instructor/<sessionId>` opens the instructor view; everything else is the student app. */
+/**
+ * `#/instructor/exams` lists exam results, `#/instructor/<sessionId>` opens the instructor view;
+ * everything else is the student app.
+ */
 export function parseRoute(hash: string): Route {
+  if (/^#\/instructor\/exams\/?$/.test(hash)) return { name: 'exams' };
   const match = /^#\/instructor\/([^/?#]+)/.exec(hash);
   if (match?.[1]) {
     try {
@@ -16,6 +20,7 @@ export function parseRoute(hash: string): Route {
 }
 
 export const instructorHref = (sessionId: string): string => `#/instructor/${encodeURIComponent(sessionId)}`;
+export const EXAMS_HREF = '#/instructor/exams';
 
 function subscribe(listener: () => void): () => void {
   window.addEventListener('hashchange', listener);

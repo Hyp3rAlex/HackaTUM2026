@@ -2,12 +2,14 @@ import type { CaseSummaryView, HealthView } from '@vip/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, describeError } from '../../api/client';
 import { ArrowIcon, CheckIcon } from '../../app/icons';
+import { EXAMS_HREF } from '../../app/useHashRoute';
+import type { StartOptions } from '../consultation/controller';
 import { ModeBadge } from './ModeBadge';
 
 interface Props {
   startError: string | null;
   /** Called synchronously from the click, so audio is allowed to start. */
-  onStart: (caseSummary: CaseSummaryView, personaId: string, health: HealthView | null) => void;
+  onStart: (caseSummary: CaseSummaryView, personaId: string, health: HealthView | null, options: StartOptions) => void;
 }
 
 type Load =
@@ -20,6 +22,8 @@ export function SessionSelect({ startError, onStart }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [caseId, setCaseId] = useState<string | null>(null);
   const [personaId, setPersonaId] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<StartOptions['purpose']>('practice');
+  const [candidate, setCandidate] = useState('');
 
   useEffect(() => {
     const abort = new AbortController();
@@ -57,6 +61,9 @@ export function SessionSelect({ startError, onStart }: Props) {
         <span className="topbar-title">Virtual Interview Patient</span>
         <div className="topbar-right">
           <ModeBadge mode={health?.mode ?? null} />
+          <a className="btn btn--soft btn--pill" href={EXAMS_HREF} data-testid="exam-results-link">
+            Exam results
+          </a>
         </div>
       </header>
 
@@ -170,6 +177,47 @@ export function SessionSelect({ startError, onStart }: Props) {
                   </section>
                 ) : null}
 
+                <section className="field" aria-labelledby="purpose-heading">
+                  <h2 id="purpose-heading" className="field-label">
+                    Mode
+                  </h2>
+                  <div className="segmented" role="radiogroup" aria-labelledby="purpose-heading">
+                    {(
+                      [
+                        ['practice', 'Practice', 'Feedback right after the talk.'],
+                        ['exam', 'Exam', `Timed, no mood display, results go to the instructor.`],
+                      ] as const
+                    ).map(([value, label, hint]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={purpose === value}
+                        className={`segmented-option${purpose === value ? ' segmented-option--selected' : ''}`}
+                        data-testid={`purpose-${value}`}
+                        onClick={() => setPurpose(value)}
+                      >
+                        <span className="choice-title">{label}</span>
+                        <span className="choice-text">{hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {purpose === 'exam' ? (
+                    <label className="text-field">
+                      <span className="field-label">Your name or candidate number</span>
+                      <input
+                        type="text"
+                        value={candidate}
+                        maxLength={60}
+                        autoComplete="off"
+                        data-testid="candidate-input"
+                        placeholder="e.g. A-1042"
+                        onChange={(event) => setCandidate(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                </section>
+
                 {startError ? (
                   <p className="notice notice--error" role="alert" data-testid="start-error">
                     {startError}
@@ -181,15 +229,21 @@ export function SessionSelect({ startError, onStart }: Props) {
                     type="button"
                     className="btn btn--primary btn--large btn--pill"
                     data-testid="start-consultation"
-                    disabled={!selectedCase || !selectedPersona}
+                    disabled={!selectedCase || !selectedPersona || (purpose === 'exam' && candidate.trim() === '')}
                     onClick={() => {
-                      if (selectedCase && selectedPersona) onStart(selectedCase, selectedPersona.id, health);
+                      if (!selectedCase || !selectedPersona) return;
+                      onStart(selectedCase, selectedPersona.id, health, {
+                        purpose,
+                        candidate: purpose === 'exam' ? candidate.trim() : undefined,
+                      });
                     }}
                   >
-                    Start consultation
+                    {purpose === 'exam' ? 'Start exam' : 'Start consultation'}
                     <ArrowIcon />
                   </button>
-                  <span className="muted">Turns on sound. The microphone is optional.</span>
+                  <span className="muted">
+                    {purpose === 'exam' ? 'The timer starts right away. ' : ''}Turns on sound. The microphone is optional.
+                  </span>
                 </div>
               </>
             )}

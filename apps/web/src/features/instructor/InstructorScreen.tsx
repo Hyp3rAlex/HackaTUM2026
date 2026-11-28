@@ -28,6 +28,7 @@ export function InstructorScreen({ sessionId }: { sessionId: string }) {
           <p className="muted">
             Session <code>{sessionId}</code>
             {data ? ` · ${data.persona.label} · epoch ${data.epoch}` : ''}
+            {data?.exam ? ` · exam: ${data.exam.candidate}${data.exam.timedOut ? ' (time up)' : ''}` : ''}
             {data?.ended ? ' · ended' : ''}
           </p>
         </div>

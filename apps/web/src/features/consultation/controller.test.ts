@@ -161,6 +161,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
     endSession: unused,
     getSummary: unused,
     getInstructorView: unused,
+    listExams: unused,
   };
   const avatar = new FakeAvatar();
   const fallback = new FakeAvatar();

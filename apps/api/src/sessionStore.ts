@@ -38,6 +38,12 @@ export class SessionStore {
     return entry.session;
   }
 
+  /** Every live session, without refreshing its idle timer. */
+  all(): PatientSession[] {
+    this.sweep();
+    return [...this.entries.values()].map((entry) => entry.session);
+  }
+
   get size(): number {
     return this.entries.size;
   }

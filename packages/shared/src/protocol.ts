@@ -75,9 +75,19 @@ export const TurnView = z.object({
 });
 export type TurnView = z.infer<typeof TurnView>;
 
+/** Exam details the student may see: who, and until when. */
+export const ExamInfo = z.object({
+  candidate: z.string(),
+  durationSec: z.number().int(),
+  endsAt: z.string(),
+});
+export type ExamInfo = z.infer<typeof ExamInfo>;
+
 export const SessionView = z.object({
   sessionId: z.string(),
   mode: Mode,
+  /** Present only for exam sessions. */
+  exam: ExamInfo.nullable().optional(),
   case: CaseSummaryView,
   persona: z.object({ id: z.string(), label: z.string() }),
   emotion: EmotionLabel,
@@ -90,8 +100,24 @@ export type SessionView = z.infer<typeof SessionView>;
 
 // ---- requests --------------------------------------------------------------------------------
 
-export const CreateSessionRequest = z.object({ caseId: z.string(), personaId: z.string() });
+export const Purpose = z.enum(['practice', 'exam']);
+export type Purpose = z.infer<typeof Purpose>;
+
+export const CreateSessionRequest = z
+  .object({
+    caseId: z.string(),
+    personaId: z.string(),
+    /** `exam`: timed, no mood display, no reset, and the student gets a receipt instead of the summary. */
+    purpose: Purpose.default('practice'),
+    /** Name or candidate number, shown to the instructor. Required for exams. No account behind it. */
+    candidate: z.string().trim().min(1).max(60).optional(),
+  })
+  .refine((body) => body.purpose !== 'exam' || body.candidate !== undefined, {
+    message: 'A name or candidate number is required for an exam.',
+    path: ['candidate'],
+  });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequest>;
+export type CreateSessionBody = z.input<typeof CreateSessionRequest>;
 
 export const SubmitTurnRequest = z.object({
   /** Client-generated id. Re-sending the same id returns the original turn (idempotent). */
@@ -224,9 +250,18 @@ export const InstructorFactView = z.object({
 });
 export type InstructorFactView = z.infer<typeof InstructorFactView>;
 
+export const InstructorExamInfo = ExamInfo.extend({
+  startedAt: z.string(),
+  submittedAt: z.string().nullable(),
+  /** True when the time limit ended the exam rather than the student. */
+  timedOut: z.boolean(),
+});
+export type InstructorExamInfo = z.infer<typeof InstructorExamInfo>;
+
 export const InstructorView = z.object({
   sessionId: z.string(),
   mode: Mode,
+  exam: InstructorExamInfo.nullable().optional(),
   epoch: z.number().int(),
   ended: z.boolean(),
   caseId: z.string(),
@@ -281,3 +316,43 @@ export const SummaryView = z.object({
   }),
 });
 export type SummaryView = z.infer<typeof SummaryView>;
+
+// ---- exams -----------------------------------------------------------------------------------
+
+/** What an exam candidate receives when the exam ends. Results go to the instructor only. */
+export const ExamReceipt = z.object({
+  kind: z.literal('exam_submitted'),
+  sessionId: z.string(),
+  candidate: z.string(),
+  submittedAt: z.string(),
+  timedOut: z.boolean(),
+  turns: z.number().int(),
+});
+export type ExamReceipt = z.infer<typeof ExamReceipt>;
+
+/** `POST /sessions/:id/end`: the summary for practice, a receipt for exams. */
+export const EndSessionResponse = z.union([ExamReceipt, SummaryView]);
+export type EndSessionResponse = z.infer<typeof EndSessionResponse>;
+
+/** One row of the instructor's exam results list. */
+export const ExamListItem = InstructorExamInfo.extend({
+  sessionId: z.string(),
+  caseTitle: z.string(),
+  persona: z.string(),
+  ended: z.boolean(),
+  turns: z.number().int(),
+  coverage: z.object({ found: z.number().int(), total: z.number().int() }),
+  /** Trust-gated facts the candidate reached, out of how many the case has. */
+  trustGated: z.object({ found: z.number().int(), total: z.number().int() }),
+  openQuestions: z.number().int(),
+  closedQuestions: z.number().int(),
+  empathy: z.number().int(),
+  jargon: z.number().int(),
+  interruptions: z.number().int(),
+  finalEmotion: EmotionLabel,
+  flags: z.number().int(),
+});
+export type ExamListItem = z.infer<typeof ExamListItem>;
+
+export const ExamList = z.object({ exams: z.array(ExamListItem) });
+export type ExamList = z.infer<typeof ExamList>;

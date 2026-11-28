@@ -81,3 +81,27 @@ test('the instructor view shows state and disclosure that the student view hides
   await expect(instructor.getByTestId('instructor-trust')).toContainText('0.2');
   await expect(instructor.getByTestId('turn-log')).toContainText('dismissive');
 });
+
+test('an exam hides the mood and the summary from the candidate and lists the result for the instructor', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('persona-card-anxious').click();
+  await page.getByTestId('purpose-exam').click();
+  await expect(page.getByTestId('start-consultation')).toBeDisabled();
+  await page.getByTestId('candidate-input').fill('E2E-7');
+  await page.getByTestId('start-consultation').click();
+  await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
+  await expect(page.getByTestId('exam-timer')).toContainText('left');
+  await expect(page.getByTestId('emotion-indicator')).toBeHidden();
+  await expect(page.getByTestId('reset-session')).toHaveCount(0);
+  await expect(page.getByTestId('open-instructor')).toHaveCount(0);
+
+  await say(page, 'When did it start?');
+  await page.getByTestId('end-consultation').click();
+  await expect(page.getByTestId('exam-submitted')).toBeVisible();
+  await expect(page.getByTestId('receipt-candidate')).toHaveText('E2E-7');
+  await expect(page.getByTestId('summary')).toHaveCount(0);
+
+  await page.goto('/#/instructor/exams');
+  const row = page.getByTestId('exam-row').filter({ hasText: 'E2E-7' });
+  await expect(row).toContainText('Submitted');
+});

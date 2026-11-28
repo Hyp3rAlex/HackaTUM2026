@@ -41,6 +41,7 @@ const app = buildApp({
   instructorKey: config.instructorKey,
   maxSessions: config.maxSessions,
   sessionTtlMs: config.sessionTtlMs,
+  examDurationMs: config.examDurationMs,
 });
 
 await app.listen({ host: config.host, port: config.port });

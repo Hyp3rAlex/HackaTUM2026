@@ -1,5 +1,8 @@
 import type {
   EmotionState,
+  ExamListItem,
+  ExamReceipt,
+  InstructorExamInfo,
   InstructorFactView,
   InstructorView,
   LedgerSegment,
@@ -24,7 +27,15 @@ import { type ValidationContext, validateReply } from './validator';
 
 export class SessionError extends Error {
   constructor(
-    readonly code: 'session_ended' | 'session_not_ended' | 'turn_limit' | 'unknown_persona' | 'utterance_too_long' | 'event_conflict',
+    readonly code:
+      | 'session_ended'
+      | 'session_not_ended'
+      | 'turn_limit'
+      | 'unknown_persona'
+      | 'utterance_too_long'
+      | 'event_conflict'
+      | 'time_up'
+      | 'exam_locked',
     message: string,
   ) {
     super(message);
@@ -45,7 +56,12 @@ export interface SessionOptions {
   interpreter?: QuestionInterpreter;
   now?: () => number;
   newId?: () => string;
+  /** Makes this an exam: timed, no reset, results for the instructor only. */
+  exam?: { candidate: string; durationMs: number };
 }
+
+/** Turns sent this long after the deadline are still accepted (network and typing lag). */
+const EXAM_GRACE_MS = 10_000;
 
 /** A result computed asynchronously for a turn (e.g. by an observer model). */
 export interface ObserverResult {
@@ -67,6 +83,10 @@ export class PatientSession {
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly audioAvailable: boolean;
+  private readonly startedAt: number;
+  private readonly exam: { candidate: string; durationMs: number } | null;
+  private submittedAt: number | null = null;
+  private timedOut = false;
 
   private epoch = 0;
   private ended = false;
@@ -105,6 +125,8 @@ export class PatientSession {
       maxReplyWords: options.maxReplyWords ?? 60,
     };
     this.now = options.now ?? (() => Date.now());
+    this.startedAt = this.now();
+    this.exam = options.exam ? { candidate: options.exam.candidate, durationMs: options.exam.durationMs } : null;
     let counter = 0;
     this.newId = options.newId ?? (() => `${this.sessionId}-t${this.epoch}-${counter++}`);
     this.start();
@@ -150,6 +172,7 @@ export class PatientSession {
 
   /** Back to the starting state. Anything still in flight for the old state becomes stale. */
   reset(): void {
+    if (this.exam) throw new SessionError('exam_locked', 'Reset is not available during an exam.');
     if (this.retiredTurnIds.size > 2000) this.retiredTurnIds.clear();
     for (const turn of this.turns) this.retiredTurnIds.add(turn.turnId);
     this.epoch += 1;
@@ -157,10 +180,76 @@ export class PatientSession {
   }
 
   end(): SummaryView {
-    // A reply whose playback was never confirmed is not credited once the consultation is over.
-    this.settlePending(true);
-    this.ended = true;
+    if (!this.ended) {
+      // A reply whose playback was never confirmed is not credited once the consultation is over.
+      this.settlePending(true);
+      this.ended = true;
+      this.submittedAt = this.now();
+    }
     return this.toSummaryView();
+  }
+
+  get isExam(): boolean {
+    return this.exam !== null;
+  }
+
+  /** Ends an exam whose time (plus grace) has run out. Returns true if it is now over. */
+  enforceDeadline(): boolean {
+    if (!this.exam || this.ended) return this.ended;
+    if (this.now() <= this.startedAt + this.exam.durationMs + EXAM_GRACE_MS) return false;
+    this.timedOut = true;
+    this.end();
+    return true;
+  }
+
+  toExamReceipt(): ExamReceipt {
+    if (!this.exam || !this.ended) throw new SessionError('session_not_ended', 'The exam has not been submitted yet.');
+    return {
+      kind: 'exam_submitted',
+      sessionId: this.sessionId,
+      candidate: this.exam.candidate,
+      submittedAt: new Date(this.submittedAt ?? this.now()).toISOString(),
+      timedOut: this.timedOut,
+      turns: this.turns.filter((turn) => turn.student).length,
+    };
+  }
+
+  private examInfo(): InstructorExamInfo | null {
+    if (!this.exam) return null;
+    return {
+      candidate: this.exam.candidate,
+      durationSec: Math.round(this.exam.durationMs / 1000),
+      endsAt: new Date(this.startedAt + this.exam.durationMs).toISOString(),
+      startedAt: new Date(this.startedAt).toISOString(),
+      submittedAt: this.submittedAt === null ? null : new Date(this.submittedAt).toISOString(),
+      timedOut: this.timedOut,
+    };
+  }
+
+  /** One row of the instructor's exam list, computed from the ledger. */
+  toExamListItem(): ExamListItem {
+    const exam = this.examInfo();
+    if (!exam) throw new SessionError('session_not_ended', 'Not an exam session.');
+    const { rules } = this.loaded.data.interview;
+    const gated = rules.filter((rule) => rule.mode === 'needs_trust');
+    const count = (act: StudentAct) => this.turns.filter((turn) => turn.student && turn.interpretation.acts.includes(act)).length;
+    return {
+      ...exam,
+      sessionId: this.sessionId,
+      caseTitle: this.loaded.data.clinical.title,
+      persona: this.persona.label,
+      ended: this.ended,
+      turns: this.turns.filter((turn) => turn.student).length,
+      coverage: { found: rules.filter((rule) => this.communicated.has(rule.factId)).length, total: rules.length },
+      trustGated: { found: gated.filter((rule) => this.communicated.has(rule.factId)).length, total: gated.length },
+      openQuestions: count('open_question'),
+      closedQuestions: count('closed_question'),
+      empathy: count('empathy'),
+      jargon: count('jargon'),
+      interruptions: this.turns.filter((turn) => turn.student?.interruptedPatient).length,
+      finalEmotion: labelFor(this.emotion),
+      flags: this.turns.reduce((total, turn) => total + turn.validation.flags.length, 0),
+    };
   }
 
   get currentEpoch(): number {
@@ -247,6 +336,7 @@ export class PatientSession {
       }
       return duplicate;
     }
+    if (this.enforceDeadline() && this.timedOut) throw new SessionError('time_up', 'Time is up. The exam has been submitted.');
     if (this.ended) throw new SessionError('session_ended', 'This consultation has ended.');
     if (this.turns.length > this.limits.maxTurns) throw new SessionError('turn_limit', 'The consultation has reached its turn limit.');
     if (request.text.length > this.limits.maxUtteranceChars) throw new SessionError('utterance_too_long', 'That message is too long.');
@@ -526,6 +616,9 @@ export class PatientSession {
     return {
       sessionId: this.sessionId,
       mode: this.mode,
+      exam: this.exam
+        ? { candidate: this.exam.candidate, durationSec: Math.round(this.exam.durationMs / 1000), endsAt: new Date(this.startedAt + this.exam.durationMs).toISOString() }
+        : null,
       case: toCaseSummaryView(this.loaded),
       persona: { id: this.persona.id, label: this.persona.label },
       emotion: labelFor(this.emotion),
@@ -563,6 +656,7 @@ export class PatientSession {
     return {
       sessionId: this.sessionId,
       mode: this.mode,
+      exam: this.examInfo(),
       epoch: this.epoch,
       ended: this.ended,
       caseId: clinical.caseId,

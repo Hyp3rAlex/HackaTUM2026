@@ -10,10 +10,11 @@ no OpenAI key was available, so nothing involving a live model or live voice has
 | Check | Result |
 |-------|--------|
 | `npm run typecheck` | Pass, all four workspaces |
-| `npm test` | 106 tests pass (engine 76, API 11, web 19) |
+| `npm test` | 137 tests pass (2026-11-28 night, branch `petra`) |
 | `npm run build` | Pass |
-| `npm run e2e` | 4 Playwright tests pass against the real API and web app |
+| `npm run e2e` | 5 Playwright tests pass against the real API and web app |
 | `npm run validate:case` | Pass: 20 facts, 18 rules, 2 personas, review status `draft` |
+| `npm run harness` | 200 mock interviews, 0 safety violations |
 | Independent code and security review | Done; findings fixed or listed below |
 | Secret scan of files to be committed | Clean; avatar model, speech cache and build output are gitignored |
 
@@ -69,6 +70,23 @@ median 150 ms, p90 176 ms, 3 samples. This is **not** a live-voice latency figur
 - **Synthea FHIR adapter.** Contract only.
 - **Evaluation harness** with simulated students, and communication coaching in the summary.
 - **Streaming channel** (SSE/WebSocket), deployment, authentication, persistence.
+
+## Exam mode lite (branch `petra`, 2026-11-28 night)
+
+No accounts: a demo of how instructors could use the patient for exams.
+
+- Start screen: **Practice / Exam** switch. Exam asks for a name or candidate number (no login).
+- Exam consultation: countdown in the top bar (`VIP_EXAM_MINUTES`, default 10), no mood card, no
+  reset, no instructor link, "Submit exam" button; submits automatically at 0. The server enforces
+  the deadline too (10 s grace), rejects reset (403) and hides the summary (403).
+- The candidate gets a receipt (`ExamSubmittedScreen`), not the results.
+- Instructor: `#/instructor/exams` (link "Exam results" on the start screen) lists every exam with
+  status, questions, facts found, trust-gated facts, open/closed questions, empathy, jargon, final
+  mood and a link to the full instructor view. Guarded by `INSTRUCTOR_KEY` when set.
+- Verified: 3 engine tests, 2 API tests, 1 route test, 1 new Playwright test (5/5 e2e pass), and
+  screenshots of all four screens at 1366×768.
+- Limits: results live in memory (lost on restart; the session store keeps at most 50 sessions for
+  2 hours). Not real access control: in production this would sit behind the university's SSO.
 
 ## Test harness (component 13, branch `petra`, 2026-11-28 night)
 

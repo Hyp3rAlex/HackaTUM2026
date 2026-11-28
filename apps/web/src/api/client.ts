@@ -1,6 +1,8 @@
 import {
   ApiError,
   CaseSummaryView,
+  EndSessionResponse,
+  ExamList,
   HealthView,
   InstructorView,
   PlaybackAck,
@@ -8,7 +10,7 @@ import {
   SummaryView,
   TurnView,
 } from '@vip/shared';
-import type { CreateSessionRequest, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
+import type { CreateSessionBody, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
 import { z } from 'zod';
 
 export type ApiErrorKind = 'network' | 'http' | 'invalid_response' | 'aborted';
@@ -48,7 +50,7 @@ const CasesResponse = z.object({ cases: z.array(CaseSummaryView) });
 export interface ApiClient {
   health(signal?: AbortSignal): Promise<HealthView>;
   listCases(signal?: AbortSignal): Promise<CaseSummaryView[]>;
-  createSession(body: CreateSessionRequest): Promise<SessionView>;
+  createSession(body: CreateSessionBody): Promise<SessionView>;
   getSession(sessionId: string): Promise<SessionView>;
   submitTurn(sessionId: string, body: SubmitTurnBody): Promise<TurnView>;
   reportPlayback(sessionId: string, turnId: string, body: PlaybackReport): Promise<PlaybackAck>;
@@ -59,9 +61,10 @@ export interface ApiClient {
     signal?: AbortSignal,
   ): Promise<ArrayBuffer>;
   resetSession(sessionId: string): Promise<SessionView>;
-  endSession(sessionId: string): Promise<SummaryView>;
+  endSession(sessionId: string): Promise<EndSessionResponse>;
   getSummary(sessionId: string): Promise<SummaryView>;
   getInstructorView(sessionId: string, signal?: AbortSignal): Promise<InstructorView>;
+  listExams(signal?: AbortSignal): Promise<ExamList>;
 }
 
 const enc = encodeURIComponent;
@@ -157,10 +160,15 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       }
     },
     resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
-    endSession: (id) => json(SummaryView, `${session(id)}/end`, { method: 'POST', body: {} }),
+    endSession: (id) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: {} }),
     getSummary: (id) => json(SummaryView, `${session(id)}/summary`),
     getInstructorView: (id, signal) =>
       json(InstructorView, `/instructor/sessions/${enc(id)}`, {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
+    listExams: (signal) =>
+      json(ExamList, '/instructor/exams', {
         signal,
         headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
       }),

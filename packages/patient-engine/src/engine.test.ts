@@ -696,3 +696,40 @@ describe('model helpers (live mode) cannot break the disclosure rules', () => {
     expect(statusOf(s, 'pc_onset')).not.toBe('disclosed');
   });
 });
+
+describe('exam mode', () => {
+  function exam(clock: { t: number }) {
+    return new PatientSession(loaded, 'downplayer', {
+      sessionId: `exam-${eventCounter++}`,
+      exam: { candidate: 'A-1042', durationMs: 60_000 },
+      now: () => clock.t,
+    });
+  }
+
+  it('shows the candidate and deadline, and blocks reset', () => {
+    const s = exam({ t: 0 });
+    expect(s.toSessionView().exam).toEqual({ candidate: 'A-1042', durationSec: 60, endsAt: new Date(60_000).toISOString() });
+    expect(() => s.reset()).toThrow(SessionError);
+  });
+
+  it('submits automatically once the time and grace period are over', () => {
+    const clock = { t: 0 };
+    const s = exam(clock);
+    ask(s, 'When did it start?');
+    clock.t = 65_000; // within the 10 s grace: still accepted
+    ask(s, 'Do you smoke?');
+    clock.t = 71_000;
+    expect(() => ask(s, 'Anything else?')).toThrow('Time is up');
+    expect(s.isEnded).toBe(true);
+    expect(s.toExamReceipt()).toMatchObject({ kind: 'exam_submitted', candidate: 'A-1042', timedOut: true, turns: 2 });
+  });
+
+  it('lists results for the instructor from the ledger', () => {
+    const s = exam({ t: 0 });
+    ask(s, 'Hello, I am a medical student. What brings you in today?');
+    ask(s, 'When did it start?');
+    const row = s.toExamListItem();
+    expect(row).toMatchObject({ candidate: 'A-1042', ended: false, turns: 2, coverage: { found: 1, total: 18 }, trustGated: { found: 0, total: 4 } });
+    expect(row.openQuestions + row.closedQuestions).toBe(2);
+  });
+});

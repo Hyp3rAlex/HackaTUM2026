@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { HealthView, InstructorView, SessionView, SummaryView, TurnView } from '@vip/shared';
+import { ExamList, HealthView, InstructorView, SessionView, SummaryView, TurnView } from '@vip/shared';
 import { describe, expect, it } from 'vitest';
 import { buildApp, personaLines } from './app';
 import { loadCases } from './cases';
@@ -175,5 +175,42 @@ describe('api', () => {
     expect(new Set(lines).size).toBe(lines.length);
     expect(lines).toContain('Twenty a day, for thirty years. I\'m very good at it.');
     expect(lines.length).toBeGreaterThan(30);
+  });
+});
+
+describe('exam mode api', () => {
+  it('requires a candidate, returns a receipt instead of the summary, and lists results for the instructor', async () => {
+    const app = buildApp({ cases, speech: new NoSpeech(), instructorKey: 'k' });
+    const missing = await app.inject({ method: 'POST', url: '/api/sessions', ...json({ caseId: 'chest-pain-01', personaId: 'anxious', purpose: 'exam' }) });
+    expect(missing.statusCode).toBe(400);
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      ...json({ caseId: 'chest-pain-01', personaId: 'anxious', purpose: 'exam', candidate: ' A-1042 ' }),
+    });
+    const session = SessionView.parse(created.json());
+    expect(session.exam?.candidate).toBe('A-1042');
+    const id = session.sessionId;
+
+    await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('When did it start?') });
+    expect((await app.inject({ method: 'POST', url: `/api/sessions/${id}/reset`, ...json({}) })).statusCode).toBe(403);
+
+    const ended = await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({}) });
+    expect(ended.json()).toMatchObject({ kind: 'exam_submitted', candidate: 'A-1042', timedOut: false, turns: 1 });
+    expect(JSON.stringify(ended.json())).not.toMatch(/found|coverage|Since Tuesday/);
+    expect((await app.inject({ url: `/api/sessions/${id}/summary` })).statusCode).toBe(403);
+
+    expect((await app.inject({ url: '/api/instructor/exams' })).statusCode).toBe(401);
+    const list = ExamList.parse((await app.inject({ url: '/api/instructor/exams', headers: { 'x-instructor-key': 'k' } })).json());
+    expect(list.exams).toHaveLength(1);
+    expect(list.exams[0]).toMatchObject({ candidate: 'A-1042', ended: true, coverage: { found: 1, total: 18 } });
+  });
+
+  it('keeps practice sessions out of the exam list and practice summaries unchanged', async () => {
+    const { app, id } = await start();
+    const ended = await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({}) });
+    expect(SummaryView.parse(ended.json()).sessionId).toBe(id);
+    expect(ExamList.parse((await app.inject({ url: '/api/instructor/exams' })).json()).exams).toEqual([]);
   });
 });

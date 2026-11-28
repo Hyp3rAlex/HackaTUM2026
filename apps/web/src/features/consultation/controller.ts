@@ -1,8 +1,11 @@
 import type {
   CaseSummaryView,
   EmotionLabel,
+  EndSessionResponse,
+  ExamReceipt,
   HealthView,
   PlaybackReport,
+  Purpose,
   SessionView,
   SummaryView,
   TurnView,
@@ -92,6 +95,14 @@ export interface ConsultationState {
   /** Why the last attempt to start failed (shown on the selection screen). */
   startError: string | null;
   summary: SummaryView | null;
+  /** Set instead of `summary` when an exam ends: results go to the instructor. */
+  receipt: ExamReceipt | null;
+}
+
+export interface StartOptions {
+  purpose: Purpose;
+  /** Name or candidate number; required for exams. */
+  candidate?: string;
 }
 
 export const VOICE_UNAVAILABLE_NOTICE = 'Voice unavailable — showing text';
@@ -122,6 +133,7 @@ function initialState(voiceReplies = true): ConsultationState {
     notices: [],
     startError: null,
     summary: null,
+    receipt: null,
   };
 }
 
@@ -216,7 +228,7 @@ export class ConsultationController {
    * Step 2, still inside the click handler: `avatar.init` is called synchronously here (before the
    * first await) because browsers only allow audio to start from a user gesture.
    */
-  async begin(personaId: string, container: HTMLElement | null): Promise<void> {
+  async begin(personaId: string, container: HTMLElement | null, options: StartOptions = { purpose: 'practice' }): Promise<void> {
     const caseSummary = this.state.caseSummary;
     if (this.state.phase !== 'starting' || !caseSummary) return;
     const token = this.tokens.next();
@@ -226,7 +238,9 @@ export class ConsultationController {
 
     let session: SessionView;
     try {
-      session = await this.call(this.deps.api.createSession({ caseId: caseSummary.caseId, personaId }));
+      session = await this.call(
+        this.deps.api.createSession({ caseId: caseSummary.caseId, personaId, purpose: options.purpose, candidate: options.candidate }),
+      );
     } catch (error) {
       if (!this.tokens.isCurrent(token)) return;
       this.teardown();
@@ -628,9 +642,9 @@ export class ConsultationController {
     if (cutOff) await this.report(cutOff, 'interrupted', countHeardSegments(cutOff.completed));
     if (!this.tokens.isCurrent(token)) return;
 
-    let summary: SummaryView;
+    let result: EndSessionResponse;
     try {
-      summary = await this.call(this.deps.api.endSession(session.sessionId));
+      result = await this.call(this.deps.api.endSession(session.sessionId));
     } catch (error) {
       if (!this.tokens.isCurrent(token)) return;
       this.patch({ busy: null });
@@ -643,7 +657,8 @@ export class ConsultationController {
     this.patch({
       phase: 'ended',
       busy: null,
-      summary,
+      summary: 'kind' in result ? null : result,
+      receipt: 'kind' in result ? result : null,
       activity: 'idle',
       patientSpeaking: false,
       mic: { ...this.state.mic, on: false, starting: false },

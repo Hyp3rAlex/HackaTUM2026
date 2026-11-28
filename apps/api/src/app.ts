@@ -1,6 +1,14 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor, toCaseSummaryView } from '@vip/patient-engine';
-import { type ApiError, CreateSessionRequest, type HealthView, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
+import {
+  type ApiError,
+  CreateSessionRequest,
+  type EndSessionResponse,
+  type ExamList,
+  type HealthView,
+  PlaybackReport,
+  SubmitTurnRequest,
+} from '@vip/shared';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
 import { SessionStore } from './sessionStore';
@@ -16,6 +24,8 @@ export interface AppDeps {
   llm?: TurnHelpers & { describe?: () => string };
   maxSessions?: number;
   sessionTtlMs?: number;
+  /** Exam length. Default 10 minutes. */
+  examDurationMs?: number;
   logger?: boolean;
 }
 
@@ -79,7 +89,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       return fail(reply, 400, 'invalid_request', first ? `${first.path.join('.') || 'body'}: ${first.message}` : 'Invalid request.');
     }
     if (error instanceof SessionError) {
-      return fail(reply, error.code === 'unknown_persona' || error.code === 'utterance_too_long' ? 400 : 409, error.code, error.message);
+      const status = error.code === 'unknown_persona' || error.code === 'utterance_too_long' ? 400 : error.code === 'exam_locked' ? 403 : 409;
+      return fail(reply, status, error.code, error.message);
     }
     const status = (error as { statusCode?: number }).statusCode;
     if (typeof status === 'number' && status >= 400 && status < 500) {
@@ -109,13 +120,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       sessionId: randomUUID(),
       mode: live ? 'live' : 'mock',
       audioAvailable: deps.speech.available,
+      exam:
+        body.purpose === 'exam' && body.candidate
+          ? { candidate: body.candidate, durationMs: deps.examDurationMs ?? 10 * 60_000 }
+          : undefined,
     });
     store.add(session);
     if (deps.speech.available) deps.speech.warm(personaLines(loaded, body.personaId), session.voice.local, session.voice.speed);
     return reply.status(201).send(session.toSessionView());
   });
 
-  app.get<{ Params: { id: string } }>('/api/sessions/:id', async (request) => sessionOf(request.params.id).toSessionView());
+  app.get<{ Params: { id: string } }>('/api/sessions/:id', async (request) => {
+    const session = sessionOf(request.params.id);
+    session.enforceDeadline();
+    return session.toSessionView();
+  });
 
   app.post<{ Params: { id: string } }>('/api/sessions/:id/turns', async (request) => {
     const session = sessionOf(request.params.id);
@@ -152,19 +171,47 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return session.toSessionView();
   });
 
-  app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request) => sessionOf(request.params.id).end());
+  app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request): Promise<EndSessionResponse> => {
+    const session = sessionOf(request.params.id);
+    const summary = session.end();
+    // Exam results go to the instructor; the candidate only gets a receipt.
+    return session.isExam ? session.toExamReceipt() : summary;
+  });
 
-  app.get<{ Params: { id: string } }>('/api/sessions/:id/summary', async (request) => sessionOf(request.params.id).toSummaryView());
+  app.get<{ Params: { id: string } }>('/api/sessions/:id/summary', async (request) => {
+    const session = sessionOf(request.params.id);
+    if (session.isExam) throw new HttpError(403, 'exam_summary_hidden', 'Exam results are available to the instructor only.');
+    return session.toSummaryView();
+  });
 
   // Demo mode: exposes the full case. Guarded only by an optional shared key, not real access control.
-  app.get<{ Params: { id: string } }>('/api/instructor/sessions/:id', async (request) => {
-    if (deps.instructorKey) {
-      const provided = request.headers['x-instructor-key'];
-      if (typeof provided !== 'string' || !sameKey(provided, deps.instructorKey)) {
-        throw new HttpError(401, 'unauthorized', 'Instructor key required.');
-      }
+  const requireInstructor = (headers: Record<string, unknown>) => {
+    if (!deps.instructorKey) return;
+    const provided = headers['x-instructor-key'];
+    if (typeof provided !== 'string' || !sameKey(provided, deps.instructorKey)) {
+      throw new HttpError(401, 'unauthorized', 'Instructor key required.');
     }
-    return sessionOf(request.params.id).toInstructorView();
+  };
+
+  app.get<{ Params: { id: string } }>('/api/instructor/sessions/:id', async (request) => {
+    requireInstructor(request.headers);
+    const session = sessionOf(request.params.id);
+    session.enforceDeadline();
+    return session.toInstructorView();
+  });
+
+  // Exam results, newest first. Held in memory: they are lost when the server restarts.
+  app.get('/api/instructor/exams', async (request): Promise<ExamList> => {
+    requireInstructor(request.headers);
+    const exams = store
+      .all()
+      .filter((session) => session.isExam)
+      .map((session) => {
+        session.enforceDeadline();
+        return session.toExamListItem();
+      })
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    return { exams };
   });
 
   // Contract placeholder for live voice (OpenAI Realtime, server-mediated WebRTC). See docs/API-CONTRACTS.md.
