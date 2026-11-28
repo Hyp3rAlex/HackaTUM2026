@@ -60,6 +60,19 @@ describe('api', () => {
     expect(created.statusCode).toBe(201);
   });
 
+  it('serves only the persona\'s own thinking sounds', async () => {
+    const speech = new FakeSpeech();
+    const app = buildApp({ cases, speech });
+    const created = (await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'headache-primock-06', personaId: 'elena' } })).json();
+    expect(created.fillers).toBeGreaterThan(0);
+    const first = await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/0` });
+    expect(first.statusCode).toBe(200);
+    expect(first.headers['content-type']).toBe('audio/wav');
+    expect(speech.spoken).toEqual(['Ummm...']);
+    expect((await app.inject({ url: `/api/sessions/${created.sessionId}/fillers/99` })).statusCode).toBe(404);
+    expect(speech.warmed).toContain('Hmmm...');
+  });
+
   it('creates a session with the opening line and warms the voice', async () => {
     const speech = new FakeSpeech();
     const { session, status } = await start(speech);
@@ -345,5 +358,46 @@ describe('exam archive', () => {
       expect((await app.inject({ url: '/api/instructor/runs' })).statusCode).toBe(401);
       expect((await app.inject({ url: '/api/instructor/runs', headers: { 'x-instructor-key': 'secret-key' } })).statusCode).toBe(200);
     });
+  });
+
+  it('streams a reply segment as raw PCM when the voice can stream', async () => {
+    class StreamingSpeech extends FakeSpeech {
+      streamed: string[] = [];
+      stream(text: string) {
+        this.streamed.push(text);
+        const fail = this.fail;
+        async function* chunks() {
+          if (fail) throw new Error('boom');
+          yield Buffer.from([1, 0, 2, 0]);
+          yield Buffer.from([3, 0]);
+        }
+        return { sampleRate: 24000, chunks: chunks() };
+      }
+    }
+    const speech = new StreamingSpeech();
+    const { app, id } = await start(speech, 'anxious');
+    const health = HealthView.parse((await app.inject({ url: '/api/health' })).json());
+    expect(health.capabilities.streamingVoice).toBe(true);
+
+    const reply = TurnView.parse((await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?', { delivery: 'audio' }) })).json());
+    const audio = await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0?format=pcm` });
+    expect(audio.statusCode).toBe(200);
+    expect(audio.headers['content-type']).toBe('audio/pcm');
+    expect(audio.headers['x-sample-rate']).toBe('24000');
+    expect([...audio.rawPayload]).toEqual([1, 0, 2, 0, 3, 0]);
+    expect(speech.streamed).toEqual([reply.patient.segments[0]?.text]);
+    // Without the query the same endpoint still serves a complete WAV file.
+    expect((await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0` })).headers['content-type']).toBe('audio/wav');
+
+    // A voice that fails before any sound is an error the client can fall back from.
+    speech.fail = true;
+    const failed = await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0?format=pcm` });
+    expect(failed.statusCode).toBe(503);
+    expect(failed.json().error.code).toBe('speech_failed');
+  });
+
+  it('does not advertise streaming for a voice that cannot stream', async () => {
+    const app = buildApp({ cases, speech: new FakeSpeech() });
+    expect(HealthView.parse((await app.inject({ url: '/api/health' })).json()).capabilities.streamingVoice).toBe(false);
   });
 });

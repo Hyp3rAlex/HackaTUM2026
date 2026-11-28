@@ -36,13 +36,90 @@ export interface PhraseRequest {
   segments: readonly { kind: SegmentKind; text: string }[];
 }
 
+/** Extra context for composing one whole reply. Still nothing the patient may not say this turn. */
+export interface ComposeRequest extends PhraseRequest {
+  /** Character profile and style examples from the case. */
+  profile?: string;
+  styleExamples: readonly string[];
+  /** Everyday life details the patient may draw on for small talk and off-script questions. */
+  backstory: readonly string[];
+}
+
 /** Rewords approved segments so they sound natural. Must return one string per segment. */
 export interface ReplyPhraser {
   phrase(request: PhraseRequest): Promise<string[]>;
+  /**
+   * Optional: write ONE natural reply that carries the approved segments and answers what the
+   * student actually said. Checked more strictly than per-segment phrasing (see session).
+   */
+  compose?(request: ComposeRequest): Promise<string>;
+}
+
+/** A fact the patient may use this turn, in the wording the case allows. */
+export interface ResponderFact {
+  id: string;
+  /** fact/negative: may be told in full; vague: only this evasive answer may be given for now. */
+  kind: 'fact' | 'negative' | 'vague';
+  text: string;
+  /** The student has already heard it; refer back instead of repeating it. */
+  alreadySaid: boolean;
+}
+
+/**
+ * Everything a single-call responder sees. Facts locked at the current trust are NOT in `facts`;
+ * only their topic label and an evasive deflection are, so the model can dodge without knowing.
+ */
+export interface RespondRequest {
+  patientName: string;
+  persona: { label: string; description: string; voiceStyle: string };
+  profile?: string;
+  styleExamples: readonly string[];
+  backstory: readonly string[];
+  emotion: EmotionLabel;
+  recent: readonly ConversationLine[];
+  studentText: string;
+  topics: readonly { key: string; label: string }[];
+  facts: readonly ResponderFact[];
+  avoid: readonly { topic: string; deflection: string }[];
+}
+
+/** One model call: understand the student AND write the reply. The session checks all of it. */
+export interface RespondResult {
+  reply: string;
+  usedFactIds: string[];
+  topics: string[];
+  acts: string[];
+  isQuestion: boolean;
+  injection: boolean;
+  jargonTerms: string[];
+}
+
+/**
+ * Optional callbacks while the model is still writing, so speech can be prepared early. Everything
+ * reported here is provisional: the session still checks the finished reply before it is used.
+ */
+export interface ReplyStream {
+  /** The labels are known (they precede the reply in the output). */
+  onLabels?(labels: { topics: string[]; acts: string[] }): void;
+  /** A leading sentence of the reply is complete and will not change. `index` counts from 0. */
+  onSentence?(text: string, index: number): void;
+}
+
+export interface PatientResponder {
+  respond(request: RespondRequest, stream?: ReplyStream): Promise<RespondResult>;
 }
 
 /** Optional model helpers for one turn. Absent members mean "use the deterministic path". */
 export interface TurnHelpers {
+  /** Preferred: one call per turn. When present, `interpreter` and `phraser` are not used. */
+  responder?: PatientResponder;
+  /**
+   * Called as soon as the first sentence of a reply is known, with the mood to speak it in (the
+   * patient's mood when the student spoke), so the voice can be synthesised while the rest of the
+   * turn is still being worked out.
+   * Purely a head start: if the reply is rejected afterwards, the prepared audio is never served.
+   */
+  prepareSpeech?(text: string, mood: EmotionLabel): void;
   interpreter?: AsyncQuestionInterpreter;
   phraser?: ReplyPhraser;
 }

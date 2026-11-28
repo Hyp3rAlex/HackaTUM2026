@@ -6,6 +6,75 @@ exam mode, coaching, LLM helpers and harness.
 
 "Verified" means it was run and observed, with the method stated.
 
+## Petra's conversation and voice merged; latency and lip-sync work (2026-11-28, night)
+
+`alex` now contains Petra's latest branch (one model call per turn, natural composed replies,
+off-script answers, OpenAI voice with the patient's mood, thinking sounds, sentence-by-sentence
+speech) merged with the Sentia frontend, run history, notes and export. Four small conflicts, both
+sides kept.
+
+### What changed on top of the merge
+
+| Change | Effect |
+|--------|--------|
+| The model's reply is streamed, and its first sentence goes to the voice while the rest is still being written | Speech synthesis starts earlier; no extra API call |
+| The voice is streamed to the browser as raw PCM and played as it arrives | The patient starts speaking on the first piece of audio instead of after the whole sentence was downloaded |
+| The model writes the reply before the labels (after naming the facts it uses) | The first sentence is available sooner |
+| A reply is spoken in the mood the patient was in when the student spoke | The head start always matches the audio that is later requested; the new mood colours the next reply |
+| A bare acknowledgement ("okay", "I see", "thanks") is answered without the model | One model call saved per such turn; reply is instant and its audio is cached |
+| Lip-sync analysis runs 90 ms ahead of the audible sound | Mouth shapes arrive with the sound instead of after it |
+| `VIP_TTS` defaults to `auto` (OpenAI voice in live mode, local otherwise) | Was `local`; set `VIP_TTS=local` for a venue with a poor connection |
+| `VIP_SPEECH_HEADSTART=off` | Switches the head start off (the earlier behaviour) |
+| End-to-end tests use their own Vite cache | They run while `npm run dev` is up |
+
+### Measured (live, `gpt-4.1-mini` + `gpt-4o-mini-tts`, five turns per configuration, from this machine)
+
+Time from sending the question to the first audio being available to the browser, median:
+
+| Configuration | First sound | Model reply |
+|---------------|-------------|-------------|
+| Whole clip downloaded first (before) | about 2.4–2.6 s | about 1.4 s |
+| Streamed voice | 2.0 s | 1.45 s |
+| Streamed voice + head start | 1.7 s | 1.6 s |
+| Streamed voice + head start + reply first (now) | **1.5 s** | 1.3 s |
+
+In three of the last five turns the audio was already waiting when the reply arrived. What remains
+is almost entirely the model's own reply time. Small sample, one network; the venue will differ.
+`gpt-4.1-nano` was tried as a faster model: it is deprecated on this key (HTTP 404), and the turns
+fell back to the scripted replies as designed.
+
+Lip-sync, measured on the fixture clip in a headless browser (mouth opening relative to the first
+audible sound): before +101 ms (mouth late) and closing +136 ms late; now about -41 ms before one
+frame of rendering, i.e. on the sound or a touch ahead.
+
+### API calls per student turn (live)
+
+- One model call. None for a bare acknowledgement, a repeated request or an exam past its deadline.
+- One speech call per spoken sentence, each made once: the head start and the browser's request
+  share the same call, and repeated lines come from the disk cache.
+- Possible waste, both rare: a first sentence whose reply is then rejected by the validator, and
+  later sentences of a reply the student interrupts (the browser asks for sentence N+1 while N plays).
+- All paid calls made for this work were capped per server run: about 35 model calls and about 45
+  speech calls in total across the measurements.
+
+### Verified
+
+- Mock mode: typecheck, 291 unit tests, build, 12 end-to-end tests, both cases validate, harness
+  200 interviews with 0 violations.
+- Streamed playback in a browser (lab page): correct duration, clean interruption, lips moving,
+  mouth closed at rest; also with slow, uneven delivery.
+- Live, in a real (headless) browser: model reply, streamed audio requested, playback confirmed to
+  the ledger, no console errors.
+
+### Not verified
+
+- **By ear and eye.** Nobody has listened to the streamed voice or watched the lips. The numbers
+  say the timing is right; whether it feels smooth needs a person with a headset.
+- Stutter on a slow network: streamed pieces are played as they come, so a connection slower than
+  real time would produce gaps. Not seen here.
+- OpenAI Realtime (speech-to-speech) is still not implemented. This is a text model plus a
+  streamed speech model.
+
 ## Notes, run history, export and more glass (2026-11-28, late)
 
 | Feature | What it is | Status |
@@ -35,8 +104,6 @@ Decisions worth knowing:
   and the export show it. Everything stored is synthetic patient data plus the student's own words.
 - **Exam results still never reach the student.** The history shows that an exam happened, not how
   it went.
-- **Petra's newer commits** (OpenAI voice in live mode and speed work) are still not merged into
-  `alex`.
 
 ## Sentia redesign (2026-11-28)
 

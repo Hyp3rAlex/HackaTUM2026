@@ -14,8 +14,9 @@ when it trusts enough.
 
 **Status.** The patient engine is deterministic and needs no API key (MOCK MODE). With an OpenAI key
 in `.env` the app runs in LIVE mode: a language model helps read the student's questions and word
-the patient's replies, while the engine still decides every fact. The voice is local speech
-synthesis; OpenAI Realtime voice is designed but not implemented. See `PROGRESS.md` for what is
+the patient's replies, while the engine still decides every fact. In LIVE mode the voice is
+OpenAI speech, streamed so the patient starts talking on the first piece of audio; in MOCK MODE it
+is local speech synthesis. OpenAI Realtime (speech-to-speech) is designed but not implemented. See `PROGRESS.md` for what is
 verified.
 
 ## Quick start

@@ -45,6 +45,7 @@ export class AudioOnlyAvatarProvider implements AvatarProvider {
       if (!ctx || generation !== this.generation) return { completed: false, heardMs: 0 };
       let buffer: AudioBuffer;
       try {
+        if (!clip.data) throw new Error('This provider plays complete clips only.');
         buffer = await ctx.decodeAudioData(clip.data.slice(0));
       } catch {
         this.emit({ type: 'error', message: 'Could not decode patient audio.', fatal: false });

@@ -5,7 +5,7 @@ import { buildApp } from '../app';
 import { loadCases } from '../cases';
 import { loadConfig } from '../config';
 import { NoSpeech } from '../tts';
-import { LlmInterpreter, LlmPhraser } from './helpers';
+import { LlmInterpreter, LlmPhraser, LlmResponder } from './helpers';
 import { CallBudget, LlmError, type OpenAiOptions, chatJson } from './openai';
 
 const cases = loadCases(fileURLToPath(new URL('../../../../cases', import.meta.url)));
@@ -71,6 +71,21 @@ describe('OpenAI client', () => {
     expect(logged).toEqual([expect.stringMatching(/^phraser: OpenAI could not access the model|^phraser: OpenAI could not find/)]);
   });
 
+  it('retries once when the connection fails, but not after that', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls += 1;
+      if (calls === 1) throw new TypeError('fetch failed');
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await chatJson(options(flaky), { system: '', user: '', schemaName: 'x', schema: {} })).toEqual({ ok: true });
+    expect(calls).toBe(2);
+    const down = (async () => {
+      throw new TypeError('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(chatJson(options(down), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(/could not be reached/);
+  });
+
   it('stops calling once the budget is used up', async () => {
     const fake = fakeFetch({ ok: true });
     const budget = new CallBudget(1);
@@ -110,6 +125,34 @@ describe('model helpers', () => {
   });
 });
 
+describe('single-call responder', () => {
+  it('offers only the given facts in the schema and returns the parsed turn', async () => {
+    const fake = fakeFetch({ topics: ['onset'], acts: ['open_question'], isQuestion: true, injection: false, jargonTerms: [], usedFactIds: ['pc_onset'], reply: 'Since Tuesday, really.' });
+    const result = await new LlmResponder(options(fake.impl)).respond({
+      patientName: 'Klaus Becker',
+      persona: { label: 'The downplayer', description: 'dry', voiceStyle: 'gruff' },
+      styleExamples: [],
+      backstory: ['I drive a bus.'],
+      emotion: 'neutral',
+      recent: [],
+      studentText: 'When did it start?',
+      topics: [{ key: 'onset', label: 'When it started' }],
+      facts: [{ id: 'pc_onset', kind: 'fact', text: 'Since Tuesday.', alreadySaid: false }],
+      avoid: [{ topic: 'Family history', deflection: "I'd rather not get into the family stuff." }],
+    });
+    expect(result.reply).toBe('Since Tuesday, really.');
+    const body = JSON.parse(String(fake.calls[0]!.init.body));
+    expect(body.response_format.json_schema.schema.properties.usedFactIds.items.enum).toEqual(['pc_onset']);
+    expect(String(fake.calls[0]!.init.body)).not.toMatch(/sixty-one|father|Ramipril/i);
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it('config: one call per turn is the default; VIP_LLM_CALLS=two restores the separate helpers', () => {
+    expect(loadConfig({ OPENAI_API_KEY: SECRET }).llm?.singleCall).toBe(true);
+    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_LLM_CALLS: 'two' }).llm?.singleCall).toBe(false);
+  });
+});
+
 describe('live mode through the API', () => {
   it('reports live mode and serves phrased replies; mock mode is unchanged without helpers', async () => {
     const app = buildApp({
@@ -131,6 +174,14 @@ describe('live mode through the API', () => {
       payload: { clientEventId: 'evt-live-123456', text: 'When did it start?' },
     });
     expect(TurnView.parse(reply.json()).patient.text).toBe('Hm. Since Tuesday.');
+  });
+
+  it('live mode pre-synthesises only the opening line, so real replies do not wait for the voice', async () => {
+    const warmed: string[] = [];
+    const speech = { available: true, synthesize: async () => Buffer.from('RIFF'), warm: (lines: readonly string[]) => void warmed.push(...lines) };
+    const app = buildApp({ cases, speech, llm: { phraser: { phrase: async (r) => r.segments.map((x) => x.text) } } });
+    await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
+    expect(warmed).toEqual([loaded.personaById.get('downplayer')?.openingLine]);
   });
 
   it('config: no key or VIP_LLM=off means mock mode, and the key is never echoed', () => {

@@ -33,3 +33,4 @@ apps/api/.data/
 # local screenshots for design review
 design-review/
 tests/e2e/.tmp/
+apps/web/public/voice-samples/

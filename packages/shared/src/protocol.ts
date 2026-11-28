@@ -44,6 +44,8 @@ export const HealthView = z.object({
     localTts: z.boolean(),
     /** Live Realtime voice is configured (requires OPENAI_API_KEY). */
     realtimeVoice: z.boolean(),
+    /** The patient's voice can be played while it is still being synthesised (`?format=pcm`). */
+    streamingVoice: z.boolean().default(false),
   }),
   /** Length of an exam consultation, so the preparation screen can state it before the start. */
   exam: z.object({ durationSec: z.number().int() }).optional(),
@@ -97,6 +99,8 @@ export const SessionView = z.object({
   /** All turns so far, oldest first. Element 0 is the patient's opening line. */
   turns: z.array(TurnView),
   limits: z.object({ maxTurns: z.number().int(), maxUtteranceChars: z.number().int() }),
+  /** How many "thinking" sounds the persona has (audio at /sessions/:id/fillers/:index). */
+  fillers: z.number().int().min(0).default(0),
 });
 export type SessionView = z.infer<typeof SessionView>;
 

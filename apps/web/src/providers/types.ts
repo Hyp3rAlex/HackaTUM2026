@@ -17,16 +17,26 @@ import type { EmotionLabel } from '@vip/shared';
 /**
  * How patient audio can reach an avatar:
  *  - `clip`        a complete utterance fetched by the browser (mock/local TTS). Text is known.
+ *  - `pcm-stream`  one utterance as raw PCM that is still arriving; playback starts on the first
+ *                  piece instead of after the whole sentence. Text is known.
  *  - `mediastream` a live browser MediaStream (OpenAI Realtime over WebRTC). No text timing.
  *  - `server-pcm`  PCM pushed from OUR SERVER to the avatar vendor; the browser never holds the
  *                  audio. Required by server-driven photoreal vendors. Needs a server-side voice
  *                  transport, so it cannot be combined with a browser-held WebRTC call.
  */
-export type AudioInputKind = 'clip' | 'mediastream' | 'server-pcm';
+export type AudioInputKind = 'clip' | 'pcm-stream' | 'mediastream' | 'server-pcm';
+
+/** Raw 16-bit little-endian mono PCM, delivered while it is still being produced. */
+export interface PcmStream {
+  sampleRate: number;
+  stream: ReadableStream<Uint8Array>;
+}
 
 export interface AudioClip {
-  /** Encoded audio (WAV). The avatar decodes it. */
-  data: ArrayBuffer;
+  /** Encoded audio (WAV). The avatar decodes it. Absent when `pcm` is given. */
+  data?: ArrayBuffer;
+  /** Alternative to `data`, only for providers whose `audioInputs` include `pcm-stream`. */
+  pcm?: PcmStream;
   /** The words being spoken, for subtitles and text-timed lip-sync where supported. */
   text: string;
   segmentIndex: number;

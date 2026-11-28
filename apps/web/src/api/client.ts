@@ -65,6 +65,13 @@ export interface ApiClient {
     segmentIndex: number,
     signal?: AbortSignal,
   ): Promise<ArrayBuffer>;
+  /** A persona's short "thinking" sound (WAV). */
+  fetchFillerAudio(sessionId: string, index: number, signal?: AbortSignal): Promise<ArrayBuffer>;
+  /**
+   * The same audio as raw PCM while it is still being synthesised, so playback can start on the
+   * first piece. Optional: only used when the server says its voice can stream.
+   */
+  streamSegmentAudio?(sessionId: string, turnId: string, segmentIndex: number, signal?: AbortSignal): Promise<{ sampleRate: number; stream: ReadableStream<Uint8Array> }>;
   resetSession(sessionId: string): Promise<SessionView>;
   /** Ends the consultation and hands in the student's notes with it. */
   endSession(sessionId: string, notes?: readonly StickyNote[]): Promise<EndSessionResponse>;
@@ -157,6 +164,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     submitTurn: (id, body) => json(TurnView, `${session(id)}/turns`, { method: 'POST', body }),
     reportPlayback: (id, turnId, body) =>
       json(PlaybackAck, `${session(id)}/turns/${enc(turnId)}/playback`, { method: 'POST', body }),
+    async fetchFillerAudio(id, index, signal) {
+      const response = await send(`${session(id)}/fillers/${index}`, { method: 'GET', headers: { accept: 'audio/wav' }, signal });
+      const data = await response.arrayBuffer();
+      if (data.byteLength === 0) throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'Empty filler audio.');
+      return data;
+    },
     async fetchSegmentAudio(id, turnId, segmentIndex, signal) {
       const response = await send(`${session(id)}/turns/${enc(turnId)}/audio/${segmentIndex}`, {
         method: 'GET',
@@ -171,6 +184,18 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         if (signal?.aborted) throw new ApiClientError('aborted', 0, 'aborted', 'The request was cancelled.');
         throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The patient audio could not be read.');
       }
+    },
+    async streamSegmentAudio(id, turnId, segmentIndex, signal) {
+      const response = await send(`${session(id)}/turns/${enc(turnId)}/audio/${segmentIndex}?format=pcm`, {
+        method: 'GET',
+        headers: { accept: 'audio/pcm' },
+        signal,
+      });
+      const sampleRate = Number(response.headers.get('x-sample-rate'));
+      if (!response.body || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+        throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The patient audio could not be read.');
+      }
+      return { sampleRate, stream: response.body };
     },
     resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
     endSession: (id, notes = []) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: { notes } }),

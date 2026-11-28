@@ -6,6 +6,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
 import type {
+  PcmStream,
   AudioClip,
   AvatarActivity,
   AvatarCapabilities,
@@ -108,6 +109,22 @@ export interface LocalAvatarDebugStats {
   modelUrl: string | null;
 }
 
+/**
+ * How far the lip-sync analysis runs ahead of the sound, in ms. Measured on the fixture clip
+ * (mouth opening relative to the first audible sound): no lead +101 ms (mouth late), 60 ms -13 ms,
+ * 90 ms -41 ms, 120 ms -68 ms. Rendering adds up to a frame (33 ms at 30 fps), so 90 ms puts the
+ * mouth on the sound or a touch ahead of it, as in real speech. Override: VITE_LIPSYNC_LEAD_MS.
+ */
+const DEFAULT_LIP_SYNC_LEAD_MS = 90;
+/** Streamed speech is scheduled in pieces of about this length. */
+const PCM_PIECE_S = 0.06;
+const PCM_START_SLACK_S = 0.03;
+
+function envLipSyncLeadMs(): number {
+  const raw = Number(import.meta.env?.VITE_LIPSYNC_LEAD_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_LIP_SYNC_LEAD_MS;
+}
+
 interface CurrentClip {
   startedAtCtx: number;
   durationMs: number;
@@ -150,7 +167,7 @@ export function defaultAvatarModelUrl(): string {
 export class LocalAvatarProvider implements AvatarProvider {
   readonly id = 'local';
   readonly capabilities: AvatarCapabilities = {
-    audioInputs: ['clip', 'mediastream'],
+    audioInputs: ['clip', 'pcm-stream', 'mediastream'],
     ownsPlayback: true,
     lipSync: 'audio',
     emotions: SUPPORTED_EMOTIONS,
@@ -161,6 +178,10 @@ export class LocalAvatarProvider implements AvatarProvider {
 
   private head: TalkingHead | null = null;
   private headAudio: HeadAudio | null = null;
+  /** Feeds a live stream to the lip-sync analysis. Closed while a clip plays (clips use a probe). */
+  private streamTap: GainNode | null = null;
+  /** Seconds by which the lip-sync analysis runs ahead of the audible sound for clips. */
+  private lipSyncLead = DEFAULT_LIP_SYNC_LEAD_MS / 1000;
   private canvas: HTMLCanvasElement | null = null;
   private listeners = new Set<(event: AvatarEvent) => void>();
   private queue: Promise<unknown> = Promise.resolve();
@@ -260,7 +281,12 @@ export class LocalAvatarProvider implements AvatarProvider {
       headAudio = new HeadAudioClass(head.audioCtx, { visemeMinMs: 120 });
       await headAudio.loadModel(headAudioModelUrl);
       // Tap after the speech gain: HeadAudio has no output, so this adds no audible path.
-      head.audioSpeechGainNode.connect(headAudio);
+      const tap = head.audioCtx.createGain();
+      head.audioSpeechGainNode.connect(tap);
+      tap.connect(headAudio);
+      this.streamTap = tap;
+      const lead = typeof settings.lipSyncLeadMs === 'number' ? settings.lipSyncLeadMs : envLipSyncLeadMs();
+      this.lipSyncLead = Math.min(250, Math.max(0, lead)) / 1000;
     } catch (error) {
       throw abort(`Avatar lip-sync could not start: ${errorMessage(error)}`);
     }
@@ -297,9 +323,11 @@ export class LocalAvatarProvider implements AvatarProvider {
       const head = this.head;
       if (!head || generation !== this.generation) return dropped;
       const ctx = head.audioCtx;
+      if (clip.pcm) return this.playPcm(head, clip.pcm, clip.segmentIndex, generation, dropped);
 
       let buffer: AudioBuffer;
       try {
+        if (!clip.data) throw new Error('empty clip');
         // decodeAudioData detaches its input, so decode a copy and leave the caller's buffer intact.
         buffer = await ctx.decodeAudioData(clip.data.slice(0));
       } catch {
@@ -313,10 +341,23 @@ export class LocalAvatarProvider implements AvatarProvider {
         const durationMs = buffer.duration * 1000;
         const source = ctx.createBufferSource();
         source.buffer = buffer;
-        // The single audible path: analyser -> speech gain -> destination (HeadAudio taps the gain).
+        // The single audible path: analyser -> speech gain -> destination.
         source.connect(head.audioAnalyzerNode);
 
-        const startedAtCtx = ctx.currentTime;
+        // Lip-sync: the viseme detector needs a moment to recognise a sound. A silent copy of the
+        // clip (the probe) is therefore analysed slightly ahead of the audible one, so the mouth
+        // shape is ready when the sound is heard instead of trailing it.
+        const headAudio = this.headAudio;
+        const lead = headAudio ? this.lipSyncLead : 0;
+        let probe: AudioBufferSourceNode | null = null;
+        if (headAudio) {
+          this.streamTap?.gain.setValueAtTime(0, ctx.currentTime);
+          probe = ctx.createBufferSource();
+          probe.buffer = buffer;
+          probe.connect(headAudio);
+        }
+
+        const startedAtCtx = ctx.currentTime + lead;
         const heardMs = () => Math.max(0, Math.min(durationMs, (ctx.currentTime - startedAtCtx) * 1000));
         let settled = false;
         const finish = (completed: boolean) => {
@@ -330,6 +371,14 @@ export class LocalAvatarProvider implements AvatarProvider {
             /* already stopped */
           }
           source.disconnect();
+          if (probe) {
+            try {
+              probe.stop();
+            } catch {
+              /* already stopped */
+            }
+            probe.disconnect();
+          }
           if (this.current === entry) this.current = null;
           this.syncSpeakingState();
           this.emit({ type: 'speaking_ended', segmentIndex: clip.segmentIndex, result });
@@ -340,6 +389,7 @@ export class LocalAvatarProvider implements AvatarProvider {
 
         this.current = entry;
         this.mouthHoldUntil = 0;
+        probe?.start();
         source.start(startedAtCtx);
         this.syncSpeakingState();
         head.lookAtCamera(500);
@@ -358,6 +408,152 @@ export class LocalAvatarProvider implements AvatarProvider {
     });
     this.queue = next;
     return next;
+  }
+
+  /**
+   * Play speech that is still arriving. Each piece is scheduled back to back on the audio clock, so
+   * the first sound is heard as soon as the first piece is here, and the join between pieces is
+   * exact. As with whole clips, a silent copy is analysed slightly ahead for the lip-sync.
+   */
+  private async playPcm(head: TalkingHead, pcm: PcmStream, segmentIndex: number, generation: number, dropped: PlaybackResult): Promise<PlaybackResult> {
+    const ctx = head.audioCtx;
+    const reader = pcm.stream.getReader();
+    const abandon = () => void reader.cancel().catch(() => undefined);
+    await this.resumeAudio(ctx);
+    if (this.head !== head || generation !== this.generation) {
+      abandon();
+      return dropped;
+    }
+    const headAudio = this.headAudio;
+    const lead = headAudio ? this.lipSyncLead : 0;
+    if (headAudio) this.streamTap?.gain.setValueAtTime(0, ctx.currentTime);
+
+    return new Promise<PlaybackResult>((resolve) => {
+      const sources = new Set<AudioBufferSourceNode>();
+      let firstStart: number | null = null;
+      let cursor = 0;
+      let scheduledMs = 0;
+      let playing = 0;
+      let streamEnded = false;
+      let streamFailed = false;
+      let settled = false;
+      let announce: ReturnType<typeof setTimeout> | undefined;
+
+      const heardMs = () => (firstStart === null ? 0 : Math.max(0, Math.min(scheduledMs, (ctx.currentTime - firstStart) * 1000)));
+      const finish = (completed: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(announce);
+        const result: PlaybackResult = { completed, heardMs: completed ? scheduledMs : heardMs(), durationMs: scheduledMs };
+        for (const source of sources) {
+          source.onended = null;
+          try {
+            source.stop();
+          } catch {
+            /* not started or already stopped */
+          }
+          source.disconnect();
+        }
+        sources.clear();
+        abandon();
+        if (this.current === entry) this.current = null;
+        this.syncSpeakingState();
+        this.emit({ type: 'speaking_ended', segmentIndex, result });
+        resolve(result);
+      };
+      const entry: CurrentClip = { startedAtCtx: ctx.currentTime, durationMs: 0, heardMs, stop: () => finish(false) };
+      this.current = entry;
+      this.mouthHoldUntil = 0;
+      this.syncSpeakingState();
+
+      const schedule = (bytes: Uint8Array) => {
+        const samples = bytes.length >> 1;
+        if (samples === 0) return;
+        const buffer = ctx.createBuffer(1, samples, pcm.sampleRate);
+        const channel = buffer.getChannelData(0);
+        const view = new DataView(bytes.buffer, bytes.byteOffset, samples * 2);
+        for (let index = 0; index < samples; index += 1) channel[index] = view.getInt16(index * 2, true) / 32768;
+
+        const now = ctx.currentTime;
+        if (firstStart === null) {
+          // A few milliseconds of slack so the first piece is never scheduled in the past.
+          cursor = now + lead + PCM_START_SLACK_S;
+          firstStart = cursor;
+          entry.startedAtCtx = cursor;
+          head.lookAtCamera(500);
+          announce = setTimeout(() => this.emit({ type: 'speaking_started', segmentIndex }), (cursor - now) * 1000);
+        } else if (cursor < now + lead) {
+          // The network fell behind the playback: carry on from now rather than overlap pieces.
+          cursor = now + lead + PCM_START_SLACK_S;
+        }
+        const audible = ctx.createBufferSource();
+        audible.buffer = buffer;
+        audible.connect(head.audioAnalyzerNode);
+        sources.add(audible);
+        playing += 1;
+        audible.onended = () => {
+          sources.delete(audible);
+          audible.disconnect();
+          playing -= 1;
+          if (streamEnded && playing === 0) finish(!streamFailed);
+        };
+        audible.start(cursor);
+        if (headAudio) {
+          const probe = ctx.createBufferSource();
+          probe.buffer = buffer;
+          probe.connect(headAudio);
+          sources.add(probe);
+          probe.onended = () => {
+            sources.delete(probe);
+            probe.disconnect();
+          };
+          probe.start(cursor - lead);
+        }
+        cursor += buffer.duration;
+        scheduledMs += buffer.duration * 1000;
+        entry.durationMs = scheduledMs;
+      };
+
+      // Pieces from the network can be tiny or end in the middle of a sample: gather them into
+      // pieces of a sensible length and keep an odd trailing byte for the next round.
+      const minBytes = Math.round(pcm.sampleRate * PCM_PIECE_S) * 2;
+      let pending: Uint8Array[] = [];
+      let pendingBytes = 0;
+      const flush = (force: boolean) => {
+        if (pendingBytes < 2 || (!force && pendingBytes < minBytes)) return;
+        const merged = new Uint8Array(pendingBytes);
+        let at = 0;
+        for (const part of pending) {
+          merged.set(part, at);
+          at += part.length;
+        }
+        const even = merged.length & ~1;
+        pending = even < merged.length ? [merged.subarray(even)] : [];
+        pendingBytes = merged.length - even;
+        schedule(merged.subarray(0, even));
+      };
+
+      void (async () => {
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (settled) return;
+            if (done) break;
+            if (value && value.length > 0) {
+              pending.push(value);
+              pendingBytes += value.length;
+              flush(false);
+            }
+          }
+          flush(true);
+        } catch {
+          // The connection broke mid-sentence. What is already scheduled still plays out.
+          streamFailed = true;
+        }
+        streamEnded = true;
+        if (!settled && playing === 0) finish(!streamFailed && firstStart !== null);
+      })();
+    });
   }
 
   async attachStream(stream: MediaStream): Promise<() => void> {
@@ -379,6 +575,8 @@ export class LocalAvatarProvider implements AvatarProvider {
       keepAlive.srcObject = null;
       throw new Error(`Patient audio stream could not be attached: ${errorMessage(error)}`);
     }
+    // A live stream is analysed through the tap (there is no clip to probe ahead of).
+    this.streamTap?.gain.setValueAtTime(1, ctx.currentTime);
     const gate = ctx.createGain();
     source.connect(gate);
     gate.connect(head.audioAnalyzerNode);
@@ -702,10 +900,14 @@ export class LocalAvatarProvider implements AvatarProvider {
       headAudio.onstarted = null;
       headAudio.onended = null;
       try {
-        head.audioSpeechGainNode.disconnect(headAudio);
+        if (this.streamTap) {
+          head.audioSpeechGainNode.disconnect(this.streamTap);
+          this.streamTap.disconnect();
+        }
       } catch {
         /* not connected */
       }
+      this.streamTap = null;
       try {
         headAudio.port.close();
       } catch {

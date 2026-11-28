@@ -11,7 +11,7 @@ import type {
   VoiceEvent,
   VoiceProvider,
 } from '../../providers/types';
-import { ConsultationController, VOICE_UNAVAILABLE_NOTICE } from './controller';
+import { ConsultationController, VOICE_UNAVAILABLE_NOTICE, wavDurationMs } from './controller';
 
 const caseSummary: CaseSummaryView = {
   caseId: 'case-1',
@@ -21,7 +21,7 @@ const caseSummary: CaseSummaryView = {
   personas: [{ id: 'anxious', label: 'Anxious', description: 'Worried' }],
   reviewStatus: 'draft',
 };
-const health: HealthView = { ok: true, version: 't', mode: 'mock', capabilities: { localTts: true, realtimeVoice: false } };
+const health: HealthView = { ok: true, version: 't', mode: 'mock', capabilities: { localTts: true, realtimeVoice: false, streamingVoice: false } };
 
 function turn(seq: number, segments: string[], student: string | null, audioAvailable = true): TurnView {
   return {
@@ -45,6 +45,7 @@ function session(turns: TurnView[]): SessionView {
     ended: false,
     turns,
     limits: { maxTurns: 40, maxUtteranceChars: 300 },
+    fillers: 0,
   };
 }
 
@@ -153,6 +154,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
       reports.push({ turnId, body });
       return { accepted: true, emotion: 'worried' };
     },
+    fetchFillerAudio: async () => wav(500),
     fetchSegmentAudio: async () => {
       if (audioError.value) throw audioError.value;
       return new ArrayBuffer(8);
@@ -180,6 +182,28 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
     newId: () => 'client-event-0001',
   });
   return { controller, avatar, fallback, voice, reports, submitted, api, replies, audioError };
+}
+
+/** A silent 16-bit mono WAV of the given length. */
+function wav(ms: number): ArrayBuffer {
+  const rate = 24_000;
+  const bytes = Math.round((rate * 2 * ms) / 1000);
+  const view = new DataView(new ArrayBuffer(44 + bytes));
+  const put = (offset: number, text: string) => [...text].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+  put(0, 'RIFF');
+  view.setUint32(4, 36 + bytes, true);
+  put(8, 'WAVE');
+  put(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  put(36, 'data');
+  view.setUint32(40, bytes, true);
+  return view.buffer;
 }
 
 const flush = async (): Promise<void> => {
@@ -242,6 +266,91 @@ describe('ConsultationController', () => {
     expect(last?.body.firstAudioMs).toBeGreaterThan(0);
     // The interrupted opening line is reported exactly once.
     expect(h.reports.filter((report) => report.turnId === 't0')).toHaveLength(1);
+  });
+
+  it('in live mode, makes a short thinking sound at once, before the reply', async () => {
+    const h = harness();
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 2 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    // Live mode pauses between the two sentences of the opening line.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+
+    await h.controller.submit('How long?');
+    await flush();
+    const indexes = h.avatar.spoken.map((clip) => clip.segmentIndex);
+    // Opening (0, 1), then the filler (-1) queued ahead of the reply (0).
+    expect(indexes).toEqual([0, 1, -1, 0]);
+    expect(h.controller.getState().transcript.some((entry) => entry.text === '')).toBe(false);
+  });
+
+  it('skips a thinking sound that is too long to stay out of the way', async () => {
+    const h = harness();
+    h.api.fetchFillerAudio = async () => wav(3500);
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 1 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    // Live mode pauses between the two sentences of the opening line.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+    await h.controller.submit('How long?');
+    await flush();
+    expect(h.avatar.spoken.map((clip) => clip.segmentIndex)).toEqual([0, 1, 0]);
+    expect(wavDurationMs(wav(1200))).toBeCloseTo(1200, 0);
+  });
+
+  it('in live mode, pauses between sentences and every third reply hesitates in between', async () => {
+    const h = harness();
+    const create = h.api.createSession;
+    h.api.createSession = async (body) => ({ ...(await create(body)), mode: 'live', fillers: 1 });
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 400));
+    for (let n = 1; n <= 3; n += 1) {
+      h.replies.push(turn(n, ['It started this morning.', 'Quite suddenly.'], `Question ${n}?`));
+      await h.controller.submit(`Question ${n}?`);
+      await flush();
+      while (h.avatar.spoken.length > 0 && h.controller.getState().patientSpeaking) {
+        h.avatar.finish();
+        await flush();
+        await pause();
+        await flush();
+      }
+      h.avatar.finish();
+      await flush();
+    }
+    const after = h.avatar.spoken.slice(2).map((clip) => clip.segmentIndex);
+    // Each reply: start filler (2 of 3 turns), sentence 0, then sentence 1; the third reply also
+    // hesitates (-1) between its sentences.
+    expect(after.filter((index) => index === 1)).toHaveLength(3);
+    expect(after.join(',')).toContain('0,-1,1');
+  });
+
+  it('makes no thinking sound in mock mode, where replies are instant', async () => {
+    const h = harness();
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+    await h.controller.submit('How long?');
+    await flush();
+    expect(h.avatar.spoken.map((clip) => clip.segmentIndex)).toEqual([0, 1, 0]);
   });
 
   it('falls back to text when audio cannot be fetched and reports every segment', async () => {

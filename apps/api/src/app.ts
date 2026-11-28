@@ -1,6 +1,8 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor, toCaseSummaryView } from '@vip/patient-engine';
 import {
+  type EmotionLabel,
   type ApiError,
   CreateSessionRequest,
   EndSessionRequest,
@@ -21,7 +23,7 @@ import { ZodError } from 'zod';
 import type { ExamArchive } from './examArchive';
 import type { RunArchive } from './runArchive';
 import { SessionStore } from './sessionStore';
-import type { SpeechSynthesizer } from './tts';
+import type { SpeechContext, SpeechSynthesizer } from './tts';
 
 export const VERSION = '0.1.0';
 
@@ -39,6 +41,8 @@ export interface AppDeps {
   examDurationMs?: number;
   /** Where finished exams are kept across restarts. Without it, results live in memory only. */
   examArchive?: ExamArchive;
+  /** False keeps the voice from starting on a reply's first sentence before the reply is complete. */
+  speechHeadStart?: boolean;
   /** Finished practice and exam runs per learner. Without it there is no server-side history. */
   runArchive?: RunArchive;
   logger?: boolean;
@@ -52,6 +56,16 @@ class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Thinking sounds are drawn out ("ummm..."): spoken 20% slower than the persona's normal speed. */
+export function fillerSpeed(speed: number): number {
+  return Math.round(speed * 0.8 * 100) / 100;
+}
+
+/** Voice details for a cloud voice: the persona's voice name and style, and the current mood. */
+function speechContext(voice: PatientSession['voice'], mood: SpeechContext['mood']): SpeechContext {
+  return { realtimeVoice: voice.realtime, style: voice.style, mood };
 }
 
 /** Every line a persona can say, so the mock voice can be synthesized ahead of the question. */
@@ -86,8 +100,8 @@ function sameKey(a: string, b: string): boolean {
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024 });
-  const live = Boolean(deps.llm?.interpreter || deps.llm?.phraser);
-  const helpers: TurnHelpers = live ? { interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
+  const live = Boolean(deps.llm?.responder || deps.llm?.interpreter || deps.llm?.phraser);
+  const helpers: TurnHelpers = live ? { responder: deps.llm?.responder, interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
   const store = new SessionStore(deps.maxSessions ?? 50, deps.sessionTtlMs ?? 2 * 60 * 60 * 1000);
 
   /** Store a finished exam. A failing disk must never break the consultation itself. */
@@ -106,6 +120,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const learners = new Map<string, string>();
   const notesBySession = new Map<string, StickyNote[]>();
   const endedAtBySession = new Map<string, string>();
+  /** The mood a reply's first sentence was sent to the voice in, keyed by session and sentence. */
+  const headStartMood = new Map<string, EmotionLabel>();
   /** These maps only ever hold a few strings per session, but a long-running server still bounds them. */
   const remember = <V>(map: Map<string, V>, key: string, value: V) => {
     if (map.size >= 2000) map.delete(map.keys().next().value as string);
@@ -188,7 +204,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     version: VERSION,
     // Live = a language model reads the questions and words the replies. Facts are still decided by the engine.
     mode: live ? 'live' : 'mock',
-    capabilities: { localTts: deps.speech.available, realtimeVoice: false },
+    capabilities: { localTts: deps.speech.available, realtimeVoice: false, streamingVoice: deps.speech.available && typeof deps.speech.stream === 'function' },
     exam: { durationSec: Math.round((deps.examDurationMs ?? 10 * 60_000) / 1000) },
   }));
 
@@ -211,7 +227,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     store.add(session);
     if (body.learnerId) remember(learners, session.sessionId, body.learnerId);
-    if (deps.speech.available) deps.speech.warm(personaLines(loaded, body.personaId), session.voice.local, session.voice.speed);
+    if (deps.speech.available) {
+      // Mock mode speaks the case's own lines, so pre-synthesise them. Live mode words every reply
+      // fresh; pre-synthesising would only keep the voice busy while real replies wait.
+      const persona = loaded.personaById.get(body.personaId);
+      const lines = live ? [persona?.openingLine ?? ''] : personaLines(loaded, body.personaId);
+      const context = speechContext(session.voice, session.toSessionView().emotion);
+      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed, context);
+      deps.speech.warm(persona?.thinkingFillers ?? [], session.voice.local, fillerSpeed(session.voice.speed), context);
+    }
     return reply.status(201).send(session.toSessionView());
   });
 
@@ -225,7 +249,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const session = sessionOf(request.params.id);
     const body = SubmitTurnRequest.parse(request.body);
     try {
-      return session.toTurnView(await session.submitTurnAsync(body, helpers));
+      // Head start for the voice: the first sentence goes to synthesis while the model is still
+      // writing, so its audio is ready (or nearly) when the browser asks for it.
+      const turnHelpers: TurnHelpers =
+        helpers.responder && deps.speech.available && body.delivery === 'audio' && deps.speechHeadStart !== false
+          ? {
+              ...helpers,
+              prepareSpeech: (text, mood) => {
+                remember(headStartMood, `${session.sessionId}|${text}`, mood);
+                deps.speech.warm([text], session.voice.local, session.voice.speed, speechContext(session.voice, mood));
+              },
+            }
+          : helpers;
+      return session.toTurnView(await session.submitTurnAsync(body, turnHelpers));
     } finally {
       // The deadline may have ended the exam during this request.
       archive(session);
@@ -237,6 +273,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return session.reportPlayback(request.params.turnId, PlaybackReport.parse(request.body));
   });
 
+  app.get<{ Params: { id: string; index: string } }>('/api/sessions/:id/fillers/:index', async (request, reply) => {
+    const session = sessionOf(request.params.id);
+    // Only the persona's own fixed filler lines can be synthesised here.
+    const text = session.fillerText(Number(request.params.index));
+    if (text === undefined) throw new HttpError(404, 'segment_not_found', 'No such filler.');
+    if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
+    try {
+      const wav = await deps.speech.synthesize(text, session.voice.local, fillerSpeed(session.voice.speed), true, speechContext(session.voice, session.toSessionView().emotion));
+      return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
+    } catch (error) {
+      app.log.error(error);
+      throw new HttpError(503, 'speech_failed', 'Speech synthesis failed.');
+    }
+  });
+
   app.get<{ Params: { id: string; turnId: string; index: string } }>(
     '/api/sessions/:id/turns/:turnId/audio/:index',
     async (request, reply) => {
@@ -245,8 +296,35 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const segment = session.findTurn(request.params.turnId)?.patient.segments[Number(request.params.index)];
       if (!segment) throw new HttpError(404, 'segment_not_found', 'No such reply segment.');
       if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
+      // The whole reply is spoken in one mood: the one its first sentence was prepared in, if it was.
+      const turn = session.findTurn(request.params.turnId);
+      const mood = headStartMood.get(`${session.sessionId}|${turn?.patient.segments[0]?.text ?? ''}`) ?? turn?.emotion.label;
+      // `?format=pcm`: raw 16-bit mono PCM sent as it is produced, so the browser can start playing
+      // on the first piece instead of waiting for the whole sentence.
+      if ((request.query as { format?: string }).format === 'pcm' && deps.speech.stream) {
+        const stream = deps.speech.stream(segment.text, session.voice.local, session.voice.speed, speechContext(session.voice, mood));
+        const pieces = stream.chunks[Symbol.asyncIterator]();
+        let first: IteratorResult<Buffer>;
+        try {
+          // Wait for the first piece before committing to a 200: a voice that fails outright must
+          // still be reported as an error the client can fall back from.
+          first = await pieces.next();
+        } catch (error) {
+          app.log.error(error);
+          throw new HttpError(503, 'speech_failed', 'Speech synthesis failed.');
+        }
+        async function* rest(): AsyncGenerator<Buffer> {
+          if (!first.done) yield first.value;
+          for (let next = await pieces.next(); !next.done; next = await pieces.next()) yield next.value;
+        }
+        return reply
+          .header('content-type', 'audio/pcm')
+          .header('x-sample-rate', String(stream.sampleRate))
+          .header('cache-control', 'no-store')
+          .send(Readable.from(rest()));
+      }
       try {
-        const wav = await deps.speech.synthesize(segment.text, session.voice.local, session.voice.speed, true);
+        const wav = await deps.speech.synthesize(segment.text, session.voice.local, session.voice.speed, true, speechContext(session.voice, mood));
         return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
       } catch (error) {
         app.log.error(error);

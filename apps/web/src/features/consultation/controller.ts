@@ -13,6 +13,7 @@ import type {
 import type { ApiClient } from '../../api/client';
 import { ApiClientError, describeError } from '../../api/client';
 import type {
+  PcmStream,
   AvatarActivity,
   AvatarEvent,
   AvatarProvider,
@@ -158,6 +159,9 @@ function initialState(voiceReplies = true): ConsultationState {
   };
 }
 
+/** One reply segment's audio: a whole clip, or speech that is still arriving. */
+type ClipAudio = { data: ArrayBuffer; pcm?: undefined } | { pcm: PcmStream; data?: undefined };
+
 interface Playback {
   token: number;
   turnId: string;
@@ -211,6 +215,10 @@ export class ConsultationController {
   private interruptedFlag = false;
   private lastTurnAudioAvailable: boolean | null = null;
   private audioFailed = false;
+  /** Decodable "thinking" sounds for the current live session, loaded once after it starts. */
+  private fillers: { data: ArrayBuffer; ms: number }[] = [];
+  private fillerTurns = 0;
+  private multiSentenceReplies = 0;
   private noticeSeq = 0;
   private entrySeq = 0;
 
@@ -275,6 +283,7 @@ export class ConsultationController {
     this.lastTurnAudioAvailable = null;
     this.patch({ phase: 'active', session, emotion: session.emotion, transcript: [] });
     this.replaySession(session, token);
+    void this.loadFillers(session);
   }
 
   /** Back to the selection screen. */
@@ -291,6 +300,7 @@ export class ConsultationController {
 
   private teardown(): void {
     this.tokens.next();
+    this.fillers = [];
     this.stopPlayback();
     this.interruptedFlag = false;
     this.audioFailed = false;
@@ -568,6 +578,7 @@ export class ConsultationController {
       ],
     });
     this.setActivity('thinking');
+    this.playFiller();
 
     // The server must learn how much of the previous reply was heard before it answers.
     if (cutOff) await this.report(cutOff, 'interrupted', countHeardSegments(cutOff.completed));
@@ -606,6 +617,57 @@ export class ConsultationController {
     });
     void this.playTurn(turn, token, submittedAt);
     return true;
+  }
+
+  /**
+   * Live replies take a moment to write and voice, so the patient makes a short thinking sound at
+   * once ("Mm.", "Um..."). It is queued in the avatar ahead of the reply, carries no content and is
+   * not part of the transcript. Two turns out of three, rotating, so it stays natural.
+   */
+  private playFiller(): void {
+    const avatar = this.avatar;
+    if (!avatar || this.fillers.length === 0 || this.state.session?.mode !== 'live') return;
+    if (!this.state.voiceReplies || this.audioFailed || !this.canPlayClips()) return;
+    const turn = this.fillerTurns++;
+    if (turn % 3 === 2) return;
+    const filler = this.fillers[turn % this.fillers.length];
+    if (filler) void avatar.speak({ data: filler.data, text: '', segmentIndex: -1 }).catch(noop);
+  }
+
+  /**
+   * Live mode only (mock replies are pre-written and instant): a short pause before each further
+   * sentence, and in every third multi-sentence reply the shortest thinking sound instead.
+   */
+  private async betweenSentences(avatar: AvatarProvider, position: number, total: number): Promise<void> {
+    if (this.state.session?.mode !== 'live') return;
+    if (position === 1 && total > 1) this.multiSentenceReplies += 1;
+    const shortest = [...this.fillers].sort((a, b) => a.ms - b.ms)[0];
+    if (position === 1 && shortest && shortest.ms <= MAX_MID_FILLER_MS && this.multiSentenceReplies % 3 === 0) {
+      await avatar.speak({ data: shortest.data, text: '', segmentIndex: -1 }).catch(noop);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, SENTENCE_PAUSE_MS));
+  }
+
+  private async loadFillers(session: SessionView): Promise<void> {
+    this.fillers = [];
+    this.fillerTurns = 0;
+    this.multiSentenceReplies = 0;
+    if (session.mode !== 'live' || !session.fillers || !this.health?.capabilities.localTts) return;
+    const loaded: ArrayBuffer[] = [];
+    for (let index = 0; index < session.fillers; index += 1) {
+      try {
+        loaded.push(await this.deps.api.fetchFillerAudio(session.sessionId, index));
+      } catch {
+        // A missing filler only means a silent pause.
+      }
+      // Left the session (or started another) while loading: drop the result.
+      if (this.state.session?.sessionId !== session.sessionId) return;
+    }
+    // A filler that runs on too long would hold up the reply queued behind it.
+    this.fillers = loaded
+      .map((data) => ({ data, ms: wavDurationMs(data) ?? Number.POSITIVE_INFINITY }))
+      .filter((filler) => filler.ms <= MAX_FILLER_MS);
   }
 
   /** One retry on a network failure; the same `clientEventId` makes it idempotent. */
@@ -800,23 +862,33 @@ export class ConsultationController {
     this.patch({ patientSpeaking: true });
     this.setActivity('thinking');
 
-    const fetchSegment = (position: number): Promise<ArrayBuffer> => {
+    // Streamed speech starts playing on its first piece; a whole clip only once it has all arrived.
+    const streamAudio = this.deps.api.streamSegmentAudio?.bind(this.deps.api);
+    const canStream = Boolean(streamAudio && this.health?.capabilities.streamingVoice && avatar.capabilities.audioInputs.includes('pcm-stream'));
+    const fetchSegment = (position: number): Promise<ClipAudio> => {
       const segment = segments[position];
-      const pending = segment
-        ? this.deps.api.fetchSegmentAudio(session.sessionId, turn.turnId, segment.index, playback.abort.signal)
-        : Promise.reject(new Error('missing segment'));
+      const whole = (index: number) => this.deps.api.fetchSegmentAudio(session.sessionId, turn.turnId, index, playback.abort.signal).then((data): ClipAudio => ({ data }));
+      const pending: Promise<ClipAudio> = !segment
+        ? Promise.reject(new Error('missing segment'))
+        : canStream && streamAudio
+          ? streamAudio(session.sessionId, turn.turnId, segment.index, playback.abort.signal).then(
+              (pcm): ClipAudio => ({ pcm }),
+              // Streaming is an optimisation: if it cannot start, ask for the clip the ordinary way.
+              () => whole(segment.index),
+            )
+          : whole(segment.index);
       pending.catch(noop); // awaited later; never an unhandled rejection if playback stops first
       return pending;
     };
 
     let failed = false;
-    let next: Promise<ArrayBuffer> | null = fetchSegment(0);
+    let next: Promise<ClipAudio> | null = fetchSegment(0);
     for (let position = 0; position < segments.length && next; position += 1) {
       const segment = segments[position];
       if (!segment) break;
-      let data: ArrayBuffer;
+      let audio: ClipAudio;
       try {
-        data = await next;
+        audio = await next;
       } catch (error) {
         if (playback.interrupted || !this.tokens.isCurrent(token)) return;
         console.warn('[consultation] patient audio unavailable', error);
@@ -826,11 +898,16 @@ export class ConsultationController {
       if (playback.interrupted || !this.tokens.isCurrent(token)) return;
       // Fetch the following segment while this one is spoken, so there is no gap between them.
       next = position + 1 < segments.length ? fetchSegment(position + 1) : null;
+      if (position > 0) {
+        // Between sentences a real person pauses, and now and then hesitates ("hmmm...").
+        await this.betweenSentences(avatar, position, segments.length);
+        if (playback.interrupted || !this.tokens.isCurrent(token)) return;
+      }
       this.reveal(playback, position + 1);
 
       let result: PlaybackResult;
       try {
-        const speaking = avatar.speak({ data, text: segment.text, segmentIndex: segment.index });
+        const speaking = avatar.speak({ ...audio, text: segment.text, segmentIndex: segment.index });
         playback.started = true;
         result = await speaking;
       } catch {
@@ -945,3 +1022,27 @@ export class ConsultationController {
     return `${role}-${this.entrySeq}`;
   }
 }
+
+/** Thinking sounds are drawn out on purpose; anything longer would hold up the reply. */
+const MAX_FILLER_MS = 3000;
+const MAX_MID_FILLER_MS = 2200;
+/** Pause between two sentences of a live reply. */
+const SENTENCE_PAUSE_MS = 350;
+
+/** Duration of a PCM WAV from its header, or null when it is not one. */
+export function wavDurationMs(data: ArrayBuffer): number | null {
+  if (data.byteLength < 44) return null;
+  const view = new DataView(data);
+  const tag = (offset: number) => String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3));
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  const byteRate = view.getUint32(28, true);
+  if (byteRate === 0) return null;
+  // Walk the chunks to find "data" (some encoders add extra chunks before it).
+  for (let offset = 12; offset + 8 <= data.byteLength; ) {
+    const size = view.getUint32(offset + 4, true);
+    if (tag(offset) === 'data') return (Math.min(size, data.byteLength - offset - 8) / byteRate) * 1000;
+    offset += 8 + size + (size % 2);
+  }
+  return null;
+}
+
