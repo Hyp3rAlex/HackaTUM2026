@@ -71,6 +71,11 @@ declare module '@met4citizen/talkinghead' {
     stateName: string;
     /** Name of the active mood. (`getMood()` returns the configured start mood instead.) */
     moodName: string;
+    /** Active camera view: 'head' | 'upper' | 'mid' | 'full'. */
+    viewName: 'full' | 'mid' | 'upper' | 'head';
+    /** Estimated from the eye level on load: eye height + 0.2 m. */
+    avatarHeight: number;
+    camera: { fov: number; position: { y: number } } | null;
     armature: unknown;
     renderer: { info: { render: { frame: number } } } | null;
 

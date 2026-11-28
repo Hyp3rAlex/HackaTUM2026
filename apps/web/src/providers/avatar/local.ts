@@ -143,13 +143,12 @@ function webglAvailable(): boolean {
 }
 
 /**
- * Per-model tuning for TalkingHead. `eyeBlinkLeft/Right` here is not a pose: TalkingHead lowers the
- * upper lids as the eyes look down, scaled by this factor (default 1). Elena's MPFB export closes
- * its lids much further per unit than the stock model, so she looked asleep; 0.35 keeps her eyes
- * open while blinking still works.
+ * Per-model tuning for TalkingHead (`avatar.baseline`). Elena's MPFB export tilts her head forward
+ * more than the stock model, so she looked down at the camera with her lids half lowered;
+ * headRotateX -0.15 lifts it (checked with screenshots at 0, -0.15 and +0.15).
  */
 const MODEL_BASELINES: Readonly<Record<string, Record<string, number>>> = {
-  'elena.glb': { eyeBlinkLeft: 0.35, eyeBlinkRight: 0.35, eyeWideLeft: 0.4, eyeWideRight: 0.4 },
+  'elena.glb': { headRotateX: -0.15 },
 };
 
 export function modelBaseline(modelUrl: string): Record<string, number> | undefined {
@@ -269,6 +268,7 @@ export class LocalAvatarProvider implements AvatarProvider {
       );
     }
     if (superseded()) throw abort('Avatar was disposed before it finished loading.');
+    this.cameraAtEyeLevel(head);
 
     let headAudio: HeadAudio;
     try {
@@ -545,6 +545,33 @@ export class LocalAvatarProvider implements AvatarProvider {
   private readonly onContextLost = (): void => {
     this.emit({ type: 'error', message: 'The 3D avatar lost its WebGL context.', fatal: true });
   };
+
+  /**
+   * Put the camera exactly at the avatar's eye level, looking straight ahead, so the face is
+   * centred and eye contact needs no downward gaze. TalkingHead's own framing puts the camera at
+   * 2/3 of an estimated height plus an offset, which sits below the eyes for some models; the
+   * avatar then looks down at the camera and its upper lids follow, so it looks half asleep.
+   *
+   * TalkingHead (setView): cameraY_world = (1 - cameraY) * tan(fov/2) * z + k * avatarHeight, with
+   * z = viewDistance + cameraDistance; solved here for cameraY. avatarHeight = eye height + 0.2.
+   */
+  private cameraAtEyeLevel(head: TalkingHead): void {
+    try {
+      const view = head.viewName;
+      const factor = view === 'head' ? 4 / 5 : view === 'mid' ? 1 / 3 : view === 'full' ? 0 : 2 / 3;
+      const viewDistance = view === 'head' ? 2 : view === 'mid' ? 8 : view === 'full' ? 12 : 4.5;
+      const z = viewDistance + (head.opt.cameraDistance ?? 0);
+      const halfFov = Math.tan(((head.camera?.fov ?? 10) * Math.PI) / 360);
+      const eyeY = head.avatarHeight - 0.2;
+      if (!(z > 0) || !(halfFov > 0)) return;
+      // Stored in the options, not passed once: TalkingHead calls setView again on its own (e.g.
+      // on resize) and would otherwise fall back to its default framing.
+      head.opt.cameraY = 1 - (eyeY - factor * head.avatarHeight) / (halfFov * z);
+      head.setView(view);
+    } catch {
+      // Framing is cosmetic; keep TalkingHead's default if anything is unexpected.
+    }
+  }
 
   /**
    * Custom moods are the built-in `neutral` mood with a different resting face. Strong enough to read
