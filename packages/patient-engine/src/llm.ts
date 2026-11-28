@@ -79,5 +79,7 @@ export function sanitizeInterpretation(candidate: Interpretation, loaded: Loaded
     injection: candidate.injection || ruleBased.injection,
     jargonTerms,
     followUp: candidate.followUp,
+    // A model's topic guess must not unlock the next detail; only a clear "go on" from the student.
+    invitation: ruleBased.invitation ?? false,
   };
 }

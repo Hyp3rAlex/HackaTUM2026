@@ -42,7 +42,7 @@ describe('OpenAI client', () => {
   });
 
   it('turns HTTP errors, bad JSON and timeouts into LlmError without leaking the key', async () => {
-    await expect(chatJson(options(fakeFetch({}, 404).impl), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(/HTTP 404: model not found/);
+    await expect(chatJson(options(fakeFetch({}, 404).impl), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(/Check OPENAI_TEXT_MODEL \[HTTP 404\] \(model not found\)/);
     await expect(chatJson(options(fakeFetch('not json').impl), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(LlmError);
     const hanging = ((_url: string, init: RequestInit) =>
       new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason)))) as unknown as typeof fetch;
@@ -50,6 +50,25 @@ describe('OpenAI client', () => {
     expect(error).toBeInstanceOf(LlmError);
     expect(String(error)).toMatch(/timed out/);
     expect(String(error)).not.toContain(SECRET);
+  });
+
+  it('explains quota and key problems in plain words', async () => {
+    const quota = (async () =>
+      new Response(JSON.stringify({ error: { message: 'You exceeded your current quota', code: 'insufficient_quota', type: 'insufficient_quota' } }), { status: 429 })) as unknown as typeof fetch;
+    await expect(chatJson(options(quota), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(/quota exhausted. Check billing/);
+    const badKey = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch;
+    const error = await chatJson(options(badKey), { system: '', user: '', schemaName: 'x', schema: {} }).catch((e: Error) => e);
+    expect(String(error)).toMatch(/Check OPENAI_API_KEY/);
+    expect(String(error)).not.toContain(SECRET);
+  });
+
+  it('logs a failed helper call before falling back', async () => {
+    const logged: string[] = [];
+    const phraser = new LlmPhraser(options(fakeFetch({}, 404).impl), undefined, (helper, message) => logged.push(`${helper}: ${message}`));
+    await expect(
+      phraser.phrase({ patientName: 'A B', persona: { label: 'x', description: 'x', voiceStyle: 'x' }, emotion: 'neutral', studentText: 'hi', recent: [], segments: [{ kind: 'fact', text: 'Hello.' }] }),
+    ).rejects.toThrow();
+    expect(logged).toEqual([expect.stringMatching(/^phraser: OpenAI could not access the model|^phraser: OpenAI could not find/)]);
   });
 
   it('stops calling once the budget is used up', async () => {

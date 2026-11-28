@@ -24,6 +24,29 @@ export class LlmError extends Error {
   }
 }
 
+// Plain-language hints for the server log, so a dead or empty key is obvious on demo day.
+const ERROR_CODE_HINTS: Record<string, string> = {
+  insufficient_quota: 'OpenAI quota exhausted. Check billing and limits',
+  credit_balance_exhausted: 'OpenAI credits exhausted. Check billing',
+  model_not_found: 'OpenAI could not access the model. Check OPENAI_TEXT_MODEL',
+  invalid_api_key: 'OpenAI rejected the key. Check OPENAI_API_KEY',
+  organization_spend_limit_exceeded: 'Organization spend limit reached',
+  project_spend_limit_exceeded: 'OpenAI project spend limit reached',
+};
+const STATUS_HINTS: Record<number, string> = {
+  400: 'OpenAI rejected the request',
+  401: 'OpenAI could not authenticate. Check OPENAI_API_KEY',
+  403: "OpenAI denied access. Check the key's project permissions",
+  404: 'OpenAI could not find the model. Check OPENAI_TEXT_MODEL',
+  429: 'OpenAI rate limit or quota reached',
+  500: 'OpenAI had a server error',
+  503: 'OpenAI is temporarily unavailable',
+};
+
+export function explainOpenAiError(status: number, code?: string, type?: string): string {
+  return (code && ERROR_CODE_HINTS[code]) || (type && ERROR_CODE_HINTS[type]) || STATUS_HINTS[status] || 'OpenAI could not generate a reply';
+}
+
 /** Counts calls so a capped key cannot be drained by a runaway loop. */
 export class CallBudget {
   private used = 0;
@@ -74,13 +97,17 @@ export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest,
   }
   if (!response.ok) {
     let detail = '';
+    let code: string | undefined;
+    let type: string | undefined;
     try {
-      const parsed = (await response.json()) as { error?: { message?: unknown } };
-      if (typeof parsed.error?.message === 'string') detail = `: ${parsed.error.message.slice(0, 200)}`;
+      const parsed = (await response.json()) as { error?: { message?: unknown; code?: unknown; type?: unknown } };
+      if (typeof parsed.error?.message === 'string') detail = ` (${parsed.error.message.slice(0, 200)})`;
+      if (typeof parsed.error?.code === 'string') code = parsed.error.code;
+      if (typeof parsed.error?.type === 'string') type = parsed.error.type;
     } catch {
       detail = '';
     }
-    throw new LlmError(`OpenAI returned HTTP ${response.status}${detail}`);
+    throw new LlmError(`${explainOpenAiError(response.status, code, type)} [HTTP ${response.status}]${detail}`);
   }
   const payload = (await response.json()) as {
     choices?: { message?: { content?: unknown; refusal?: unknown }; finish_reason?: unknown }[];

@@ -758,6 +758,29 @@ describe('conversation flow in mock mode', () => {
     expect(ask(s, 'And how often does that happen?').disclosure.communicatedFactIds).not.toContain('pc_onset');
   });
 
+  it('does not answer an unrelated question with the next detail when a model guesses the topic', async () => {
+    const s = session('downplayer');
+    ask(s, 'What brings you in?');
+    ask(s, 'Tell me a bit more.');
+    // Seen live: the model filed "had this before?" under the complaint, which had nothing new left.
+    const interpreter: AsyncQuestionInterpreter = {
+      interpret: async () => ({ topics: ['chief_complaint'], acts: ['open_question'], evidence: {}, isQuestion: true, injection: false, jargonTerms: [], followUp: true, invitation: true }),
+    };
+    const turn = await s.submitTurnAsync(
+      { clientEventId: 'before-0001', text: 'Have you ever had something like this before?', input: 'typed', interruptedPatient: false, delivery: 'text' },
+      { interpreter },
+    );
+    expect(turn.disclosure.communicatedFactIds).not.toContain('pc_trigger');
+    expect(turn.patient.text).not.toMatch(/stairs/i);
+  });
+
+  it('still opens the next detail for "what else?" or "tell me more about it"', () => {
+    const s = session('downplayer');
+    ask(s, 'What brings you in?');
+    ask(s, 'Tell me a bit more.');
+    expect(ask(s, 'Tell me more about it.').disclosure.communicatedFactIds).toEqual(['pc_trigger']);
+  });
+
   it('never opens a trust-gated fact through an invitation', () => {
     const s = session('downplayer');
     ask(s, 'Do you smoke?');

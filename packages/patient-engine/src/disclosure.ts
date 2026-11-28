@@ -112,10 +112,12 @@ export function planReply(
     }
   }
 
-  // An open question on a topic that has nothing new left opens the next related detail, the way a
-  // patient keeps talking when invited to. Only facts that need no trust qualify.
+  // An explicit invitation ("go on", "tell me more") on a topic that has nothing new left opens the
+  // next related detail, the way a patient keeps talking. Any other question on a finished topic,
+  // e.g. "have you had this before?", must not be answered with an unrelated new fact. Only facts
+  // that need no trust qualify.
   const asked = perTopic.flat();
-  if (asked.length > 0 && asked.every((rule) => state.communicated.has(rule.factId)) && interpretation.acts.includes('open_question')) {
+  if (asked.length > 0 && asked.every((rule) => state.communicated.has(rule.factId)) && interpretation.invitation === true) {
     const next = interpretation.topics
       .flatMap((key) => loaded.topicByKey.get(key)?.expands ?? [])
       .flatMap((key) => loaded.rulesByTopic.get(key) ?? [])

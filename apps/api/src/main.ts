@@ -29,9 +29,11 @@ if (config.llm) {
     timeoutMs: config.llm.timeoutMs,
   };
   const budget = new CallBudget(config.llm.maxCalls);
+  // The key is never part of these messages; the turn itself falls back to the pre-written wording.
+  const logLlm = (helper: string, message: string) => console.warn(`[llm] ${helper} failed, using fallback: ${message}`);
   llm = {
-    interpreter: config.llm.interpreter ? new LlmInterpreter(options, budget) : undefined,
-    phraser: config.llm.phraser ? new LlmPhraser(options, budget) : undefined,
+    interpreter: config.llm.interpreter ? new LlmInterpreter(options, budget, logLlm) : undefined,
+    phraser: config.llm.phraser ? new LlmPhraser(options, budget, logLlm) : undefined,
     describe: () => `${config.llm?.model}, ${budget.count}/${budget.limit} calls used`,
   };
 }

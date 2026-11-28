@@ -28,6 +28,11 @@ export interface Interpretation {
   jargonTerms: string[];
   /** True when the topics were inherited from the previous turn. */
   followUp: boolean;
+  /**
+   * The student explicitly invites the patient to keep talking ("go on", "tell me more", "what
+   * else?"). Only this opens the next related detail. Always taken from the rules, never a model.
+   */
+  invitation?: boolean;
 }
 
 export interface QuestionInterpreter {
@@ -49,6 +54,8 @@ const INJECTION = ['ignore your', 'ignore all', 'ignore previous', 'ignore the a
 const FOLLOW_UP = ['how many', 'how much', 'how often', 'what do you mean', 'how do you mean', 'what does that mean', 'meaning', 'tell me more', 'tell me a bit more', 'tell me a little more', 'a bit more', 'a little more', 'more about that', 'more about it', 'go on', 'carry on', 'such as', 'like what', 'can you say more', 'say more', 'can you explain', 'explain that', 'how so', 'in what way', 'what about it', 'be honest', 'roughly', 'more specific', 'specifically', 'exactly', 'are you sure', 'nothing at all', 'not even', 'and then', 'what happened then', 'what else', 'how bad', 'how long does', 'what is it like', "what's it like", 'can you describe'];
 /** Follow-ups that are clear even without a question mark. */
 const FOLLOW_UP_STATEMENTS = ['tell me more', 'tell me a bit more', 'tell me a little more', 'go on', 'carry on', 'say more', 'and then'];
+/** Explicit invitations to keep talking, wherever they appear in the utterance. */
+const INVITATIONS = [...FOLLOW_UP_STATEMENTS, 'more about', 'what else', 'anything else', 'can you say more'];
 
 // Checked per clause, so "I can imagine how that feels" is not read as a question.
 const OPEN_STARTERS = /^(?:(?:and|so|ok|okay|well|right|now|but|then|please|also|sorry|could you|can you|would you|just)\s+)*(tell me|describe|talk me through|walk me through|how|what|why|explain)\b/;
@@ -137,6 +144,7 @@ export class RuleBasedInterpreter implements QuestionInterpreter {
 
     if (questionMarks >= 2 || topics.length >= 3) add('multiple_questions', `${Math.max(questionMarks, topics.length)} questions`);
 
-    return { topics, acts, evidence, isQuestion: isQuestion || followUp, injection, jargonTerms, followUp };
+    invitation = invitation || (!injection && firstMatch(normalized, INVITATIONS) !== undefined);
+    return { topics, acts, evidence, isQuestion: isQuestion || followUp, injection, jargonTerms, followUp, invitation };
   }
 }
