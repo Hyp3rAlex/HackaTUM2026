@@ -1,3 +1,5 @@
+import { keepAliveFetch } from './transport';
+
 /**
  * Minimal OpenAI Chat Completions client with Structured Outputs (`response_format: json_schema`,
  * `strict: true`). Reference: https://developers.openai.com/api/docs/guides/structured-outputs and
@@ -71,7 +73,8 @@ export interface ChatJsonRequest {
 /** One structured call. Resolves with the parsed JSON object; throws `LlmError` on any problem. */
 export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest, budget?: CallBudget): Promise<unknown> {
   budget?.take();
-  const doFetch = options.fetch ?? fetch;
+  // Kept-alive connections: a slow network then only pays for the connection setup once.
+  const doFetch = options.fetch ?? keepAliveFetch;
   const body: Record<string, unknown> = {
     model: options.model,
     messages: [

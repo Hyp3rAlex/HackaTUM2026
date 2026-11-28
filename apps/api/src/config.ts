@@ -26,8 +26,11 @@ const Env = z.object({
   VIP_LLM_TIMEOUT_MS: z.coerce.number().int().min(500).default(5000),
   /** Hard cap on model calls per server run, to protect a capped key. */
   VIP_LLM_MAX_CALLS: z.coerce.number().int().min(0).default(400),
-  /** Patient voice. auto: OpenAI speech in live mode (local voice as fallback), local voice otherwise. */
-  VIP_TTS: z.enum(['auto', 'local', 'openai']).default('auto'),
+  /**
+   * Patient voice. local (default): Kokoro on this machine, no network. openai: OpenAI speech with
+   * the local voice as fallback. auto: OpenAI in live mode, local otherwise.
+   */
+  VIP_TTS: z.enum(['auto', 'local', 'openai']).default('local'),
   OPENAI_TTS_MODEL: z.string().min(1).default('gpt-4o-mini-tts'),
   VIP_TTS_TIMEOUT_MS: z.coerce.number().int().min(500).default(10000),
   /** Hard cap on OpenAI speech calls per server run (one per spoken sentence; cached lines are free). */

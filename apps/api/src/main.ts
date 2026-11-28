@@ -1,11 +1,15 @@
+import { setDefaultResultOrder } from 'node:dns';
 import { existsSync } from 'node:fs';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { labelFor } from '@vip/patient-engine';
 import { type AppDeps, buildApp } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
 import { LlmComposer, LlmInterpreter, LlmResponder } from './llm/helpers';
+import { warmConnection } from './llm/transport';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
 import { FallbackSpeech, OpenAiSpeech } from './openaiSpeech';
 import { KokoroSpeech, NoSpeech } from './tts';
@@ -13,6 +17,11 @@ import { KokoroSpeech, NoSpeech } from './tts';
 // Optional repo-root .env. Real environment variables take precedence.
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+// Slow venue networks: prefer IPv4 and give each connection attempt time to finish. (Default: 250 ms
+// per address, which made every OpenAI call fail when a connect took longer than that.)
+setDefaultResultOrder('ipv4first');
+setDefaultAutoSelectFamilyAttemptTimeout(2500);
 
 const config = loadConfig();
 const cases = loadCases(config.casesDir);
@@ -71,6 +80,27 @@ const app = buildApp({
   examDurationMs: config.examDurationMs,
   examArchive: new ExamArchive(join(config.dataDir, 'exams'), (message) => console.warn(`[exams] ${message}`)),
 });
+
+// Fixed lines (opening and thinking sounds) are synthesised once at start and cached on disk, so a
+// consultation opens without waiting for the voice.
+if (speech.available) {
+  for (const loaded of cases.values()) {
+    if (!loaded.data.listed) continue;
+    for (const persona of loaded.data.interview.personas) {
+      const context = { realtimeVoice: persona.voice.realtime, style: persona.voice.style, mood: labelFor(persona.start) };
+      speech.warm([persona.openingLine, ...persona.thinkingFillers], persona.voice.local, persona.voice.speed, context);
+    }
+  }
+}
+
+// Keep a connection to OpenAI open so a student's question does not pay for the setup.
+if (config.llm) {
+  const key = config.llm.apiKey;
+  const baseUrl = config.llm.baseUrl;
+  const warm = () => void warmConnection(key, baseUrl);
+  warm();
+  setInterval(warm, 30_000).unref();
+}
 
 await app.listen({ host: config.host, port: config.port });
 console.log(`[api] http://${config.host}:${config.port}  cases: ${[...cases.keys()].join(', ')}`);

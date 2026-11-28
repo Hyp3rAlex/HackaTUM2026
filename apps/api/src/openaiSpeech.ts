@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CallBudget } from './llm/openai';
+import { keepAliveFetch } from './llm/transport';
 import type { SpeechContext, SpeechSynthesizer } from './tts';
 
 /**
@@ -102,7 +103,7 @@ export class OpenAiSpeech implements SpeechSynthesizer {
 
   private async request(file: string, text: string, voice: string, speed: number, instructions: string): Promise<Buffer> {
     this.options.budget?.take();
-    const doFetch = this.options.fetch ?? fetch;
+    const doFetch = this.options.fetch ?? keepAliveFetch;
     let response: Response;
     try {
       response = await doFetch(`${this.options.baseUrl ?? 'https://api.openai.com'}/v1/audio/speech`, {

@@ -77,10 +77,11 @@ describe('OpenAI speech', () => {
     }
   });
 
-  it('config: OpenAI voice in live mode by default, local voice when VIP_LLM=off or VIP_TTS=local', () => {
-    expect(loadConfig({ OPENAI_API_KEY: SECRET }).cloudTts?.model).toBe('gpt-4o-mini-tts');
-    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_LLM: 'off' }).cloudTts).toBeNull();
-    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_TTS: 'local' }).cloudTts).toBeNull();
+  it('config: local voice by default; OpenAI voice with VIP_TTS=openai, or auto in live mode', () => {
+    expect(loadConfig({ OPENAI_API_KEY: SECRET }).cloudTts).toBeNull();
+    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_TTS: 'openai' }).cloudTts?.model).toBe('gpt-4o-mini-tts');
+    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_TTS: 'auto' }).cloudTts?.model).toBe('gpt-4o-mini-tts');
+    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_TTS: 'auto', VIP_LLM: 'off' }).cloudTts).toBeNull();
     expect(loadConfig({}).cloudTts).toBeNull();
   });
 });
