@@ -5,6 +5,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 // hand out a dev URL and emit hashed assets in `vite build`, so nothing is copied into public/.
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
+import { modelTuning, scaleEyelids } from './tuning';
 import type {
   PcmStream,
   AudioClip,
@@ -213,7 +214,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     }
 
     const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : defaultAvatarModelUrl();
-    const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 1.5;
+    const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 2;
     const devicePixelRatio = window.devicePixelRatio || 1;
     const view = settings.cameraView;
 
@@ -266,6 +267,7 @@ export class LocalAvatarProvider implements AvatarProvider {
         body: settings.body === 'M' ? 'M' : 'F',
         avatarMood: 'neutral',
         lipsyncLang: 'en',
+        baseline: modelTuning(modelUrl).baseline,
       });
     } catch (error) {
       throw abort(
@@ -274,6 +276,8 @@ export class LocalAvatarProvider implements AvatarProvider {
       );
     }
     if (superseded()) throw abort('Avatar was disposed before it finished loading.');
+    this.cameraAtEyeLevel(head);
+    await this.studioLighting(head);
 
     let headAudio: HeadAudio;
     try {
@@ -729,6 +733,134 @@ export class LocalAvatarProvider implements AvatarProvider {
   };
 
   /**
+   * Portrait lighting instead of TalkingHead's default (a strong blue-grey light from behind on the
+   * right, which made skin look pale and cold): a warm key light front-right that casts soft
+   * shadows (nose, brows, hair on the face; TalkingHead disables shadows), a dimmer fill from the
+   * left, a cool rim light from behind-above, and gentler room reflections. Cosmetic only.
+   */
+  private async studioLighting(head: TalkingHead): Promise<void> {
+    try {
+      head.setLighting({
+        lightAmbientColor: 0xfff1e6,
+        lightAmbientIntensity: 0.45,
+        // Spherical coordinates around the avatar: phi from straight up, theta from the camera side.
+        lightDirectColor: 0xffe8d2,
+        lightDirectIntensity: 3.6,
+        lightDirectPhi: 1.05,
+        lightDirectTheta: 0.65,
+        lightSpotColor: 0xd6e4ff,
+        lightSpotIntensity: 15,
+        lightSpotPhi: 0.9,
+        lightSpotTheta: 3.6,
+        lightSpotDispersion: 0.8,
+      });
+      const three = await import('three');
+      const fill = new three.DirectionalLight(0xffeedd, 0.7);
+      fill.position.setFromSphericalCoords(2, 1.35, -0.9);
+      head.scene?.add(fill);
+      if (head.scene) head.scene.environmentIntensity = 0.4;
+      if (head.renderer) head.renderer.toneMappingExposure = 1.05;
+      this.faceShadows(head, three);
+      this.hairLook(head, three);
+    } catch {
+      // Lighting is cosmetic; keep TalkingHead's defaults if anything is unexpected.
+    }
+  }
+
+  /**
+   * Hair cards look like a cut-out sheet. Alpha to coverage gives smooth, fine strand edges with the
+   * renderer's multisampling instead of a hard cut-out. A strand highlight (anisotropy, sheen) was
+   * tried and removed: on flat cards it produced white patches when the head turned.
+   */
+  private hairLook(head: TalkingHead, three: typeof import('three')): void {
+    const root = head.armature as InstanceType<typeof three.Object3D> | undefined;
+    root?.traverse((object) => {
+      const mesh = object as InstanceType<typeof three.Mesh>;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      const old = mesh.material as InstanceType<typeof three.MeshStandardMaterial>;
+      if (!/hair|long0|ponytail|braid|bob0|short0/i.test(`${mesh.name} ${old.name}`)) return;
+      mesh.material = new three.MeshPhysicalMaterial({
+        name: old.name,
+        map: old.map,
+        color: old.color,
+        side: three.DoubleSide,
+        // Smooth strand edges via multisampling. A lower threshold showed the texture's light
+        // edge pixels as white fringes when the head turned.
+        alphaTest: 0.35,
+        alphaToCoverage: true,
+        // Almost no reflection: hair cards are flat, so any highlight lights up a whole card as a
+        // white patch when it faces the light (seen when she turns her head).
+        roughness: 0.75,
+        metalness: 0,
+        specularIntensity: 0.05,
+        envMapIntensity: 0.3,
+      });
+      old.dispose();
+    });
+  }
+
+  /** Soft self-shadowing from the key light, aimed and fitted around the head. */
+  private faceShadows(head: TalkingHead, three: typeof import('three')): void {
+    const key = head.lightDirect as InstanceType<typeof three.DirectionalLight> | undefined;
+    const root = head.armature as InstanceType<typeof three.Object3D> | undefined;
+    if (!head.renderer || !head.scene || !key || !root) return;
+    head.renderer.shadowMap.enabled = true;
+    head.renderer.shadowMap.type = three.PCFSoftShadowMap;
+    const eyeY = head.avatarHeight - 0.2;
+    // Aim at the face instead of the origin (the feet), keeping the light's direction.
+    const direction = key.position.clone().normalize();
+    key.target.position.set(0, eyeY, 0);
+    key.position.copy(direction.multiplyScalar(3)).add(key.target.position);
+    head.scene.add(key.target);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    const camera = key.shadow.camera;
+    camera.left = -0.45;
+    camera.right = 0.45;
+    camera.top = 0.45;
+    camera.bottom = -0.6;
+    camera.near = 0.5;
+    camera.far = 6;
+    camera.updateProjectionMatrix();
+    root.traverse((object) => {
+      if ((object as InstanceType<typeof three.Mesh>).isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+  }
+
+  /**
+   * Put the camera exactly at the avatar's eye level, looking straight ahead, so the face is
+   * centred and eye contact needs no downward gaze. TalkingHead's own framing puts the camera at
+   * 2/3 of an estimated height plus an offset, which sits below the eyes for some models; the
+   * avatar then looks down at the camera and its upper lids follow, so it looks half asleep.
+   *
+   * TalkingHead (setView): cameraY_world = (1 - cameraY) * tan(fov/2) * z + k * avatarHeight, with
+   * z = viewDistance + cameraDistance; solved here for cameraY. avatarHeight = eye height + 0.2.
+   */
+  private cameraAtEyeLevel(head: TalkingHead): void {
+    try {
+      const view = head.viewName;
+      const factor = view === 'head' ? 4 / 5 : view === 'mid' ? 1 / 3 : view === 'full' ? 0 : 2 / 3;
+      const viewDistance = view === 'head' ? 2 : view === 'mid' ? 8 : view === 'full' ? 12 : 4.5;
+      const z = viewDistance + (head.opt.cameraDistance ?? 0);
+      const halfFov = Math.tan(((head.camera?.fov ?? 10) * Math.PI) / 360);
+      const eyeY = head.avatarHeight - 0.2;
+      if (!(z > 0) || !(halfFov > 0)) return;
+      // Stored in the options, not passed once: TalkingHead calls setView again on its own (e.g.
+      // on resize) and would otherwise fall back to its default framing.
+      head.opt.cameraY = 1 - (eyeY - factor * head.avatarHeight) / (halfFov * z);
+      head.setView(view);
+    } catch {
+      // Framing is cosmetic; keep TalkingHead's default if anything is unexpected.
+    }
+  }
+
+  /**
    * Custom moods are the built-in `neutral` mood with a different resting face. Strong enough to read
    * at a glance on a laptop screen, still a patient in a consultation, not a cartoon. `scared` keeps
    * the faster breathing of the built-in `fear` mood but not its wide head turns.
@@ -737,11 +869,13 @@ export class LocalAvatarProvider implements AvatarProvider {
     const neutral = head.animMoods.neutral;
     const fear = head.animMoods.fear;
     if (!neutral) return;
+    const eyelids = modelTuning(this.modelUrl).eyelidScale ?? 1;
     const derive = (baseline: Record<string, number>, anims = neutral.anims): TalkingHeadMood => ({
-      baseline: { ...neutral.baseline, ...baseline },
+      baseline: scaleEyelids({ ...neutral.baseline, ...baseline }, eyelids),
       speech: { ...neutral.speech },
       anims,
     });
+    if (eyelids !== 1) neutral.baseline = scaleEyelids(neutral.baseline, eyelids);
 
     // Guarded: lowered brows, narrowed eyes, pressed lips, gaze down and away.
     head.animMoods.guarded = derive({
@@ -793,6 +927,15 @@ export class LocalAvatarProvider implements AvatarProvider {
     const reaction = MOOD_REACTION[emotion];
     if (!reaction || !this.head) return;
     try {
+      if (modelTuning(this.modelUrl).gentleReactions) {
+        // Models whose lids close easily: show the reaction with the head and gaze instead.
+        if (emotion === 'worried') return;
+        if (emotion === 'guarded') {
+          const rect = this.head.nodeAvatar.getBoundingClientRect();
+          this.head.lookAt(rect.left + rect.width * 0.1, rect.top + rect.height * 0.4, 1200);
+          return;
+        }
+      }
       this.head.playGesture(reaction.gesture, reaction.seconds);
     } catch {
       // Older TalkingHead builds or a model without the needed blend shapes: the mood face still shows.

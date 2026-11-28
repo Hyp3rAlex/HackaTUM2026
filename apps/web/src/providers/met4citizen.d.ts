@@ -71,8 +71,21 @@ declare module '@met4citizen/talkinghead' {
     stateName: string;
     /** Name of the active mood. (`getMood()` returns the configured start mood instead.) */
     moodName: string;
+    /** Active camera view: 'head' | 'upper' | 'mid' | 'full'. */
+    viewName: 'full' | 'mid' | 'upper' | 'head';
+    /** Estimated from the eye level on load: eye height + 0.2 m. */
+    avatarHeight: number;
+    camera: { fov: number; position: { y: number } } | null;
     armature: unknown;
-    renderer: { info: { render: { frame: number } } } | null;
+    renderer: { info: { render: { frame: number } }; toneMappingExposure: number; shadowMap: { enabled: boolean; type: number } } | null;
+    /** The key light (THREE.DirectionalLight). */
+    lightDirect: unknown;
+    /** The loaded avatar's root object (THREE.Object3D). */
+    armature: unknown;
+    scene: { add(object: unknown): void; environmentIntensity?: number } | null;
+    setLighting(options: Record<string, number>): void;
+    lookAt(x: number, y: number, ms: number): void;
+    nodeAvatar: HTMLElement;
 
     showAvatar(avatar: TalkingHeadAvatar, onprogress?: ((event: ProgressEvent) => void) | null): Promise<void>;
     setView(view: 'full' | 'mid' | 'upper' | 'head', options?: Record<string, unknown> | null): void;

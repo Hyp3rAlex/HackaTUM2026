@@ -137,19 +137,23 @@
   min-height: 0;
   border-radius: var(--radius);
   overflow: hidden;
-  background: #dfe8f4;
+  background: #cbb9a3;
   box-shadow: var(--shadow-soft);
   isolation: isolate;
 }
 
-/* A quiet consulting room made of two gradients: soft daylight on a wall, and a floor line. */
+/* An out-of-focus living room behind the patient (she is on a video call from home): warm lamp
+   glow on the left, daylight from a window on the right, a darker floor. Pure CSS, no image.
+   (Scene by Petra.) */
 .studio-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse 70% 55% at 22% 18%, rgb(255 255 255 / 85%) 0%, transparent 70%),
-    linear-gradient(180deg, #e9f0fa 0%, #dbe6f5 62%, #c9d6ea 62.2%, #d4dfef 100%);
+    radial-gradient(circle at 16% 24%, rgb(255 222 176 / 75%), transparent 34%),
+    radial-gradient(ellipse at 86% 28%, rgb(226 236 244 / 80%), transparent 40%),
+    radial-gradient(ellipse at 60% 8%, rgb(246 236 222 / 60%), transparent 45%),
+    linear-gradient(180deg, #d8c9b5 0%, #cbb9a3 52%, #a8927c 100%);
 }
 
 .studio-canvas {
