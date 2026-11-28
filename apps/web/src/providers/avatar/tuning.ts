@@ -17,9 +17,7 @@ export interface ModelTuning {
  * with screenshots at 0, -0.15 and +0.15) and her lids close about twice as far per unit.
  */
 const ELENA_MPFB: ModelTuning = {
-  // mouthClose 0.15: the MPFB lips leave a sub-millimetre gap at rest, which the front lighting
-  // shows as a line of teeth, and PP/B/M and U never sealed while speaking (checked frozen).
-  baseline: { headRotateX: -0.15, eyeBlinkLeft: 0.12, eyeBlinkRight: 0.12, mouthClose: 0.15 },
+  baseline: { headRotateX: -0.15, eyeBlinkLeft: 0.12, eyeBlinkRight: 0.12 },
   eyelidScale: 0.3,
   gentleReactions: true,
 };
