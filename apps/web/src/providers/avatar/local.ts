@@ -570,9 +570,9 @@ export class LocalAvatarProvider implements AvatarProvider {
   }
 
   /**
-   * Hair cards look like a cut-out sheet with a plain material. Instead: alpha to coverage (smooth,
-   * fine strand edges with the renderer's multisampling instead of a hard cut-out), an anisotropic
-   * highlight stretched along the strands, a little sheen, and slightly glossier strands.
+   * Hair cards look like a cut-out sheet. Alpha to coverage gives smooth, fine strand edges with the
+   * renderer's multisampling instead of a hard cut-out. A strand highlight (anisotropy, sheen) was
+   * tried and removed: on flat cards it produced white patches when the head turned.
    */
   private hairLook(head: TalkingHead, three: typeof import('three')): void {
     const root = head.armature as InstanceType<typeof three.Object3D> | undefined;
@@ -586,20 +586,16 @@ export class LocalAvatarProvider implements AvatarProvider {
         map: old.map,
         color: old.color,
         side: three.DoubleSide,
-        alphaTest: 0.25,
+        // Smooth strand edges via multisampling. A lower threshold showed the texture's light
+        // edge pixels as white fringes when the head turned.
+        alphaTest: 0.35,
         alphaToCoverage: true,
-        roughness: 0.62,
+        // Almost no reflection: hair cards are flat, so any highlight lights up a whole card as a
+        // white patch when it faces the light (seen when she turns her head).
+        roughness: 0.75,
         metalness: 0,
-        // Subtle: strong values look metallic and show the flat cards as facets.
-        specularIntensity: 0.3,
-        specularColor: new three.Color(1, 0.9, 0.8),
-        // Strands run along the card's V direction, so the highlight is stretched that way.
-        anisotropy: 0.5,
-        anisotropyRotation: Math.PI / 2,
-        sheen: 0.12,
-        sheenRoughness: 0.6,
-        sheenColor: new three.Color(0.3, 0.2, 0.13),
-        envMapIntensity: 0.35,
+        specularIntensity: 0.05,
+        envMapIntensity: 0.3,
       });
       old.dispose();
     });
