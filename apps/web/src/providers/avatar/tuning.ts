@@ -16,11 +16,20 @@ export interface ModelTuning {
  * Per-model tuning. Elena's MPFB export tilts her head forward (headRotateX -0.15 lifts it; checked
  * with screenshots at 0, -0.15 and +0.15) and her lids close about twice as far per unit.
  */
+const ELENA_MPFB: ModelTuning = {
+  baseline: { headRotateX: -0.15, eyeBlinkLeft: 0.12, eyeBlinkRight: 0.12 },
+  eyelidScale: 0.3,
+  gentleReactions: true,
+};
+
 const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   // eyeBlink* in a TalkingHead avatar baseline is both the resting lid value and the factor with
   // which lowered brows and gaze pull the lids down (default 1: "guarded" brows closed her eyes).
   // 0.12 matches her natural resting value, so the only effect is a much weaker pull.
-  'elena.glb': { baseline: { headRotateX: -0.15, eyeBlinkLeft: 0.12, eyeBlinkRight: 0.12 }, eyelidScale: 0.3, gentleReactions: true },
+  'elena.glb': ELENA_MPFB,
+  // Elena v2 is built with the same MPFB base and export pipeline, so the same tuning applies.
+  'elena-v2.glb': ELENA_MPFB,
+  'elena-v2-reference.glb': ELENA_MPFB,
 };
 
 export function modelTuning(modelUrl: string | null): ModelTuning {

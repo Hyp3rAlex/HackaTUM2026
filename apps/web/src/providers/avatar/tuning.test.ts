@@ -11,6 +11,7 @@ describe('avatar model tuning', () => {
   it('finds tuning by file name and leaves other models untouched', () => {
     expect(modelTuning('/avatars/elena.glb?v=2').eyelidScale).toBeLessThan(1);
     expect(modelTuning('/avatars/elena.glb').baseline).toMatchObject({ headRotateX: -0.15, eyeBlinkLeft: 0.12 });
+    expect(modelTuning('/avatars/elena-v2.glb')).toEqual(modelTuning('/avatars/elena.glb'));
     expect(modelTuning('/avatars/mpfb.glb')).toEqual({});
     expect(modelTuning(null)).toEqual({});
   });
