@@ -83,17 +83,22 @@ export async function chatJson(options: OpenAiOptions, request: ChatJsonRequest,
   };
   if (options.reasoningEffort) body.reasoning_effort = options.reasoningEffort;
 
-  let response: Response;
-  try {
-    response = await doFetch(`${options.baseUrl ?? 'https://api.openai.com'}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${options.apiKey}` },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(options.timeoutMs),
-    });
-  } catch (error) {
-    const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-    throw new LlmError(timedOut ? `OpenAI call timed out after ${options.timeoutMs} ms.` : 'OpenAI could not be reached.');
+  let response: Response | undefined;
+  const deadline = Date.now() + options.timeoutMs;
+  // One quick retry when the connection itself fails (not on a timeout or an HTTP error).
+  for (let attempt = 0; !response; attempt += 1) {
+    try {
+      response = await doFetch(`${options.baseUrl ?? 'https://api.openai.com'}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${options.apiKey}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
+      });
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+      if (timedOut) throw new LlmError(`OpenAI call timed out after ${options.timeoutMs} ms.`);
+      if (attempt >= 1 || deadline - Date.now() < 1000) throw new LlmError('OpenAI could not be reached.');
+    }
   }
   if (!response.ok) {
     let detail = '';

@@ -587,21 +587,67 @@ export class PatientSession {
     };
     const factIds = used.filter((id) => offered.get(id)?.kind !== 'vague' && present(id));
     const vagueFactIds = used.filter((id) => offered.get(id)?.kind === 'vague');
-    const firstKind = factIds.length > 0 ? offered.get(factIds[0]!)?.kind ?? 'fact' : vagueFactIds.length > 0 ? 'vague' : record.interpretation.isQuestion ? 'unknown' : 'acknowledgement';
-    record.patient.segments = [
-      {
-        index: 0,
-        kind: firstKind,
-        text,
-        factIds,
-        vagueFactIds,
-        // Keep what the student asked for but could not have yet, for the instructor view.
-        lockedFactIds: [...new Set(record.patient.segments.flatMap((segment) => segment.lockedFactIds))],
-        heard: 'pending',
-      },
-    ];
+    const fallbackKind = vagueFactIds.length > 0 ? 'vague' : record.interpretation.isQuestion ? 'unknown' : 'acknowledgement';
+    record.patient.segments = this.sentenceSegments(text, {
+      factIds,
+      vagueFactIds,
+      // Keep what the student asked for but could not have yet, for the instructor view.
+      lockedFactIds: [...new Set(record.patient.segments.flatMap((segment) => segment.lockedFactIds))],
+      kindOf: (id) => (offered.get(id)?.kind === 'negative' ? 'negative' : 'fact'),
+      fallbackKind,
+    });
     record.patient.text = text;
     record.patient.source = 'llm';
+  }
+
+  /**
+   * Split a model-written reply into spoken sentences, so speech for the first sentence can start
+   * while the rest is still being synthesised. Each fact belongs to the first sentence that
+   * contains one of its leak terms (else the first sentence), so an interruption credits exactly
+   * what was heard. Fragments of one or two words ride along with the next sentence.
+   */
+  private sentenceSegments(
+    text: string,
+    parts: {
+      factIds: readonly string[];
+      vagueFactIds: readonly string[];
+      lockedFactIds: readonly string[];
+      kindOf: (factId: string) => LedgerSegment['kind'];
+      fallbackKind: LedgerSegment['kind'];
+    },
+  ): LedgerSegment[] {
+    const raw = text.split(/(?<=[.!?…])\s+/).map((sentence) => sentence.trim()).filter(Boolean);
+    const sentences: string[] = [];
+    let carry = '';
+    for (const sentence of raw) {
+      const joined = carry ? `${carry} ${sentence}` : sentence;
+      if (joined.split(/\s+/).length <= 2) carry = joined;
+      else {
+        sentences.push(joined);
+        carry = '';
+      }
+    }
+    if (carry) {
+      if (sentences.length > 0) sentences[sentences.length - 1] += ` ${carry}`;
+      else sentences.push(carry);
+    }
+    const home = (id: string): number => {
+      const terms = this.loaded.ruleByFactId.get(id)?.leakTerms ?? [];
+      const found = sentences.findIndex((sentence) => terms.some((term) => containsTerm(sentence, term)));
+      return found < 0 ? 0 : found;
+    };
+    return sentences.map((sentence, index) => {
+      const factIds = parts.factIds.filter((id) => home(id) === index);
+      return {
+        index,
+        kind: factIds.length > 0 ? parts.kindOf(factIds[0]!) : index === 0 ? parts.fallbackKind : 'aside',
+        text: sentence,
+        factIds,
+        vagueFactIds: index === 0 ? [...parts.vagueFactIds] : [],
+        lockedFactIds: index === 0 ? [...parts.lockedFactIds] : [],
+        heard: 'pending',
+      };
+    });
   }
 
   /** Everyday details from the case biography, in this persona's wording. */
@@ -639,19 +685,15 @@ export class PatientSession {
       record.validation.flags.push(...found.map((flag) => `composed:llm_rejected:${flag}`));
       return;
     }
-    // One spoken segment that carries everything the plan communicates.
     const first = segments.find((segment) => segment.factIds.length > 0) ?? segments[0]!;
-    record.patient.segments = [
-      {
-        index: 0,
-        kind: first.kind,
-        text,
-        factIds: [...saying],
-        vagueFactIds: [...new Set(segments.flatMap((segment) => segment.vagueFactIds))],
-        lockedFactIds: [...new Set(segments.flatMap((segment) => segment.lockedFactIds))],
-        heard: 'pending',
-      },
-    ];
+    const kindById = new Map(segments.flatMap((segment) => segment.factIds.map((id) => [id, segment.kind] as const)));
+    record.patient.segments = this.sentenceSegments(text, {
+      factIds: [...saying],
+      vagueFactIds: [...new Set(segments.flatMap((segment) => segment.vagueFactIds))],
+      lockedFactIds: [...new Set(segments.flatMap((segment) => segment.lockedFactIds))],
+      kindOf: (id) => kindById.get(id) ?? 'fact',
+      fallbackKind: first.kind,
+    });
     record.patient.text = text;
     record.patient.source = 'llm';
   }

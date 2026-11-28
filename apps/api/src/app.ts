@@ -145,7 +145,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
           : undefined,
     });
     store.add(session);
-    if (deps.speech.available) deps.speech.warm(personaLines(loaded, body.personaId), session.voice.local, session.voice.speed);
+    if (deps.speech.available) {
+      // Mock mode speaks the case's own lines, so pre-synthesise them. Live mode words every reply
+      // fresh; pre-synthesising would only keep the voice busy while real replies wait.
+      const lines = live ? [loaded.personaById.get(body.personaId)?.openingLine ?? ''] : personaLines(loaded, body.personaId);
+      deps.speech.warm(lines.filter(Boolean), session.voice.local, session.voice.speed);
+    }
     return reply.status(201).send(session.toSessionView());
   });
 

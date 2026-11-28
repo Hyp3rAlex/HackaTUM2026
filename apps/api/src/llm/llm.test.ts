@@ -71,6 +71,21 @@ describe('OpenAI client', () => {
     expect(logged).toEqual([expect.stringMatching(/^phraser: OpenAI could not access the model|^phraser: OpenAI could not find/)]);
   });
 
+  it('retries once when the connection fails, but not after that', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls += 1;
+      if (calls === 1) throw new TypeError('fetch failed');
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await chatJson(options(flaky), { system: '', user: '', schemaName: 'x', schema: {} })).toEqual({ ok: true });
+    expect(calls).toBe(2);
+    const down = (async () => {
+      throw new TypeError('fetch failed');
+    }) as unknown as typeof fetch;
+    await expect(chatJson(options(down), { system: '', user: '', schemaName: 'x', schema: {} })).rejects.toThrow(/could not be reached/);
+  });
+
   it('stops calling once the budget is used up', async () => {
     const fake = fakeFetch({ ok: true });
     const budget = new CallBudget(1);
@@ -159,6 +174,14 @@ describe('live mode through the API', () => {
       payload: { clientEventId: 'evt-live-123456', text: 'When did it start?' },
     });
     expect(TurnView.parse(reply.json()).patient.text).toBe('Hm. Since Tuesday.');
+  });
+
+  it('live mode pre-synthesises only the opening line, so real replies do not wait for the voice', async () => {
+    const warmed: string[] = [];
+    const speech = { available: true, synthesize: async () => Buffer.from('RIFF'), warm: (lines: readonly string[]) => void warmed.push(...lines) };
+    const app = buildApp({ cases, speech, llm: { phraser: { phrase: async (r) => r.segments.map((x) => x.text) } } });
+    await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
+    expect(warmed).toEqual([loaded.personaById.get('downplayer')?.openingLine]);
   });
 
   it('config: no key or VIP_LLM=off means mock mode, and the key is never echoed', () => {

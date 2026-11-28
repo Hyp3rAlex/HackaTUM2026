@@ -80,8 +80,9 @@ describe('composed replies (live mode, fake model)', () => {
     const s = session();
     const turn = await s.submitTurnAsync(request('When did it start?'), { phraser: composer('Um, this morning. About four hours ago, it just came on suddenly.') });
     expect(turn.patient.source).toBe('llm');
-    expect(turn.patient.segments).toHaveLength(1);
-    expect(turn.patient.segments[0]?.factIds).toEqual(['pc_onset']);
+    // Spoken sentence by sentence; the fact sits in the sentence that says it.
+    expect(turn.patient.segments.map((segment) => segment.text)).toEqual(['Um, this morning.', 'About four hours ago, it just came on suddenly.']);
+    expect(turn.patient.segments.flatMap((segment) => segment.factIds)).toEqual(['pc_onset']);
   });
 
   it('answers an off-script question from the backstory without inventing medicine', async () => {
@@ -126,10 +127,25 @@ describe('single-call responder (live mode, fake model)', () => {
       responder: responder({ reply: 'Um, this morning, maybe four hours ago. It came on quite suddenly.', usedFactIds: ['pc_onset', 'pc_severity'], topics: ['onset'], acts: ['closed_question'] }),
     });
     expect(turn.patient.source).toBe('llm');
-    expect(turn.patient.segments).toHaveLength(1);
+    expect(turn.patient.segments).toHaveLength(2);
     // pc_severity was claimed but is not in the reply: not credited.
     expect(turn.disclosure.communicatedFactIds).toEqual(['pc_onset']);
     expect(turn.interpretation.topics).toEqual(['onset']);
+  });
+
+  it('credits a fact only once the sentence that says it has been heard', async () => {
+    const reply = "Sorry, I'm a bit slow today. It started this morning, about four hours ago.";
+    const spoken = { ...request('When did it start?'), delivery: 'audio' as const };
+    const cut = session();
+    const early = await cut.submitTurnAsync(spoken, { responder: responder({ reply, usedFactIds: ['pc_onset'], topics: ['onset'] }) });
+    expect(early.patient.segments).toHaveLength(2);
+    cut.reportPlayback(early.turnId, { status: 'interrupted', heardSegments: 1 });
+    expect(cut.toInstructorView().facts.find((fact) => fact.factId === 'pc_onset')?.status).not.toBe('disclosed');
+
+    const full = session();
+    const turn = await full.submitTurnAsync({ ...spoken, clientEventId: `r-${counter++}-xxxxxxxx` }, { responder: responder({ reply, usedFactIds: ['pc_onset'], topics: ['onset'] }) });
+    full.reportPlayback(turn.turnId, { status: 'ended', heardSegments: 2 });
+    expect(full.toInstructorView().facts.find((fact) => fact.factId === 'pc_onset')?.status).toBe('disclosed');
   });
 
   it('never offers a locked fact, only a topic to avoid with its deflection', async () => {
