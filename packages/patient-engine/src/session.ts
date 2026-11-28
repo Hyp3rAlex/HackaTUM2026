@@ -21,8 +21,8 @@ import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './cas
 import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
 import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
 import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
-import { type ConversationLine, type TurnHelpers, sanitizeInterpretation } from './llm';
-import { median, normalize, percentile } from './text';
+import { type ConversationLine, type RespondRequest, type RespondResult, type ResponderFact, type TurnHelpers, sanitizeInterpretation } from './llm';
+import { containsTerm, median, normalize, percentile } from './text';
 import { coachingTips } from './coaching';
 import { type ValidationContext, validateReply } from './validator';
 
@@ -294,6 +294,7 @@ export class PatientSession {
 
     const context = this.interpretationContext();
     const ruleBased = this.interpreter.interpret(request.text, this.loaded, context);
+    if (helpers.responder) return this.runSingleCallTurn(request, helpers.responder, ruleBased, started, epoch);
     let interpretation = ruleBased;
     const flags: string[] = [];
     if (helpers.interpreter) {
@@ -456,6 +457,153 @@ export class PatientSession {
    * Replace segment wording with the phraser's version where it passes the same checks as the
    * template. The facts a segment carries never change, only how it is said.
    */
+  /**
+   * One model call per turn: the model reads the student AND writes the reply, from the facts the
+   * patient may use at the trust held BEFORE this turn (so a fact unlocks one turn after trust is
+   * earned). Emotion, disclosure bookkeeping and validation then run exactly as for any turn; if
+   * the reply fails a check, the template reply planned from the same interpretation is used.
+   */
+  private async runSingleCallTurn(
+    request: SubmitTurnRequest,
+    responder: NonNullable<TurnHelpers['responder']>,
+    ruleBased: Interpretation,
+    started: number,
+    epoch: number,
+  ): Promise<TurnRecord> {
+    const flags: string[] = [];
+    const snapshot = this.responderFacts();
+    let result: RespondResult | undefined;
+    try {
+      result = await responder.respond(this.respondRequest(request.text, snapshot));
+    } catch {
+      flags.push('llm_responder_failed');
+    }
+    this.assertSameEpoch(epoch);
+
+    let interpretation = ruleBased;
+    if (result) {
+      interpretation = sanitizeInterpretation(
+        {
+          topics: Array.isArray(result.topics) ? result.topics : [],
+          acts: (Array.isArray(result.acts) ? result.acts : []) as Interpretation['acts'],
+          evidence: {},
+          isQuestion: Boolean(result.isQuestion),
+          injection: Boolean(result.injection),
+          jargonTerms: Array.isArray(result.jargonTerms) ? result.jargonTerms : [],
+          followUp: false,
+        },
+        this.loaded,
+        ruleBased,
+      );
+    }
+    const record = this.recordTurn(request, interpretation, started, flags);
+    // Attempts to break the role always get the scripted in-character reply.
+    if (result && !interpretation.injection) this.applyResponse(record, result, snapshot);
+    return this.finishTurn(record, request, started);
+  }
+
+  /** The facts the patient may use right now, keyed by id, in the wording the case allows. */
+  private responderFacts(): Map<string, ResponderFact> {
+    const facts = new Map<string, ResponderFact>();
+    for (const rule of this.loaded.data.interview.rules) {
+      const id = rule.factId;
+      if (isLocked(rule, this.emotion.trust)) continue;
+      const said = this.communicated.has(id);
+      const vague = layFor(rule.vague, this.persona.id);
+      if (!said && vague !== undefined && !this.hinted.has(id) && this.emotion.openness < this.disclosureConfig.skipVagueAtOpenness) {
+        facts.set(id, { id, kind: 'vague', text: vague, alreadySaid: false });
+        continue;
+      }
+      const negative = this.loaded.factById.get(id)?.polarity === 'negative';
+      const text = (said ? layFor(rule.repeat, this.persona.id) : undefined) ?? layFor(rule.lay, this.persona.id) ?? '';
+      facts.set(id, { id, kind: negative ? 'negative' : 'fact', text, alreadySaid: said });
+    }
+    return facts;
+  }
+
+  private respondRequest(studentText: string, facts: Map<string, ResponderFact>): RespondRequest {
+    const { interview } = this.loaded.data;
+    const avoid = interview.rules
+      .filter((rule) => isLocked(rule, this.emotion.trust))
+      .map((rule) => ({
+        topic: rule.topics.map((key) => this.loaded.topicByKey.get(key)?.label ?? key).join(' / '),
+        deflection: layFor(rule.deflection, this.persona.id) ?? '',
+      }));
+    return {
+      patientName: this.loaded.data.clinical.patient.name,
+      persona: { label: this.persona.label, description: this.persona.description, voiceStyle: this.persona.voice.style },
+      profile: this.persona.profile,
+      styleExamples: this.persona.styleExamples,
+      backstory: this.backstoryLines(),
+      emotion: labelFor(this.emotion),
+      recent: this.recentLines(),
+      studentText,
+      topics: interview.topics.map(({ key, label }) => ({ key, label })),
+      facts: [...facts.values()],
+      avoid,
+    };
+  }
+
+  /**
+   * Accept the model's reply only if every check passes:
+   *  - it uses only facts that were offered AND are still unlocked after this turn's emotion change;
+   *  - it mentions no other fact the student has not heard (leak terms);
+   *  - numbers come from the used facts, the backstory or earlier replies; no forbidden terms.
+   * A fact counts as communicated only if the reply really contains it (one of its leak terms).
+   */
+  private applyResponse(record: TurnRecord, result: RespondResult, offered: Map<string, ResponderFact>): void {
+    const text = typeof result.reply === 'string' ? result.reply.trim() : '';
+    if (!text) {
+      record.validation.flags.push('llm_responder_shape');
+      return;
+    }
+    const used = [...new Set(Array.isArray(result.usedFactIds) ? result.usedFactIds : [])].filter((id) => offered.has(id));
+    const nowLocked = used.filter((id) => {
+      const rule = this.loaded.ruleByFactId.get(id);
+      return rule ? isLocked(rule, this.emotion.trust) : true;
+    });
+    if (nowLocked.length > 0) {
+      record.validation.flags.push(...nowLocked.map((id) => `responder:locked_after_turn:${id}`));
+      return;
+    }
+    const usedSet = new Set(used);
+    const unearned = this.loaded.data.interview.rules
+      .filter((rule) => !usedSet.has(rule.factId) && !this.communicated.has(rule.factId))
+      .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
+    const said = this.turns.filter((turn) => turn.seq < record.seq && turn.status !== 'cancelled').map((turn) => turn.patient.text);
+    const found = validateReply(text, {
+      forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
+      protectedFacts: unearned,
+      authorizedTexts: [...used.map((id) => offered.get(id)?.text ?? ''), ...this.backstoryLines(), ...said],
+      maxWords: this.limits.maxReplyWords,
+    });
+    if (found.length > 0) {
+      record.validation.flags.push(...found.map((flag) => `responder:llm_rejected:${flag}`));
+      return;
+    }
+    const present = (id: string) => {
+      const terms = this.loaded.ruleByFactId.get(id)?.leakTerms ?? [];
+      return terms.length === 0 || terms.some((term) => containsTerm(text, term));
+    };
+    const factIds = used.filter((id) => offered.get(id)?.kind !== 'vague' && present(id));
+    const vagueFactIds = used.filter((id) => offered.get(id)?.kind === 'vague');
+    const firstKind = factIds.length > 0 ? offered.get(factIds[0]!)?.kind ?? 'fact' : vagueFactIds.length > 0 ? 'vague' : record.interpretation.isQuestion ? 'unknown' : 'acknowledgement';
+    record.patient.segments = [
+      {
+        index: 0,
+        kind: firstKind,
+        text,
+        factIds,
+        vagueFactIds,
+        // Keep what the student asked for but could not have yet, for the instructor view.
+        lockedFactIds: [...new Set(record.patient.segments.flatMap((segment) => segment.lockedFactIds))],
+        heard: 'pending',
+      },
+    ];
+    record.patient.text = text;
+    record.patient.source = 'llm';
+  }
+
   /** Everyday details from the case biography, in this persona's wording. */
   private backstoryLines(): string[] {
     return this.loaded.data.interview.biography

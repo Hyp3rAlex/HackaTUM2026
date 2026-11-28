@@ -1375,7 +1375,7 @@
       {
         "id": "elena",
         "label": "Elena",
-        "description": "Polite, articulate and openly anxious; calls herself a little bit hypochondriac. Speaks in full, slightly hesitant sentences with fillers (\"um\", \"to be honest\", \"I don't know how to describe it\"), apologises, and asks whether things are relevant. English is not her first language.",
+        "description": "Polite, articulate and openly anxious; tends to worry a lot about her health. Speaks in full, slightly hesitant sentences with fillers (\"um\", \"to be honest\", \"I don't know how to describe it\"), apologises, and asks whether things are relevant. English is not her first language.",
         "start": {
           "trust": 0.45,
           "anxiety": 0.65,

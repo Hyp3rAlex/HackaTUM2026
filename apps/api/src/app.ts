@@ -76,8 +76,8 @@ function sameKey(a: string, b: string): boolean {
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024 });
-  const live = Boolean(deps.llm?.interpreter || deps.llm?.phraser);
-  const helpers: TurnHelpers = live ? { interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
+  const live = Boolean(deps.llm?.responder || deps.llm?.interpreter || deps.llm?.phraser);
+  const helpers: TurnHelpers = live ? { responder: deps.llm?.responder, interpreter: deps.llm?.interpreter, phraser: deps.llm?.phraser } : {};
   const store = new SessionStore(deps.maxSessions ?? 50, deps.sessionTtlMs ?? 2 * 60 * 60 * 1000);
 
   /** Store a finished exam. A failing disk must never break the consultation itself. */

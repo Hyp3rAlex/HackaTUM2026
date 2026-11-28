@@ -5,7 +5,7 @@ import { type AppDeps, buildApp } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
-import { LlmComposer, LlmInterpreter } from './llm/helpers';
+import { LlmComposer, LlmInterpreter, LlmResponder } from './llm/helpers';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
 import { KokoroSpeech, NoSpeech } from './tts';
 
@@ -31,11 +31,15 @@ if (config.llm) {
   const budget = new CallBudget(config.llm.maxCalls);
   // The key is never part of these messages; the turn itself falls back to the pre-written wording.
   const logLlm = (helper: string, message: string) => console.warn(`[llm] ${helper} failed, using fallback: ${message}`);
-  llm = {
-    interpreter: config.llm.interpreter ? new LlmInterpreter(options, budget, logLlm) : undefined,
-    phraser: config.llm.phraser ? new LlmComposer(options, budget, logLlm) : undefined,
-    describe: () => `${config.llm?.model}, ${budget.count}/${budget.limit} calls used`,
-  };
+  const describe = () => `${config.llm?.model}, ${budget.count}/${budget.limit} calls used`;
+  // Default: one call per turn. VIP_LLM_CALLS=two keeps the separate interpreter and phraser.
+  llm = config.llm.singleCall
+    ? { responder: new LlmResponder(options, budget, logLlm), describe }
+    : {
+        interpreter: config.llm.interpreter ? new LlmInterpreter(options, budget, logLlm) : undefined,
+        phraser: config.llm.phraser ? new LlmComposer(options, budget, logLlm) : undefined,
+        describe,
+      };
 }
 
 const app = buildApp({
@@ -53,7 +57,7 @@ const app = buildApp({
 await app.listen({ host: config.host, port: config.port });
 console.log(`[api] http://${config.host}:${config.port}  cases: ${[...cases.keys()].join(', ')}`);
 if (config.llm) {
-  const parts = [config.llm.interpreter && 'interpreter', config.llm.phraser && 'phraser'].filter(Boolean).join(' + ');
+  const parts = config.llm.singleCall ? 'one call per turn' : [config.llm.interpreter && 'interpreter', config.llm.phraser && 'phraser'].filter(Boolean).join(' + ');
   console.log(`[api] mode: LIVE (${config.llm.model}: ${parts || 'no helpers'}; max ${config.llm.maxCalls} calls). local voice: ${ttsReady ? 'on' : 'off'}`);
 } else {
   console.log(`[api] mode: MOCK (deterministic engine${config.hasOpenAiKey ? ', VIP_LLM=off' : ''}).  local voice: ${ttsReady ? 'on' : 'off'}`);

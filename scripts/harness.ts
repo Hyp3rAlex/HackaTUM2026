@@ -18,7 +18,7 @@ import {
 } from '../packages/patient-engine/src/index';
 import { loadCases } from '../apps/api/src/cases';
 import { loadConfig } from '../apps/api/src/config';
-import { LlmComposer, LlmInterpreter } from '../apps/api/src/llm/helpers';
+import { LlmComposer, LlmInterpreter, LlmResponder } from '../apps/api/src/llm/helpers';
 import { CallBudget } from '../apps/api/src/llm/openai';
 
 // ---- student styles ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@ async function main(): Promise<void> {
     const estimated = runs * 2 * Object.keys(STYLES).length * turnsPerRun * 2;
     budget = new CallBudget(Math.min(config.llm.maxCalls, estimated));
     const options = { apiKey: config.llm.apiKey, model: config.llm.model, reasoningEffort: config.llm.reasoningEffort, baseUrl: config.llm.baseUrl, timeoutMs: config.llm.timeoutMs };
-    helpers = { interpreter: new LlmInterpreter(options, budget), phraser: new LlmComposer(options, budget) };
+    helpers = config.llm.singleCall ? { responder: new LlmResponder(options, budget) } : { interpreter: new LlmInterpreter(options, budget), phraser: new LlmComposer(options, budget) };
     console.log(`LIVE: ${config.llm.model}, at most ${budget.limit} calls.`);
   }
 

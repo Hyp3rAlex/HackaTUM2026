@@ -55,8 +55,53 @@ export interface ReplyPhraser {
   compose?(request: ComposeRequest): Promise<string>;
 }
 
+/** A fact the patient may use this turn, in the wording the case allows. */
+export interface ResponderFact {
+  id: string;
+  /** fact/negative: may be told in full; vague: only this evasive answer may be given for now. */
+  kind: 'fact' | 'negative' | 'vague';
+  text: string;
+  /** The student has already heard it; refer back instead of repeating it. */
+  alreadySaid: boolean;
+}
+
+/**
+ * Everything a single-call responder sees. Facts locked at the current trust are NOT in `facts`;
+ * only their topic label and an evasive deflection are, so the model can dodge without knowing.
+ */
+export interface RespondRequest {
+  patientName: string;
+  persona: { label: string; description: string; voiceStyle: string };
+  profile?: string;
+  styleExamples: readonly string[];
+  backstory: readonly string[];
+  emotion: EmotionLabel;
+  recent: readonly ConversationLine[];
+  studentText: string;
+  topics: readonly { key: string; label: string }[];
+  facts: readonly ResponderFact[];
+  avoid: readonly { topic: string; deflection: string }[];
+}
+
+/** One model call: understand the student AND write the reply. The session checks all of it. */
+export interface RespondResult {
+  reply: string;
+  usedFactIds: string[];
+  topics: string[];
+  acts: string[];
+  isQuestion: boolean;
+  injection: boolean;
+  jargonTerms: string[];
+}
+
+export interface PatientResponder {
+  respond(request: RespondRequest): Promise<RespondResult>;
+}
+
 /** Optional model helpers for one turn. Absent members mean "use the deterministic path". */
 export interface TurnHelpers {
+  /** Preferred: one call per turn. When present, `interpreter` and `phraser` are not used. */
+  responder?: PatientResponder;
   interpreter?: AsyncQuestionInterpreter;
   phraser?: ReplyPhraser;
 }

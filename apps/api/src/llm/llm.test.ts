@@ -5,7 +5,7 @@ import { buildApp } from '../app';
 import { loadCases } from '../cases';
 import { loadConfig } from '../config';
 import { NoSpeech } from '../tts';
-import { LlmInterpreter, LlmPhraser } from './helpers';
+import { LlmInterpreter, LlmPhraser, LlmResponder } from './helpers';
 import { CallBudget, LlmError, type OpenAiOptions, chatJson } from './openai';
 
 const cases = loadCases(fileURLToPath(new URL('../../../../cases', import.meta.url)));
@@ -107,6 +107,34 @@ describe('model helpers', () => {
     });
     expect(result).toEqual(['Well, since Tuesday.']);
     expect(String(fake.calls[0]!.init.body)).not.toMatch(/sixty-one|father|Ramipril/i);
+  });
+});
+
+describe('single-call responder', () => {
+  it('offers only the given facts in the schema and returns the parsed turn', async () => {
+    const fake = fakeFetch({ topics: ['onset'], acts: ['open_question'], isQuestion: true, injection: false, jargonTerms: [], usedFactIds: ['pc_onset'], reply: 'Since Tuesday, really.' });
+    const result = await new LlmResponder(options(fake.impl)).respond({
+      patientName: 'Klaus Becker',
+      persona: { label: 'The downplayer', description: 'dry', voiceStyle: 'gruff' },
+      styleExamples: [],
+      backstory: ['I drive a bus.'],
+      emotion: 'neutral',
+      recent: [],
+      studentText: 'When did it start?',
+      topics: [{ key: 'onset', label: 'When it started' }],
+      facts: [{ id: 'pc_onset', kind: 'fact', text: 'Since Tuesday.', alreadySaid: false }],
+      avoid: [{ topic: 'Family history', deflection: "I'd rather not get into the family stuff." }],
+    });
+    expect(result.reply).toBe('Since Tuesday, really.');
+    const body = JSON.parse(String(fake.calls[0]!.init.body));
+    expect(body.response_format.json_schema.schema.properties.usedFactIds.items.enum).toEqual(['pc_onset']);
+    expect(String(fake.calls[0]!.init.body)).not.toMatch(/sixty-one|father|Ramipril/i);
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it('config: one call per turn is the default; VIP_LLM_CALLS=two restores the separate helpers', () => {
+    expect(loadConfig({ OPENAI_API_KEY: SECRET }).llm?.singleCall).toBe(true);
+    expect(loadConfig({ OPENAI_API_KEY: SECRET, VIP_LLM_CALLS: 'two' }).llm?.singleCall).toBe(false);
   });
 });
 

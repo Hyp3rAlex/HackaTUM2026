@@ -16,6 +16,8 @@ const Env = z.object({
   VIP_LLM: z.enum(['auto', 'off']).default('auto'),
   VIP_LLM_INTERPRETER: z.enum(['on', 'off']).default('on'),
   VIP_LLM_PHRASER: z.enum(['on', 'off']).default('on'),
+  /** `single`: one model call per turn (reads the student and writes the reply). `two`: separate calls. */
+  VIP_LLM_CALLS: z.enum(['single', 'two']).default('single'),
   /** Chat model for both helpers. Check that the key includes it. */
   OPENAI_TEXT_MODEL: z.string().min(1).default('gpt-4.1-mini'),
   /** Only for reasoning models, e.g. `minimal` or `low`. */
@@ -43,6 +45,7 @@ export interface LlmConfig {
   maxCalls: number;
   interpreter: boolean;
   phraser: boolean;
+  singleCall: boolean;
 }
 
 export interface Config {
@@ -84,6 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
             maxCalls: parsed.VIP_LLM_MAX_CALLS,
             interpreter: parsed.VIP_LLM_INTERPRETER === 'on',
             phraser: parsed.VIP_LLM_PHRASER === 'on',
+            singleCall: parsed.VIP_LLM_CALLS === 'single',
           }
         : null,
     maxSessions: parsed.VIP_MAX_SESSIONS,
