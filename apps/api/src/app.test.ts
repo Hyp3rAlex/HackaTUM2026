@@ -322,6 +322,11 @@ describe('exam archive', () => {
       const list = InstructorRunList.parse((await app.inject({ url: '/api/instructor/runs' })).json()).runs;
       expect(list).toHaveLength(1);
       expect(list[0]).toMatchObject({ kind: 'exam', candidate: 'A-1042', learner: LEARNER.slice(0, 8), turns: 1, coverage: { found: 1 } });
+      expect(list[0]).toMatchObject({ caseId: 'chest-pain-01', personaId: 'anxious' });
+      // The full record is for the instructor only, and an unknown id is a plain 404.
+      const detail = await app.inject({ url: `/api/instructor/runs/${id}` });
+      expect(detail.json().run).toMatchObject({ kind: 'exam', id });
+      expect((await app.inject({ url: '/api/instructor/runs/nope' })).statusCode).toBe(404);
     });
 
     it('does not store runs without a learner id, and rejects bad ids and oversized notes', async () => {
@@ -357,6 +362,7 @@ describe('exam archive', () => {
       const app = buildApp({ cases, speech: new NoSpeech(), instructorKey: 'secret-key', runArchive: new RunArchive(mkdtempSync(join(tmpdir(), 'vip-runs-'))) });
       expect((await app.inject({ url: '/api/instructor/runs' })).statusCode).toBe(401);
       expect((await app.inject({ url: '/api/instructor/runs', headers: { 'x-instructor-key': 'secret-key' } })).statusCode).toBe(200);
+      expect((await app.inject({ url: '/api/instructor/runs/anything' })).statusCode).toBe(401);
     });
   });
 

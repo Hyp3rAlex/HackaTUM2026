@@ -315,6 +315,9 @@ function Notices({ state, onDismiss }: { state: ConsultationState; onDismiss: (i
   );
 }
 
+/** Reply and audio timings are diagnostics: shown to students only with `?debug=1`. */
+const SHOW_TIMINGS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
+
 /** Read-only when used on the feedback screen: pass the stored lines and no partial text. */
 export function Transcript({ entries, partial, starting, patientName }: { entries: TranscriptEntry[]; partial: string; starting: boolean; patientName: string }) {
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -373,7 +376,7 @@ export function Transcript({ entries, partial, starting, patientName }: { entrie
             ) : entry.role === 'student' && entry.pending ? (
               <span className="bubble-note">Sending…</span>
             ) : null}
-            {entry.latency ? (
+            {entry.latency && SHOW_TIMINGS ? (
               <span className="bubble-note" data-testid="transcript-latency" title="Time from your message being sent">
                 Reply {(entry.latency.replyMs / 1000).toFixed(1)} s
                 {entry.latency.audioMs !== undefined ? ` · audio ${(entry.latency.audioMs / 1000).toFixed(1)} s` : ''}

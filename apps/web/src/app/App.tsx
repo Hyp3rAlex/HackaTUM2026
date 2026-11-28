@@ -7,6 +7,7 @@ import { useConsultation } from '../features/consultation/useConsultation';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { ExamResultsScreen } from '../features/exams/ExamResultsScreen';
 import { ExamSubmittedScreen } from '../features/exams/ExamSubmittedScreen';
+import { CompareScreen } from '../features/instructor/CompareScreen';
 import { InstructorScreen } from '../features/instructor/InstructorScreen';
 import { RunHistoryScreen } from '../features/instructor/RunHistoryScreen';
 import { ProgressScreen } from '../features/progress/ProgressScreen';
@@ -27,6 +28,7 @@ const ROUTE_TITLES: Record<Route['name'], string> = {
   review: 'Learning feedback',
   exams: 'Exam results',
   runs: 'Run history',
+  compare: 'Compare personalities',
   instructor: 'Session analysis',
 };
 
@@ -58,6 +60,13 @@ export function App() {
       </AppShell>
     );
   }
+  if (route.name === 'compare') {
+    return (
+      <AppShell area="instructor" active="compare">
+        <CompareScreen />
+      </AppShell>
+    );
+  }
   if (route.name === 'runs') {
     return (
       <AppShell area="instructor" active="run-history">
@@ -78,7 +87,7 @@ export function App() {
 
 const NAV: Partial<Record<Route['name'], NavKey>> = { home: 'overview', cases: 'cases', progress: 'progress', review: 'progress' };
 
-function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' | 'instructor' }> }) {
+function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' | 'compare' | 'instructor' }> }) {
   const { state, actions, stageRef } = useConsultation();
   const { catalog } = useCatalog();
   const history = usePracticeHistory();

@@ -9,6 +9,7 @@ export type Route =
   | { name: 'review'; recordId: string }
   | { name: 'exams' }
   | { name: 'runs' }
+  | { name: 'compare' }
   | { name: 'instructor'; sessionId: string };
 
 function decode(value: string | undefined): string | undefined {
@@ -33,6 +34,7 @@ export function parseRoute(hash: string): Route {
   if (first === 'instructor') {
     if (!second || second === 'exams') return { name: 'exams' };
     if (second === 'history') return { name: 'runs' };
+    if (second === 'compare') return { name: 'compare' };
     const sessionId = decode(second);
     return sessionId ? { name: 'instructor', sessionId } : { name: 'home' };
   }

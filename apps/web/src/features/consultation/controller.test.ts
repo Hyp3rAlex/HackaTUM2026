@@ -164,6 +164,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
     listRuns: unused,
     clearRuns: unused,
     listInstructorRuns: unused,
+    getInstructorRun: unused,
     getSummary: unused,
     getInstructorView: unused,
     listExams: unused,

@@ -442,6 +442,8 @@ export const InstructorRunItem = z.object({
   endedAt: z.string(),
   /** Shortened learner id, enough to tell learners apart. */
   learner: z.string(),
+  caseId: z.string().default(''),
+  personaId: z.string().default(''),
   /** Exams only. */
   candidate: z.string().nullable(),
   patientName: z.string(),
@@ -452,6 +454,10 @@ export const InstructorRunItem = z.object({
   timedOut: z.boolean(),
 });
 export type InstructorRunItem = z.infer<typeof InstructorRunItem>;
+
+/** One stored run in full, for the instructor's side-by-side comparison. */
+export const InstructorRunDetail = z.object({ item: InstructorRunItem, run: RunRecord });
+export type InstructorRunDetail = z.infer<typeof InstructorRunDetail>;
 
 export const InstructorRunList = z.object({ runs: z.array(InstructorRunItem) });
 export type InstructorRunList = z.infer<typeof InstructorRunList>;

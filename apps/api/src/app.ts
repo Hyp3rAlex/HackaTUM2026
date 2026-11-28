@@ -2,13 +2,15 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor, toCaseSummaryView } from '@vip/patient-engine';
 import {
-  type EmotionLabel,
   type ApiError,
   CreateSessionRequest,
+  type EmotionLabel,
   EndSessionRequest,
   type EndSessionResponse,
   type ExamList,
   type HealthView,
+  type InstructorRunDetail,
+  type InstructorRunItem,
   type InstructorRunList,
   LearnerId,
   PlaybackReport,
@@ -21,7 +23,7 @@ import {
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
 import type { ExamArchive } from './examArchive';
-import type { RunArchive } from './runArchive';
+import type { RunArchive, StoredRun } from './runArchive';
 import { SessionStore } from './sessionStore';
 import type { SpeechContext, SpeechSynthesizer } from './tts';
 
@@ -406,23 +408,33 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     removed: deps.runArchive?.clearPractice(learnerOf(request.headers)) ?? 0,
   }));
 
+  const runItem = ({ learnerId, record, instructor }: StoredRun): InstructorRunItem => ({
+    id: record.id,
+    kind: record.kind,
+    endedAt: record.endedAt,
+    learner: learnerId.slice(0, 8),
+    caseId: record.caseId,
+    personaId: record.personaId,
+    candidate: record.kind === 'exam' ? record.receipt.candidate : null,
+    patientName: record.patientName,
+    persona: instructor.persona,
+    turns: instructor.turns,
+    coverage: instructor.coverage,
+    notes: record.notes.length,
+    timedOut: record.kind === 'exam' ? record.receipt.timedOut : false,
+  });
+
   app.get('/api/instructor/runs', async (request): Promise<InstructorRunList> => {
     requireInstructor(request.headers);
-    return {
-      runs: (deps.runArchive?.listAll() ?? []).map(({ learnerId, record, instructor }) => ({
-        id: record.id,
-        kind: record.kind,
-        endedAt: record.endedAt,
-        learner: learnerId.slice(0, 8),
-        candidate: record.kind === 'exam' ? record.receipt.candidate : null,
-        patientName: record.patientName,
-        persona: instructor.persona,
-        turns: instructor.turns,
-        coverage: instructor.coverage,
-        notes: record.notes.length,
-        timedOut: record.kind === 'exam' ? record.receipt.timedOut : false,
-      })),
-    };
+    return { runs: (deps.runArchive?.listAll() ?? []).map(runItem) };
+  });
+
+  // One stored run in full (summary, notes, transcript), for comparing two consultations.
+  app.get<{ Params: { id: string } }>('/api/instructor/runs/:id', async (request): Promise<InstructorRunDetail> => {
+    requireInstructor(request.headers);
+    const stored = (deps.runArchive?.listAll() ?? []).find((run) => run.record.id === request.params.id);
+    if (!stored) throw new HttpError(404, 'run_not_found', 'No such stored run.');
+    return { item: runItem(stored), run: stored.record };
   });
 
   // Contract placeholder for live voice (OpenAI Realtime, server-mediated WebRTC). See docs/API-CONTRACTS.md.

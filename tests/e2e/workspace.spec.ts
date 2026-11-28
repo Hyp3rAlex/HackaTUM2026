@@ -202,6 +202,42 @@ test('the instructor can filter clinical facts and exam results', async ({ page,
   await expect(instructor.getByTestId('run-row')).toHaveCount(0);
 });
 
+test('two personalities of one case can be compared side by side from stored runs', async ({ page }) => {
+  // Nothing to compare yet: an honest empty state, no invented data.
+  await page.goto('/#/instructor/compare');
+  await expect(page.getByTestId('compare')).toBeVisible();
+
+  const questions = ['When did it start?', "I'm sorry, that sounds worrying. Do you smoke?", 'Does anyone in your family have heart problems?'];
+  for (const persona of ['anxious', 'downplayer']) {
+    await page.goto('/#/practice');
+    await page.getByTestId(`persona-card-${persona}`).click();
+    await page.getByTestId('start-consultation').click();
+    await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
+    for (const question of questions) await say(page, question);
+    await page.getByTestId('end-consultation').click();
+    await expect(page.getByTestId('summary')).toBeVisible();
+  }
+
+  await page.goto('/#/instructor/compare');
+  await expect(page.getByTestId('compare-grid')).toBeVisible();
+  const heads = [page.getByTestId('compare-head-0'), page.getByTestId('compare-head-1')];
+  const labels = await Promise.all(heads.map((head) => head.locator('h2').innerText()));
+  expect(new Set(labels).size).toBe(2);
+  // Same questions, same facts available, different patient: the stored excerpts differ.
+  const excerpts = await Promise.all([0, 1].map((index) => page.getByTestId(`compare-excerpt-${index}`).innerText()));
+  expect(excerpts[0]).toContain('When did it start?');
+  expect(excerpts[1]).toContain('When did it start?');
+  expect(excerpts[0]).not.toBe(excerpts[1]);
+  // The two columns are one grid: paired panels share their top and bottom edges.
+  for (const id of ['compare-head', 'compare-coverage', 'compare-excerpt']) {
+    const [a, b] = await Promise.all([0, 1].map((index) => page.getByTestId(`${id}-${index}`).boundingBox()));
+    expect(Math.abs((a?.y ?? 0) - (b?.y ?? 99))).toBeLessThanOrEqual(1);
+    expect(Math.abs((a?.height ?? 0) - (b?.height ?? 99))).toBeLessThanOrEqual(1);
+    expect(Math.abs((a?.width ?? 0) - (b?.width ?? 99))).toBeLessThanOrEqual(1);
+  }
+  await expect(page.getByTestId('compare-acts')).toContainText(/empathy/i);
+});
+
 test('student screens never receive instructor data', async ({ page }) => {
   const bodies: string[] = [];
   page.on('response', async (response) => {

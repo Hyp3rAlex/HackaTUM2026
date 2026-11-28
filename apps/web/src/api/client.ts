@@ -4,6 +4,7 @@ import {
   EndSessionResponse,
   ExamList,
   HealthView,
+  InstructorRunDetail,
   InstructorRunList,
   InstructorView,
   PlaybackAck,
@@ -80,6 +81,7 @@ export interface ApiClient {
   /** Removes this learner's practice runs on the server. */
   clearRuns(): Promise<void>;
   listInstructorRuns(signal?: AbortSignal): Promise<InstructorRunList>;
+  getInstructorRun(runId: string, signal?: AbortSignal): Promise<InstructorRunDetail>;
   getSummary(sessionId: string): Promise<SummaryView>;
   getInstructorView(sessionId: string, signal?: AbortSignal): Promise<InstructorView>;
   listExams(signal?: AbortSignal): Promise<ExamList>;
@@ -203,6 +205,11 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     clearRuns: async () => {
       await json(z.object({ removed: z.number() }), '/history', { method: 'DELETE', headers: learnerHeaders() });
     },
+    getInstructorRun: (runId, signal) =>
+      json(InstructorRunDetail, `/instructor/runs/${enc(runId)}`, {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
     listInstructorRuns: (signal) =>
       json(InstructorRunList, '/instructor/runs', {
         signal,
