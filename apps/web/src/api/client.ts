@@ -1,0 +1,173 @@
+import {
+  ApiError,
+  CaseSummaryView,
+  HealthView,
+  InstructorView,
+  PlaybackAck,
+  SessionView,
+  SummaryView,
+  TurnView,
+} from '@vip/shared';
+import type { CreateSessionRequest, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
+import { z } from 'zod';
+
+export type ApiErrorKind = 'network' | 'http' | 'invalid_response' | 'aborted';
+
+/** Every failure of the API client is thrown as this type, with a message fit for display. */
+export class ApiClientError extends Error {
+  override readonly name = 'ApiClientError';
+  constructor(
+    readonly kind: ApiErrorKind,
+    /** HTTP status, or 0 when no response was received. */
+    readonly status: number,
+    /** Server error code, or a client code (`network`, `invalid_response`, `aborted`). */
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Readable text for anything caught around an API call. */
+export function describeError(error: unknown): string {
+  if (error instanceof ApiClientError) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return 'Something went wrong.';
+}
+
+export type SubmitTurnBody = z.input<typeof SubmitTurnRequest>;
+
+export interface ApiClientOptions {
+  baseUrl?: string;
+  fetch?: typeof fetch;
+  instructorKey?: string;
+}
+
+const CasesResponse = z.object({ cases: z.array(CaseSummaryView) });
+
+export interface ApiClient {
+  health(signal?: AbortSignal): Promise<HealthView>;
+  listCases(signal?: AbortSignal): Promise<CaseSummaryView[]>;
+  createSession(body: CreateSessionRequest): Promise<SessionView>;
+  getSession(sessionId: string): Promise<SessionView>;
+  submitTurn(sessionId: string, body: SubmitTurnBody): Promise<TurnView>;
+  reportPlayback(sessionId: string, turnId: string, body: PlaybackReport): Promise<PlaybackAck>;
+  fetchSegmentAudio(
+    sessionId: string,
+    turnId: string,
+    segmentIndex: number,
+    signal?: AbortSignal,
+  ): Promise<ArrayBuffer>;
+  resetSession(sessionId: string): Promise<SessionView>;
+  endSession(sessionId: string): Promise<SummaryView>;
+  getSummary(sessionId: string): Promise<SummaryView>;
+  getInstructorView(sessionId: string, signal?: AbortSignal): Promise<InstructorView>;
+}
+
+const enc = encodeURIComponent;
+
+export function createApiClient(options: ApiClientOptions = {}): ApiClient {
+  const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
+  const doFetch: typeof fetch = options.fetch ?? ((input, init) => fetch(input, init));
+
+  async function send(path: string, init: RequestInit): Promise<Response> {
+    let response: Response;
+    try {
+      response = await doFetch(`${baseUrl}${path}`, init);
+    } catch (error) {
+      if (init.signal?.aborted) throw new ApiClientError('aborted', 0, 'aborted', 'The request was cancelled.');
+      const detail = error instanceof Error ? ` (${error.message})` : '';
+      throw new ApiClientError('network', 0, 'network', `Cannot reach the simulation server${detail}.`);
+    }
+    if (!response.ok) throw await toHttpError(response);
+    return response;
+  }
+
+  async function toHttpError(response: Response): Promise<ApiClientError> {
+    let code = `http_${response.status}`;
+    let message = `The server answered with status ${response.status}.`;
+    try {
+      const parsed = ApiError.safeParse(await response.json());
+      if (parsed.success) {
+        code = parsed.data.error.code;
+        message = parsed.data.error.message;
+      }
+    } catch {
+      /* not JSON (e.g. the dev proxy's 502 page) */
+      if (response.status === 502 || response.status === 504) message = 'The simulation server is not running.';
+    }
+    return new ApiClientError('http', response.status, code, message);
+  }
+
+  async function json<S extends z.ZodType>(
+    schema: S,
+    path: string,
+    init: { method?: string; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {},
+  ): Promise<z.output<S>> {
+    const headers: Record<string, string> = { accept: 'application/json', ...init.headers };
+    const request: RequestInit = { method: init.method ?? 'GET', headers, signal: init.signal };
+    if (init.body !== undefined) {
+      headers['content-type'] = 'application/json';
+      request.body = JSON.stringify(init.body);
+    }
+    const response = await send(path, request);
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The server sent a reply that is not JSON.');
+    }
+    const parsed = schema.safeParse(payload);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const where = issue ? ` (${issue.path.join('.') || 'root'}: ${issue.message})` : '';
+      throw new ApiClientError(
+        'invalid_response',
+        response.status,
+        'invalid_response',
+        `The server sent an unexpected reply for ${path}${where}.`,
+      );
+    }
+    return parsed.data;
+  }
+
+  const session = (id: string) => `/sessions/${enc(id)}`;
+
+  return {
+    health: (signal) => json(HealthView, '/health', { signal }),
+    listCases: async (signal) => (await json(CasesResponse, '/cases', { signal })).cases,
+    createSession: (body) => json(SessionView, '/sessions', { method: 'POST', body }),
+    getSession: (id) => json(SessionView, session(id)),
+    submitTurn: (id, body) => json(TurnView, `${session(id)}/turns`, { method: 'POST', body }),
+    reportPlayback: (id, turnId, body) =>
+      json(PlaybackAck, `${session(id)}/turns/${enc(turnId)}/playback`, { method: 'POST', body }),
+    async fetchSegmentAudio(id, turnId, segmentIndex, signal) {
+      const response = await send(`${session(id)}/turns/${enc(turnId)}/audio/${segmentIndex}`, {
+        method: 'GET',
+        headers: { accept: 'audio/wav' },
+        signal,
+      });
+      try {
+        const data = await response.arrayBuffer();
+        if (data.byteLength === 0) throw new Error('empty');
+        return data;
+      } catch {
+        if (signal?.aborted) throw new ApiClientError('aborted', 0, 'aborted', 'The request was cancelled.');
+        throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The patient audio could not be read.');
+      }
+    },
+    resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
+    endSession: (id) => json(SummaryView, `${session(id)}/end`, { method: 'POST', body: {} }),
+    getSummary: (id) => json(SummaryView, `${session(id)}/summary`),
+    getInstructorView: (id, signal) =>
+      json(InstructorView, `/instructor/sessions/${enc(id)}`, {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
+  };
+}
+
+/** Shared client for the app. Tests build their own with a fake `fetch`. */
+export const api: ApiClient = createApiClient({
+  instructorKey: (import.meta.env?.VITE_INSTRUCTOR_KEY as string | undefined) || undefined,
+});

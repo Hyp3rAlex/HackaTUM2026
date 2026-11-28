@@ -8,3 +8,18 @@ node_modules/
 __pycache__/
 dist/
 .DS_Store
+
+# build, test and tool output
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/
+
+# private reference material and local notes (never commit sponsor documents)
+references/
+*.private.md
+
+# downloaded third-party assets and generated audio (see scripts/fetch-assets.mjs)
+apps/web/public/avatars/
+apps/api/.cache/

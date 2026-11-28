@@ -1,0 +1,76 @@
+import type { CaseSummaryView, HealthView } from '@vip/shared';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { api } from '../../api/client';
+import { createAvatarProvider, createFallbackAvatarProvider, createVoiceProvider } from '../../providers';
+import { ConsultationController } from './controller';
+import type { ConsultationState } from './controller';
+
+export interface ConsultationActions {
+  /** Call directly from the click handler of "Start consultation". */
+  start(caseSummary: CaseSummaryView, personaId: string, health: HealthView | null): void;
+  submit(text: string): Promise<boolean>;
+  interrupt(): void;
+  toggleMic(): void;
+  setVoiceReplies(on: boolean): void;
+  reset(): void;
+  end(): void;
+  leave(): void;
+  dismissNotice(id: number): void;
+}
+
+export interface Consultation {
+  state: ConsultationState;
+  actions: ConsultationActions;
+  /** Attach to the element the avatar renders into. */
+  stageRef: RefObject<HTMLDivElement | null>;
+}
+
+export function useConsultation(): Consultation {
+  const [controller] = useState(
+    () =>
+      new ConsultationController({
+        api,
+        createAvatar: () => {
+          const avatar = createAvatarProvider();
+          // Development aid for automated checks; absent from production builds.
+          if (import.meta.env.DEV) (window as unknown as { __vipAvatar?: unknown }).__vipAvatar = avatar;
+          return avatar;
+        },
+        createFallbackAvatar: () => createFallbackAvatarProvider(),
+        createVoice: () => createVoiceProvider(),
+      }),
+  );
+  const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => () => controller.dispose(), [controller]);
+
+  const start = useCallback<ConsultationActions['start']>(
+    (caseSummary, personaId, health) => {
+      // Render the room synchronously so the avatar stage exists while we are still inside the
+      // user's click: `avatar.init` needs that gesture to be allowed to start audio.
+      flushSync(() => controller.prepare(caseSummary, health));
+      void controller.begin(personaId, stageRef.current);
+    },
+    [controller],
+  );
+
+  const actions = useMemo<ConsultationActions>(
+    () => ({
+      start,
+      submit: (text) => controller.submit(text, 'typed'),
+      interrupt: () => void controller.interrupt(),
+      toggleMic: () => void controller.toggleMic(),
+      setVoiceReplies: (on) => controller.setVoiceReplies(on),
+      reset: () => void controller.reset(),
+      end: () => void controller.end(),
+      leave: () => controller.leave(),
+      dismissNotice: (id) => controller.dismissNotice(id),
+    }),
+    [controller, start],
+  );
+
+  return { state, actions, stageRef };
+}

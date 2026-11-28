@@ -1,0 +1,35 @@
+import { defineConfig } from '@playwright/test';
+
+// Separate ports from `npm run dev`, so the tests can run while a dev server is up.
+const API_PORT = 3101;
+const WEB_PORT = 5273;
+
+export default defineConfig({
+  testDir: '.',
+  timeout: 60_000,
+  retries: 0,
+  workers: 1,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${WEB_PORT}`,
+    trace: 'retain-on-failure',
+    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
+  },
+  webServer: [
+    {
+      // Text-only patient: the journey test must not depend on speech synthesis or WebGL.
+      command: 'npx tsx apps/api/src/main.ts',
+      cwd: '../..',
+      env: { PORT: String(API_PORT), VIP_LOCAL_TTS: 'off' },
+      url: `http://127.0.0.1:${API_PORT}/api/health`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `npx vite --port ${WEB_PORT} --strictPort`,
+      cwd: '../../apps/web',
+      env: { VIP_API_URL: `http://127.0.0.1:${API_PORT}`, VITE_AVATAR_PROVIDER: 'audio-only' },
+      url: `http://localhost:${WEB_PORT}`,
+      reuseExistingServer: false,
+    },
+  ],
+});

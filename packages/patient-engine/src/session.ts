@@ -1,0 +1,523 @@
+import type {
+  EmotionState,
+  InstructorFactView,
+  InstructorView,
+  LedgerSegment,
+  Mode,
+  Persona,
+  PlaybackAck,
+  PlaybackReport,
+  SessionView,
+  StudentAct,
+  SubmitTurnRequest,
+  SummaryView,
+  TurnRecord,
+  TurnView,
+} from '@vip/shared';
+import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './caseRepository';
+import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
+import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
+import { type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
+import { median, normalize, percentile } from './text';
+import { validateReply } from './validator';
+
+export class SessionError extends Error {
+  constructor(
+    readonly code: 'session_ended' | 'session_not_ended' | 'turn_limit' | 'unknown_persona' | 'utterance_too_long' | 'event_conflict',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'SessionError';
+  }
+}
+
+export interface SessionOptions {
+  sessionId: string;
+  mode?: Mode;
+  /** Whether the host can synthesize audio for replies (affects `audioAvailable` only). */
+  audioAvailable?: boolean;
+  maxTurns?: number;
+  maxUtteranceChars?: number;
+  maxReplyWords?: number;
+  emotion?: EmotionConfig;
+  disclosure?: DisclosureConfig;
+  interpreter?: QuestionInterpreter;
+  now?: () => number;
+  newId?: () => string;
+}
+
+/** A result computed asynchronously for a turn (e.g. by an observer model). */
+export interface ObserverResult {
+  flags: string[];
+}
+
+/**
+ * One consultation. Owns the emotional state, what has actually been communicated, and the turn
+ * ledger. All mutation is synchronous, so two requests can never interleave inside a turn.
+ */
+export class PatientSession {
+  readonly sessionId: string;
+  readonly mode: Mode;
+  private readonly persona: Persona;
+  private readonly interpreter: QuestionInterpreter;
+  private readonly emotionConfig: EmotionConfig;
+  private readonly disclosureConfig: DisclosureConfig;
+  private readonly limits: { maxTurns: number; maxUtteranceChars: number; maxReplyWords: number };
+  private readonly now: () => number;
+  private readonly newId: () => string;
+  private readonly audioAvailable: boolean;
+
+  private epoch = 0;
+  private ended = false;
+  private emotion!: EmotionState;
+  private turns: TurnRecord[] = [];
+  private history: StudentHistoryEntry[] = [];
+  /** factId -> seq of the turn in which the student heard the full fact. */
+  private communicated = new Map<string, number>();
+  /** factId -> seq of the turn in which the student heard only the vague answer. */
+  private hinted = new Map<string, number>();
+  /** Facts the student asked for while they were locked. */
+  private lockedAttempts = new Set<string>();
+  private byClientEvent = new Map<string, TurnRecord>();
+  /** Turn ids from before the last reset; reports for them are stale. */
+  private retiredTurnIds = new Set<string>();
+
+  constructor(
+    private readonly loaded: LoadedCase,
+    personaId: string,
+    options: SessionOptions,
+  ) {
+    const persona = loaded.personaById.get(personaId);
+    if (!persona) throw new SessionError('unknown_persona', `Unknown persona "${personaId}".`);
+    this.persona = persona;
+    this.sessionId = options.sessionId;
+    this.mode = options.mode ?? 'mock';
+    this.audioAvailable = options.audioAvailable ?? false;
+    this.interpreter = options.interpreter ?? new RuleBasedInterpreter();
+    this.emotionConfig = options.emotion ?? DEFAULT_EMOTION_CONFIG;
+    this.disclosureConfig = options.disclosure ?? DEFAULT_DISCLOSURE_CONFIG;
+    this.limits = {
+      maxTurns: options.maxTurns ?? 80,
+      maxUtteranceChars: options.maxUtteranceChars ?? 600,
+      maxReplyWords: options.maxReplyWords ?? 60,
+    };
+    this.now = options.now ?? (() => Date.now());
+    let counter = 0;
+    this.newId = options.newId ?? (() => `${this.sessionId}-t${this.epoch}-${counter++}`);
+    this.start();
+  }
+
+  // ---- lifecycle -----------------------------------------------------------------------------
+
+  private start(): void {
+    this.emotion = { ...this.persona.start };
+    this.turns = [];
+    this.history = [];
+    this.communicated = new Map();
+    this.hinted = new Map();
+    this.lockedAttempts = new Set();
+    this.byClientEvent = new Map();
+    this.ended = false;
+    const opening: LedgerSegment = {
+      index: 0,
+      kind: 'opening',
+      text: this.persona.openingLine,
+      factIds: [],
+      vagueFactIds: [],
+      lockedFactIds: [],
+      heard: 'pending',
+    };
+    this.turns.push({
+      schemaVersion: 1,
+      sessionId: this.sessionId,
+      turnId: this.newId(),
+      seq: 0,
+      epoch: this.epoch,
+      at: new Date(this.now()).toISOString(),
+      student: null,
+      interpretation: { topics: [], acts: [], isQuestion: false, injection: false, jargonTerms: [] },
+      emotion: { before: { ...this.emotion }, after: { ...this.emotion }, label: labelFor(this.emotion), reasons: [] },
+      disclosure: { requestedFactIds: [], eligibleFactIds: [], lockedFactIds: [], communicatedFactIds: [], communicatedVagueFactIds: [] },
+      patient: { text: opening.text, segments: [opening], source: 'template' },
+      status: 'pending_playback',
+      latency: { engineMs: 0 },
+      validation: { flags: [] },
+    });
+  }
+
+  /** Back to the starting state. Anything still in flight for the old state becomes stale. */
+  reset(): void {
+    if (this.retiredTurnIds.size > 2000) this.retiredTurnIds.clear();
+    for (const turn of this.turns) this.retiredTurnIds.add(turn.turnId);
+    this.epoch += 1;
+    this.start();
+  }
+
+  end(): SummaryView {
+    // A reply whose playback was never confirmed is not credited once the consultation is over.
+    this.settlePending(true);
+    this.ended = true;
+    return this.toSummaryView();
+  }
+
+  get currentEpoch(): number {
+    return this.epoch;
+  }
+
+  get isEnded(): boolean {
+    return this.ended;
+  }
+
+  // ---- turns ---------------------------------------------------------------------------------
+
+  submitTurn(request: SubmitTurnRequest): TurnRecord {
+    // Idempotency: the same client event always maps to the same turn.
+    const duplicate = this.byClientEvent.get(request.clientEventId);
+    if (duplicate) {
+      if (duplicate.student?.text !== request.text) {
+        throw new SessionError('event_conflict', 'This event id was already used for a different message.');
+      }
+      return duplicate;
+    }
+
+    if (this.ended) throw new SessionError('session_ended', 'This consultation has ended.');
+    if (this.turns.length > this.limits.maxTurns) throw new SessionError('turn_limit', 'The consultation has reached its turn limit.');
+    if (request.text.length > this.limits.maxUtteranceChars) throw new SessionError('utterance_too_long', 'That message is too long.');
+
+    const started = this.now();
+    // The previous reply is settled first: what was heard decides what can be said now.
+    this.settlePending(request.interruptedPatient);
+
+    const seq = this.turns.length;
+    const normalizedText = normalize(request.text);
+    const previous = this.turns[this.turns.length - 1];
+    const interpretation = this.interpreter.interpret(request.text, this.loaded, {
+      previousTopics: previous?.interpretation.topics ?? [],
+      pendingTopics: this.topicsOf(previous?.disclosure.communicatedVagueFactIds ?? []),
+    });
+
+    const acts: StudentAct[] = [...interpretation.acts];
+    const evidence = { ...interpretation.evidence };
+    if (request.interruptedPatient && !acts.includes('interruption')) {
+      acts.push('interruption');
+      evidence.interruption = 'spoke over the patient';
+    }
+
+    // Emotion moves BEFORE the reply is planned, so rapport earned in a question counts for it.
+    const before = { ...this.emotion };
+    const topical = interpretation.topics.length > 0;
+    const update = applyEmotion(before, acts, evidence, this.persona, normalizedText, this.history, this.emotionConfig, topical);
+    this.emotion = update.after;
+    this.history.push({ normalizedText, acts });
+
+    const plan = planReply(
+      this.loaded,
+      this.persona,
+      interpretation,
+      { emotion: this.emotion, communicated: new Set(this.communicated.keys()), hinted: new Set(this.hinted.keys()), seq },
+      this.disclosureConfig,
+    );
+    for (const id of plan.lockedFactIds) this.lockedAttempts.add(id);
+
+    const { segments, flags, source } = this.validate(plan.segments, seq);
+
+    const record: TurnRecord = {
+      schemaVersion: 1,
+      sessionId: this.sessionId,
+      turnId: this.newId(),
+      seq,
+      epoch: this.epoch,
+      at: new Date(started).toISOString(),
+      student: {
+        text: request.text,
+        clientEventId: request.clientEventId,
+        input: request.input,
+        interruptedPatient: request.interruptedPatient,
+      },
+      interpretation: {
+        topics: interpretation.topics,
+        acts,
+        isQuestion: interpretation.isQuestion,
+        injection: interpretation.injection,
+        jargonTerms: interpretation.jargonTerms,
+      },
+      emotion: { before, after: { ...update.after }, label: update.label, reasons: update.reasons },
+      disclosure: {
+        requestedFactIds: plan.requestedFactIds,
+        eligibleFactIds: plan.eligibleFactIds,
+        lockedFactIds: plan.lockedFactIds,
+        communicatedFactIds: [],
+        communicatedVagueFactIds: [],
+      },
+      patient: { text: segments.map((segment) => segment.text).join(' '), segments, source },
+      status: 'pending_playback',
+      latency: { engineMs: Math.max(0, this.now() - started) },
+      validation: { flags },
+    };
+    this.turns.push(record);
+    this.byClientEvent.set(request.clientEventId, record);
+
+    // A reply that is only displayed has been communicated the moment it is returned.
+    if (request.delivery === 'text') this.commit(record, segments.length, 'complete');
+    return record;
+  }
+
+  /** The client reports how much of a spoken reply was actually heard. */
+  reportPlayback(turnId: string, report: PlaybackReport): PlaybackAck {
+    const label = labelFor(this.emotion);
+    const turn = this.turns.find((candidate) => candidate.turnId === turnId);
+    if (!turn) {
+      return { accepted: false, reason: this.retiredTurnIds.has(turnId) ? 'stale' : 'unknown_turn', emotion: label };
+    }
+    if (turn.epoch !== this.epoch) return { accepted: false, reason: 'stale', emotion: label };
+    if (turn.status !== 'pending_playback') return { accepted: false, reason: 'already_final', emotion: label };
+
+    const heard = Math.min(report.heardSegments, turn.patient.segments.length);
+    const all = heard >= turn.patient.segments.length;
+    const status = report.status === 'ended' && all ? 'complete' : heard === 0 ? 'cancelled' : 'interrupted';
+    if (report.firstAudioMs !== undefined) turn.latency.firstAudioMs = report.firstAudioMs;
+    this.commit(turn, heard, status);
+    return { accepted: true, emotion: label };
+  }
+
+  /**
+   * Attach a result computed asynchronously for a turn. It is dropped when the session has been
+   * reset since, so a slow result can never write into a newer conversation.
+   */
+  attachObserverResult(turnId: string, epoch: number, result: ObserverResult): boolean {
+    if (epoch !== this.epoch) return false;
+    const turn = this.turns.find((candidate) => candidate.turnId === turnId);
+    if (!turn) return false;
+    for (const flag of result.flags) {
+      if (!turn.validation.flags.includes(flag)) turn.validation.flags.push(flag);
+    }
+    return true;
+  }
+
+  /** Mark the first `heardCount` segments as heard and record what they communicated. */
+  private commit(turn: TurnRecord, heardCount: number, status: TurnRecord['status']): void {
+    const full: string[] = [];
+    const vague: string[] = [];
+    for (const segment of turn.patient.segments) {
+      segment.heard = segment.index < heardCount ? 'full' : 'none';
+      if (segment.heard !== 'full') continue;
+      for (const id of segment.factIds) {
+        if (!this.communicated.has(id)) this.communicated.set(id, turn.seq);
+        full.push(id);
+      }
+      for (const id of segment.vagueFactIds) {
+        if (!this.hinted.has(id)) this.hinted.set(id, turn.seq);
+        vague.push(id);
+      }
+    }
+    turn.disclosure.communicatedFactIds = full;
+    turn.disclosure.communicatedVagueFactIds = vague;
+    turn.status = status;
+  }
+
+  /**
+   * Finalise a reply whose playback was never reported. If the student spoke over it, nothing is
+   * counted as heard; otherwise we assume it was heard and flag that the confirmation is missing.
+   */
+  private settlePending(interrupted: boolean): void {
+    for (const turn of this.turns) {
+      if (turn.status !== 'pending_playback') continue;
+      if (interrupted) {
+        this.commit(turn, 0, 'cancelled');
+      } else {
+        this.commit(turn, turn.patient.segments.length, 'complete');
+        if (turn.seq > 0) turn.validation.flags.push('playback_unconfirmed');
+      }
+    }
+  }
+
+  private topicsOf(factIds: readonly string[]): string[] {
+    return [...new Set(factIds.flatMap((id) => this.loaded.ruleByFactId.get(id)?.topics.slice(0, 1) ?? []))];
+  }
+
+  /** Run every planned segment through the validator; a failing segment is replaced by a hedge. */
+  private validate(planned: PlannedSegment[], seq: number): { segments: LedgerSegment[]; flags: string[]; source: TurnRecord['patient']['source'] } {
+    const saying = new Set(planned.flatMap((segment) => segment.factIds));
+    const protectedFacts = this.loaded.data.interview.rules
+      .filter((rule) => {
+        const id = rule.factId;
+        if (saying.has(id) || this.communicated.has(id)) return false;
+        const vaguePending = layFor(rule.vague, this.persona.id) !== undefined && !this.hinted.has(id);
+        return isLocked(rule, this.emotion.trust) || vaguePending;
+      })
+      .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
+
+    const flags: string[] = [];
+    let source: TurnRecord['patient']['source'] = 'template';
+    const segments = planned.map((segment, index): LedgerSegment => {
+      const found = validateReply(segment.text, {
+        forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
+        protectedFacts,
+        authorizedTexts: planned.map((item) => item.text),
+        maxWords: this.limits.maxReplyWords,
+      });
+      if (found.length === 0) return { index, ...segment, heard: 'pending' };
+      flags.push(...found.map((flag) => `segment${index}:${flag}`));
+      source = 'fallback';
+      const replies = this.persona.unknownReplies;
+      return {
+        index,
+        kind: 'unknown',
+        text: replies[seq % replies.length] as string,
+        factIds: [],
+        vagueFactIds: [],
+        lockedFactIds: segment.lockedFactIds,
+        heard: 'pending',
+      };
+    });
+    return { segments, flags, source };
+  }
+
+  // ---- views ---------------------------------------------------------------------------------
+
+  findTurn(turnId: string): TurnRecord | undefined {
+    return this.turns.find((turn) => turn.turnId === turnId);
+  }
+
+  /** Voice settings for synthesizing this persona's replies. */
+  get voice(): Persona['voice'] {
+    return this.persona.voice;
+  }
+
+  toTurnView(turn: TurnRecord): TurnView {
+    return {
+      turnId: turn.turnId,
+      seq: turn.seq,
+      student: turn.student ? { text: turn.student.text } : null,
+      patient: {
+        text: turn.patient.text,
+        segments: turn.patient.segments.map(({ index, text }) => ({ index, text })),
+      },
+      emotion: turn.emotion.label,
+      status: turn.status,
+      audioAvailable: this.audioAvailable,
+    };
+  }
+
+  toSessionView(): SessionView {
+    return {
+      sessionId: this.sessionId,
+      mode: this.mode,
+      case: toCaseSummaryView(this.loaded),
+      persona: { id: this.persona.id, label: this.persona.label },
+      emotion: labelFor(this.emotion),
+      ended: this.ended,
+      turns: this.turns.map((turn) => this.toTurnView(turn)),
+      limits: { maxTurns: this.limits.maxTurns, maxUtteranceChars: this.limits.maxUtteranceChars },
+    };
+  }
+
+  toInstructorView(): InstructorView {
+    const { clinical } = this.loaded.data;
+    const facts: InstructorFactView[] = clinical.facts.map((fact) => {
+      const rule = this.loaded.ruleByFactId.get(fact.id);
+      const status = !isDisclosable(fact)
+        ? 'not_disclosable'
+        : this.communicated.has(fact.id)
+          ? 'disclosed'
+          : this.hinted.has(fact.id)
+            ? 'hinted'
+            : rule && isLocked(rule, this.emotion.trust)
+              ? 'locked'
+              : 'hidden';
+      return {
+        factId: fact.id,
+        category: fact.category,
+        statement: fact.statement,
+        mode: rule?.mode ?? null,
+        minTrust: rule?.minTrust ?? null,
+        status,
+        disclosedAtSeq: this.communicated.get(fact.id) ?? null,
+      };
+    });
+    const firstAudio = this.turns.flatMap((turn) => (turn.latency.firstAudioMs === undefined ? [] : [turn.latency.firstAudioMs]));
+    const engine = this.turns.filter((turn) => turn.student).map((turn) => turn.latency.engineMs);
+    return {
+      sessionId: this.sessionId,
+      mode: this.mode,
+      epoch: this.epoch,
+      ended: this.ended,
+      caseId: clinical.caseId,
+      caseTitle: clinical.title,
+      reviewStatus: clinical.review.status,
+      expectedDiagnosis: clinical.instructorOnly.expectedDiagnosis,
+      persona: { id: this.persona.id, label: this.persona.label },
+      emotion: { state: { ...this.emotion }, label: labelFor(this.emotion) },
+      timeline: this.turns.map((turn) => ({ seq: turn.seq, state: turn.emotion.after, label: turn.emotion.label })),
+      facts,
+      turns: this.turns,
+      latency: {
+        engineMedianMs: median(engine),
+        firstAudioMedianMs: median(firstAudio),
+        firstAudioP90Ms: percentile(firstAudio, 0.9),
+        samples: firstAudio.length,
+      },
+      flags: this.turns.flatMap((turn) => turn.validation.flags.map((flag) => ({ seq: turn.seq, flag }))),
+    };
+  }
+
+  /** Built only from what the ledger says was communicated. Never reveals a missed fact. */
+  toSummaryView(): SummaryView {
+    if (!this.ended) throw new SessionError('session_not_ended', 'The summary is available once the consultation has ended.');
+    const { clinical, interview } = this.loaded.data;
+    const topicLabel = (factId: string): string => {
+      const key = this.loaded.ruleByFactId.get(factId)?.topics[0];
+      return (key && this.loaded.topicByKey.get(key)?.label) ?? 'Other';
+    };
+
+    const found: SummaryView['found'] = [];
+    const partiallyElicited: SummaryView['partiallyElicited'] = [];
+    const missedTopics: SummaryView['missedTopics'] = [];
+    for (const rule of interview.rules) {
+      const fact = this.loaded.factById.get(rule.factId);
+      if (!fact) continue;
+      if (this.communicated.has(rule.factId)) {
+        found.push({
+          category: fact.category,
+          topic: topicLabel(rule.factId),
+          patientQuote: layFor(rule.lay, this.persona.id) ?? '',
+          viaTrust: rule.mode === 'needs_trust',
+        });
+      } else if (this.hinted.has(rule.factId)) {
+        partiallyElicited.push({ topic: topicLabel(rule.factId), patientQuote: layFor(rule.vague, this.persona.id) ?? '' });
+      } else {
+        const topic = topicLabel(rule.factId);
+        if (!missedTopics.some((item) => item.topic === topic)) missedTopics.push({ category: fact.category, topic });
+      }
+    }
+
+    const acts: Record<string, number> = {};
+    const jargon = new Set<string>();
+    let interruptions = 0;
+    for (const turn of this.turns) {
+      for (const act of turn.interpretation.acts) acts[act] = (acts[act] ?? 0) + 1;
+      for (const term of turn.interpretation.jargonTerms) jargon.add(term);
+      if (turn.student?.interruptedPatient) interruptions += 1;
+    }
+
+    const withheld = [...this.lockedAttempts].filter((id) => !this.communicated.has(id)).map(topicLabel);
+    return {
+      sessionId: this.sessionId,
+      caseTitle: clinical.displayTitle ?? `${clinical.patient.name}, ${clinical.patient.age}`,
+      persona: this.persona.label,
+      turns: this.turns.filter((turn) => turn.student).length,
+      found,
+      partiallyElicited,
+      missedTopics,
+      withheldTopics: [...new Set(withheld)],
+      coverage: { found: found.length, total: interview.rules.length },
+      communication: { acts, jargonTerms: [...jargon], interruptions },
+      emotion: {
+        start: { ...this.persona.start },
+        end: { ...this.emotion },
+        endLabel: labelFor(this.emotion),
+        timeline: this.turns.map((turn) => ({ seq: turn.seq, ...turn.emotion.after })),
+      },
+    };
+  }
+}

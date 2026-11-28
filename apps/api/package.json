@@ -1,0 +1,20 @@
+{
+  "name": "@vip/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vip/patient-engine": "*",
+    "@vip/shared": "*",
+    "fastify": "^5.0.0",
+    "zod": "^4.0.0"
+  },
+  "optionalDependencies": {
+    "kokoro-js": "^1.2.1"
+  }
+}

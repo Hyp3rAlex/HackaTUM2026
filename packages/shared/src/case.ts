@@ -1,0 +1,222 @@
+import { z } from 'zod';
+
+/**
+ * Case contract. A case file has two independent halves:
+ *
+ *  - `clinical`  — the immutable medical truth. Knows nothing about personality, emotion or
+ *                  disclosure. This is what a Synthea FHIR adapter produces.
+ *  - `interview` — how that truth is played: topics, lay wording, disclosure rules, personas.
+ *                  Written by the case author on top of a clinical case.
+ */
+
+export const FactCategory = z.enum([
+  'presenting_complaint',
+  'associated_symptoms',
+  'past_history',
+  'medication',
+  'allergy',
+  'social_history',
+  'family_history',
+  'ideas_concerns_expectations',
+]);
+export type FactCategory = z.infer<typeof FactCategory>;
+
+export const StudentAct = z.enum([
+  'greeting',
+  'open_question',
+  'closed_question',
+  'empathy',
+  'reassurance',
+  'summarising',
+  'jargon',
+  'interruption',
+  'multiple_questions',
+  'leading_question',
+  'dismissive',
+]);
+export type StudentAct = z.infer<typeof StudentAct>;
+
+const unit = z.number().min(0).max(1);
+
+export const EmotionState = z.object({ trust: unit, anxiety: unit, openness: unit });
+export type EmotionState = z.infer<typeof EmotionState>;
+
+export const EmotionLabel = z.enum(['neutral', 'guarded', 'worried', 'scared', 'relieved']);
+export type EmotionLabel = z.infer<typeof EmotionLabel>;
+
+// ---------------------------------------------------------------------------------------------
+// Clinical half
+// ---------------------------------------------------------------------------------------------
+
+export const ClinicalFact = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  category: FactCategory,
+  /** Clinical wording. Instructor-only: never sent to a response generator or the student UI. */
+  statement: z.string().min(1),
+  /** `negative` = an explicit pertinent negative. Only these may ever be answered with a "no". */
+  polarity: z.enum(['positive', 'negative']).default('positive'),
+  /** Facts dated after the simulated interview exist for teaching only and are never disclosable. */
+  availability: z.enum(['before_interview', 'after_interview']).default('before_interview'),
+  /** False for things in the record the patient is not aware of (e.g. an unreported lab value). */
+  knownToPatient: z.boolean().default(true),
+  recordedDate: z.string().optional(),
+  codes: z
+    .array(z.object({ system: z.string(), code: z.string(), display: z.string().optional() }))
+    .default([]),
+  source: z
+    .object({ system: z.enum(['manual', 'synthea']), reference: z.string().optional() })
+    .default({ system: 'manual' }),
+});
+export type ClinicalFact = z.infer<typeof ClinicalFact>;
+
+export const ClinicalCase = z.object({
+  schemaVersion: z.literal(1),
+  caseId: z.string().regex(/^[a-z0-9-]+$/),
+  /** Clinical title. Instructor-only: it usually names the problem. */
+  title: z.string(),
+  /** Neutral title shown to students. Defaults to the patient's name and age. */
+  displayTitle: z.string().optional(),
+  language: z.literal('en'),
+  setting: z.string(),
+  /** ISO date of the simulated consultation. Decides what the patient can already know. */
+  interviewDate: z.string(),
+  patient: z.object({
+    name: z.string(),
+    age: z.number().int().positive(),
+    sex: z.enum(['male', 'female', 'other']),
+    occupation: z.string(),
+    household: z.string(),
+  }),
+  facts: z.array(ClinicalFact).min(1),
+  instructorOnly: z.object({
+    expectedDiagnosis: z.string(),
+    teachingPoints: z.array(z.string()).default([]),
+  }),
+  review: z.object({
+    status: z.enum(['draft', 'reviewed']),
+    reviewedBy: z.string().optional(),
+    reviewedAt: z.string().optional(),
+  }),
+});
+export type ClinicalCase = z.infer<typeof ClinicalCase>;
+
+// ---------------------------------------------------------------------------------------------
+// Interview half
+// ---------------------------------------------------------------------------------------------
+
+/** Wording keyed by persona id, with `default` as the fallback. */
+export const Lay = z.record(z.string(), z.string());
+export type Lay = z.infer<typeof Lay>;
+
+export const Topic = z.object({
+  key: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  /** Student-safe label, shown for missed topics in the summary. Must not reveal the fact. */
+  label: z.string(),
+  /** Lower-case words or phrases that mean the student is asking about this topic. */
+  cues: z.array(z.string().min(2)).min(1),
+});
+export type Topic = z.infer<typeof Topic>;
+
+export const DisclosureMode = z.enum(['volunteer', 'on_question', 'needs_trust']);
+export type DisclosureMode = z.infer<typeof DisclosureMode>;
+
+export const DisclosureRule = z.object({
+  factId: z.string(),
+  topics: z.array(z.string()).min(1),
+  mode: DisclosureMode,
+  /** Required for `needs_trust`. */
+  minTrust: unit.optional(),
+  /** The full answer in the patient's own words. */
+  lay: Lay,
+  /** Optional evasive first answer; the full answer follows once this one has been heard. */
+  vague: Lay.optional(),
+  /** Required for `needs_trust`. Must be evasive, never a false statement about the fact. */
+  deflection: Lay.optional(),
+  /** Words that give the fact away. Used to prove a locked fact did not leak into a reply. */
+  leakTerms: z.array(z.string()).default([]),
+});
+export type DisclosureRule = z.infer<typeof DisclosureRule>;
+
+export const BiographyItem = z.object({
+  id: z.string(),
+  topics: z.array(z.string()).min(1),
+  lay: Lay,
+});
+export type BiographyItem = z.infer<typeof BiographyItem>;
+
+const delta = z.object({
+  trust: z.number().optional(),
+  anxiety: z.number().optional(),
+  openness: z.number().optional(),
+});
+
+export const Persona = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  label: z.string(),
+  description: z.string(),
+  start: EmotionState,
+  /** Per-act multipliers applied on top of the global emotion weights. */
+  multipliers: z.record(z.string(), delta).default({}),
+  voice: z.object({
+    /** Voice id for the local mock TTS (Kokoro). */
+    local: z.string(),
+    /** Voice name for the live Realtime provider. */
+    realtime: z.string(),
+    /** Speaking-style instruction for the live voice. */
+    style: z.string(),
+    speed: z.number().min(0.5).max(1.5).default(1),
+  }),
+  openingLine: z.string(),
+  /** Hedges for questions the case does not cover. Never a flat "no". */
+  unknownReplies: z.array(z.string()).min(1),
+  /** In-character replies to attempts to break the simulation. */
+  injectionReplies: z.array(z.string()).min(1),
+  /** Replies to statements that ask nothing. */
+  acknowledgements: z.array(z.string()).min(1),
+  /** Short non-medical asides appended while the persona is in a given emotional state. */
+  asides: z
+    .array(
+      z.object({
+        when: z.enum(['anxiety_high', 'trust_low', 'trust_high']),
+        lines: z.array(z.string()).min(1),
+      }),
+    )
+    .default([]),
+});
+export type Persona = z.infer<typeof Persona>;
+
+export const InterviewProfile = z.object({
+  topics: z.array(Topic).min(1),
+  rules: z.array(DisclosureRule).min(1),
+  biography: z.array(BiographyItem).default([]),
+  personas: z.array(Persona).min(1),
+  /** Clinical terms the patient must never say (diagnosis labels, jargon). */
+  forbiddenTerms: z.array(z.string()).default([]),
+});
+export type InterviewProfile = z.infer<typeof InterviewProfile>;
+
+export const VipCase = z.object({ clinical: ClinicalCase, interview: InterviewProfile });
+export type VipCase = z.infer<typeof VipCase>;
+
+// ---------------------------------------------------------------------------------------------
+// Synthea FHIR adapter contract (implemented separately; see docs/API-CONTRACTS.md)
+// ---------------------------------------------------------------------------------------------
+
+export interface SyntheaAdapterOptions {
+  /** ISO date of the simulated interview. Resources dated later become `after_interview`. */
+  interviewDate: string;
+  /** Case id to assign; Synthea patient ids are not stable identifiers for us. */
+  caseId: string;
+  /** Which resource types the patient is assumed to be aware of. Default: all but Observation. */
+  patientKnows?: (resourceType: string, code: string | undefined) => boolean;
+}
+
+export interface SyntheaAdapterResult {
+  /** Always `review.status = 'draft'`; a human reviews before the case is used. */
+  clinical: ClinicalCase;
+  /** Resources that were skipped or could not be mapped, for the reviewer. */
+  warnings: { resource: string; reason: string }[];
+}
+
+/** Input is a Synthea-generated FHIR R4 Bundle (parsed JSON). Output must pass `ClinicalCase`. */
+export type SyntheaFhirAdapter = (bundle: unknown, options: SyntheaAdapterOptions) => SyntheaAdapterResult;
