@@ -84,6 +84,14 @@ describe('Daniela: same medical history as Elena', () => {
     }
   });
 
+  it("has her own voice, never one of Elena's", () => {
+    const voice = daniela.personaById.get(CHALLENGER)!.voice;
+    for (const persona of elena.data.interview.personas) {
+      expect(voice.local).not.toBe(persona.voice.local);
+      expect(voice.realtime).not.toBe(persona.voice.realtime);
+    }
+  });
+
   it('the opening line and the asides give away no medical fact', () => {
     const persona = daniela.personaById.get(CHALLENGER)!;
     const terms = daniela.data.interview.rules.flatMap((rule) => rule.leakTerms);
