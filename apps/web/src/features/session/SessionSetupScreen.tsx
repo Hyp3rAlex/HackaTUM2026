@@ -275,6 +275,15 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                         {isExam ? 'The timer starts right away. ' : ''}
                         Starting turns on sound. The microphone is optional — you can type instead.
                       </p>
+                    </>
+                  );
+                }} mode={purpose} />
+
+                {/* Stacked on its own, so the note above cannot push it around. */}
+                <Stacked render={(mode) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
                       <p className="setup-disclaimer">
                         <Icon name="info" size={16} />
                         <span>
