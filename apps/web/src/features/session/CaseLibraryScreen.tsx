@@ -7,7 +7,7 @@ import { CaseMonogram } from './CaseMonogram';
 export function CaseLibraryScreen() {
   const { catalog, retry } = useCatalog();
   return (
-    <div className="page case-lib" data-testid="case-library">
+    <div className="page page--wide case-lib" data-testid="case-library">
       <SectionHeader
         eyebrow="Clinical cases"
         title="Choose a patient to interview"
