@@ -379,8 +379,8 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--brand-ink);
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 
 .dash-card--primary .dash-card-icon {
