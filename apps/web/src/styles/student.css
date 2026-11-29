@@ -337,6 +337,10 @@
   stroke: var(--surface);
 }
 
+.dash-hero-art-hair {
+  fill: var(--brand-strong);
+}
+
 .dash-hero-art-dot-white {
   fill: var(--surface);
 }

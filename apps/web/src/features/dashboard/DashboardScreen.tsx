@@ -170,10 +170,12 @@ function HeroArtwork() {
       <circle className="dash-hero-art-dot-white" cx="196" cy="72" r="4" />
       <circle className="dash-hero-art-dot-white" cx="208" cy="134" r="9" />
 
-      {/* right: patient as a board-game pawn */}
-      <ellipse className="dash-hero-art-blue" cx="290" cy="164" rx="26" ry="6" />
-      <path className="dash-hero-art-blue" d="M267 164 C276 140 284 120 286 104 H294 C296 120 304 140 313 164 Z" />
-      <circle className="dash-hero-art-blue" cx="290" cy="94" r="18" />
+      {/* right: the patient, head and shoulders */}
+      <path className="dash-hero-art-blue" d="M256 166 C256 136 270 124 290 124 C310 124 324 136 324 166 Z" />
+      <path className="dash-hero-art-tint" d="M281 124 L290 140 L299 124 Z" />
+      <rect className="dash-hero-art-blue" x="284" y="106" width="12" height="20" rx="4" />
+      <circle className="dash-hero-art-blue" cx="290" cy="90" r="19" />
+      <path className="dash-hero-art-hair" d="M271 88 C271 70 284 64 294 66 C304 67 311 75 309 88 C303 80 293 78 284 80 C279 81 274 84 271 88 Z" />
     </svg>
   );
 }
