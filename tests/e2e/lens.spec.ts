@@ -7,7 +7,6 @@ async function start(page: Page, persona: string, mode: 'practice' | 'exam' = 'p
   // The sidebar entry decides practice or exam; the setup page has no mode switch.
   await page.goto(`/?lens-test=1#/${mode}`);
   // Elena's headache case is the one with something to show.
-  await page.getByTestId('case-card-headache-primock-06').click();
   await page.getByTestId(`persona-card-${persona}`).click();
   if (mode === 'exam') await page.getByTestId('candidate-input').fill('Candidate 7');
   await page.getByTestId('start-consultation').click();

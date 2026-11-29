@@ -1,5 +1,6 @@
 {
   "listed": true,
+  "historyId": "headache-primock-06",
   "clinical": {
     "schemaVersion": 1,
     "caseId": "headache-primock-06b-daniela",
@@ -1415,6 +1416,7 @@
         "id": "challenger",
         "label": "The challenger",
         "description": "Irritated and sceptical. Practise de-escalation, explaining your questions and shared decision-making.",
+        "difficulty": "hard",
         "start": {
           "trust": 0.3,
           "anxiety": 0.5,

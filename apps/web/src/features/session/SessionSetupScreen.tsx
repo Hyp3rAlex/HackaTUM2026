@@ -22,6 +22,33 @@ interface Props {
 
 type Persona = CaseSummaryView['personas'][number];
 
+/** One card: a person with one way of behaving. */
+interface Choice {
+  id: string;
+  item: CaseSummaryView;
+  persona: Persona;
+}
+
+const DIFFICULTY = {
+  easy: { label: 'Easy', tone: 'success' },
+  medium: { label: 'Medium', tone: 'brand' },
+  hard: { label: 'Hard', tone: 'danger' },
+} as const;
+const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
+
+/** Every patient and personality. Practice goes from easy to hard; an exam keeps the server's order, so the letter gives nothing away. */
+function choicesFor(cases: readonly CaseSummaryView[], exam: boolean): Choice[] {
+  const choices = cases.flatMap((item) => item.personas.map((persona) => ({ id: persona.id, item, persona })));
+  const rank = ({ persona }: Choice) => (persona.difficulty ? DIFFICULTY_ORDER.indexOf(persona.difficulty) : DIFFICULTY_ORDER.length);
+  return exam ? choices : choices.sort((a, b) => rank(a) - rank(b));
+}
+
+/** True when several different people on the screen share one medical history. */
+function sharedHistory(cases: readonly CaseSummaryView[]): boolean {
+  const [first] = cases;
+  return cases.length > 1 && first?.historyId !== undefined && cases.every((item) => item.historyId === first.historyId);
+}
+
 const PRACTICE_STEPS = [
   'Talk to the patient by voice or text. What they share depends on what you ask and how you ask it.',
   'The patient’s mood is shown while you talk. You can reset and start over at any time.',
@@ -44,8 +71,15 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
   const exam = purpose === 'exam';
   const cases = catalog.status === 'ready' ? catalog.cases : [];
   const health = catalog.status === 'ready' ? catalog.health : null;
-  const selectedCase = cases.find((item) => item.caseId === caseId) ?? cases[0] ?? null;
-  const selectedPersona = selectedCase?.personas.find((persona) => persona.id === personaId) ?? selectedCase?.personas[0] ?? null;
+  const choices = choicesFor(cases, exam);
+  const selected =
+    choices.find(({ item, persona }) => item.caseId === caseId && persona.id === personaId) ??
+    choices.find(({ item }) => item.caseId === caseId) ??
+    choices[0] ??
+    null;
+  const selectedCase = selected?.item ?? null;
+  const selectedPersona = selected?.persona ?? null;
+  const pendingReview = cases.some((item) => item.reviewStatus === 'draft');
   const candidateMissing = exam && candidate.trim() === '';
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
   /** With cases listed, the header sits in the left column so the brief can use the full height. */
@@ -57,7 +91,7 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
       description={
         exam
           ? 'A timed history-taking station with a simulated patient. Read the instructions, identify yourself, then begin.'
-          : 'Choose a patient and a personality, then start. Take your time — nothing begins until you say so.'
+          : 'Choose a patient, then start. Take your time — nothing begins until you say so.'
       }
     />
   );
@@ -104,85 +138,74 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                     Local speech synthesis is not installed on the server — the patient will reply in text.
                   </p>
                 ) : null}
-                <Step number={1} id={`${ids}-case`} title={exam ? 'Patient scenario' : 'Choose your patient'}>
-                  <RadioCards
-                    items={cases}
-                    selectedId={selectedCase?.caseId ?? null}
-                    getId={(item) => item.caseId}
-                    onSelect={(item) => {
-                      setCaseId(item.caseId);
-                      setPersonaId(null);
+                <Step
+                  number={1}
+                  id={`${ids}-patient`}
+                  title={exam ? 'Choose the scenario' : 'Choose your patient'}
+                  hint={
+                    exam
+                      ? 'The patient’s manner is part of the assessment, so the scenarios are not described.'
+                      : sharedHistory(cases)
+                        ? 'Same medical history, different people.'
+                        : undefined
+                  }
+                >
+                  <RadioCards<Choice>
+                    items={choices}
+                    selectedId={selected?.id ?? null}
+                    getId={(choice) => choice.id}
+                    onSelect={(choice) => {
+                      setCaseId(choice.item.caseId);
+                      setPersonaId(choice.persona.id);
                     }}
-                    labelledBy={`${ids}-case`}
-                    testIdPrefix="case-card"
-                    className="setup-cards"
+                    labelledBy={`${ids}-patient`}
+                    testIdPrefix="persona-card"
+                    className="setup-cards setup-cards--columns setup-cards--patients"
+                    cardClassName="setup-card--persona"
                   >
-                    {(item) => (
-                      <>
-                        <CaseMonogram caseId={item.caseId} name={item.patient.name} />
-                        <span className="setup-card-body">
-                          <span className="setup-card-title">
-                            {item.patient.name}, {item.patient.age}
-                          </span>
-                          <span className="setup-card-text">{item.setting}</span>
-                          {item.reviewStatus === 'draft' ? (
-                            <StatusBadge tone="warning" icon="info" data-testid="draft-note">
-                              Synthetic · pending medical review
-                            </StatusBadge>
-                          ) : null}
-                        </span>
-                      </>
-                    )}
-                  </RadioCards>
-                </Step>
-
-                {selectedCase ? (
-                  <Step
-                    number={2}
-                    id={`${ids}-persona`}
-                    title={exam ? 'Choose the scenario' : 'Choose the personality'}
-                    hint={
-                      exam
-                        ? 'The patient’s manner is part of the assessment, so the scenarios are not described.'
-                        : `One medical history for ${selectedCase.patient.name}. The personality changes how readily it is shared.`
-                    }
-                  >
-                    <RadioCards<Persona>
-                      items={selectedCase.personas}
-                      selectedId={selectedPersona?.id ?? null}
-                      getId={(item) => item.id}
-                      onSelect={(item) => setPersonaId(item.id)}
-                      labelledBy={`${ids}-persona`}
-                      testIdPrefix="persona-card"
-                      className="setup-cards setup-cards--columns"
-                      cardClassName="setup-card--persona"
-                    >
-                      {(item) => {
-                        const index = selectedCase.personas.indexOf(item);
-                        const [trait, practise] = splitFirstSentence(item.description);
+                    {({ item, persona }) => {
+                      const index = choices.findIndex((choice) => choice.id === persona.id);
+                      if (exam) {
                         return (
                           <>
-                            <span className={`case-mono case-mono--small case-mono--${index % 2 === 0 ? 0 : 3}`} aria-hidden="true">
+                            <span className={`case-mono case-mono--small case-mono--${index % 4}`} aria-hidden="true">
                               {scenarioLetter(index)}
                             </span>
                             <span className="setup-card-body">
-                              <span className="setup-card-title">{exam ? scenarioLabel(index) : item.label}</span>
-                              {exam ? null : (
-                                <>
-                                  <span className="setup-card-trait">{trait}</span>
-                                  {practise ? <span className="setup-card-text">{practise}</span> : null}
-                                </>
-                              )}
+                              <span className="setup-card-title">{scenarioLabel(index)}</span>
                             </span>
                           </>
                         );
-                      }}
-                    </RadioCards>
-                  </Step>
-                ) : null}
+                      }
+                      const [trait, practise] = splitFirstSentence(persona.description);
+                      const difficulty = persona.difficulty ? DIFFICULTY[persona.difficulty] : null;
+                      return (
+                        <>
+                          <CaseMonogram caseId={item.caseId} name={item.patient.name} size="small" />
+                          {difficulty ? <StatusBadge tone={difficulty.tone}>{difficulty.label}</StatusBadge> : null}
+                          <span className="setup-card-body">
+                            <span className="setup-card-title">
+                              {item.patient.name}, {item.patient.age}
+                            </span>
+                            <span className="setup-card-trait">{persona.label}</span>
+                            <span className="setup-card-text">{trait}</span>
+                            {practise ? <span className="setup-card-text">{practise}</span> : null}
+                          </span>
+                        </>
+                      );
+                    }}
+                  </RadioCards>
+                  {pendingReview ? (
+                    <div>
+                      <StatusBadge tone="warning" icon="info" data-testid="draft-note">
+                        Synthetic · pending medical review
+                      </StatusBadge>
+                    </div>
+                  ) : null}
+                </Step>
 
                 {exam ? (
-                  <Step number={3} id={`${ids}-candidate`} title="Identify yourself">
+                  <Step number={2} id={`${ids}-candidate`} title="Identify yourself">
                     <label className="text-field setup-candidate">
                       <span className="field-label">Name or candidate number</span>
                       <input
@@ -213,19 +236,19 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                     <>
                       <div className="setup-step-head">
                         <span className="setup-step-number" aria-hidden="true">
-                          {isExam ? 4 : 3}
+                          {isExam ? 3 : 2}
                         </span>
                         <h2 id={ghost ? undefined : `${ids}-brief`}>{isExam ? 'Examination instructions' : 'How it works'}</h2>
                       </div>
 
                       <dl className="setup-facts">
-                        <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
-                        <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
                         {isExam ? (
-                          <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
+                          <Fact label="Scenario" value={selected ? scenarioLabel(choices.indexOf(selected)) : '—'} />
                         ) : (
-                          <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
+                          <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
                         )}
+                        <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
+                        {isExam ? null : <Fact label="Personality" value={selectedPersona?.label ?? '—'} />}
                         {isExam ? (
                           <Fact
                             label="Time allowed"

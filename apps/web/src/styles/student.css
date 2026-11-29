@@ -841,13 +841,33 @@
   color: var(--text-muted);
 }
 
-/* Personality cards: one row of equal columns, the letter chip tells them apart at a glance. */
+/* Patient cards: one row of equal columns, the chip tells them apart at a glance. */
 .setup-cards--columns {
   grid-auto-rows: 1fr;
 }
 
+.setup-cards--patients {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+/* Chip and radio mark in the first row, the text below over the full width. */
 .setup-card--persona {
+  flex-wrap: wrap;
+  align-content: flex-start;
   gap: var(--space-3);
+}
+
+.setup-card--persona > .status-badge {
+  align-self: center;
+}
+
+.setup-card--persona .setup-card-body {
+  order: 3;
+  flex: 1 0 100%;
+}
+
+.setup-card--persona .setup-card-trait {
+  font-weight: 600;
 }
 
 .setup-card-body .status-badge {

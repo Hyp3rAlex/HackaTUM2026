@@ -5,7 +5,6 @@ import { type Page, expect, test } from '@playwright/test';
 
 async function start(page: Page): Promise<void> {
   await page.goto('/?lens-test=1#/practice');
-  await page.getByTestId('case-card-headache-primock-06').click();
   await page.getByTestId('persona-card-elena').click();
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();

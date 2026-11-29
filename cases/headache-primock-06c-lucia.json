@@ -1,5 +1,6 @@
 {
   "listed": true,
+  "historyId": "headache-primock-06",
   "clinical": {
     "schemaVersion": 1,
     "caseId": "headache-primock-06c-lucia",
@@ -1550,6 +1551,7 @@
         "id": "rambler",
         "label": "The rambler",
         "description": "Friendly and talkative, drifts off topic. Practise steering politely, summarising and focused questions.",
+        "difficulty": "medium",
         "start": {
           "trust": 0.36,
           "anxiety": 0.5,

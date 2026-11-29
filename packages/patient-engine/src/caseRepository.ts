@@ -239,8 +239,8 @@ export function parseCase(input: unknown): LoadedCase {
   };
 }
 
-/** The only view of a case the student interface may receive. */
-export function toCaseSummaryView(loaded: LoadedCase): CaseSummaryView {
+/** The only view of a case the student interface may receive. Unlisted personalities only on request. */
+export function toCaseSummaryView(loaded: LoadedCase, includeUnlisted = false): CaseSummaryView {
   const { clinical, interview } = loaded.data;
   return {
     caseId: clinical.caseId,
@@ -248,7 +248,10 @@ export function toCaseSummaryView(loaded: LoadedCase): CaseSummaryView {
     title: clinical.displayTitle ?? `${clinical.patient.name}, ${clinical.patient.age}`,
     setting: clinical.setting,
     patient: { name: clinical.patient.name, age: clinical.patient.age, sex: clinical.patient.sex },
-    personas: interview.personas.map(({ id, label, description }) => ({ id, label, description })),
+    personas: interview.personas
+      .filter((persona) => persona.listed || includeUnlisted)
+      .map(({ id, label, description, difficulty }) => ({ id, label, description, ...(difficulty ? { difficulty } : {}) })),
+    ...(loaded.data.historyId ? { historyId: loaded.data.historyId } : {}),
     reviewStatus: clinical.review.status,
   };
 }

@@ -161,14 +161,21 @@ for (const seeded of [false, true]) {
 
 for (const purpose of ['practice', 'exam'] as const) {
   for (const viewport of [...DESKTOP, ...STACKED]) {
-    test(`${purpose} setup: personality cards are equal at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    test(`${purpose} setup: patient cards are equal at ${viewport.width}×${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
+      // The cards a student sees: the test server also lists hidden cases and personalities.
+      await page.route('**/api/cases', async (route) => {
+        const body = await (await route.fetch()).json();
+        const cases = body.cases.filter((item: { caseId: string }) => item.caseId !== 'chest-pain-01');
+        for (const item of cases) item.personas = item.personas.filter((persona: { id: string }) => persona.id !== 'minimizer');
+        await route.fulfill({ json: { cases } });
+      });
       await page.goto(`/#/${purpose}`);
       const cards = page.locator('[data-testid^="persona-card-"]');
       await expect(cards.first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const count = await cards.count();
-      expect(count).toBeGreaterThan(1);
+      expect(count).toBe(3);
 
       const boxes: Box[] = [];
       for (let index = 0; index < count; index += 1) {
@@ -188,6 +195,11 @@ for (const purpose of ['practice', 'exam'] as const) {
       else if (!oneRow) for (let index = 1; index < boxes.length; index += 1) expect(boxes[index]?.y ?? 0).toBeGreaterThanOrEqual(boxes[index - 1]?.bottom ?? 0);
 
       // An exam must not give the patient's manner away: neutral names, no descriptions.
+      if (purpose === 'practice') {
+        await expect(cards).toContainText([/Easy.*Elena Ruiz.*The worrier/, /Medium.*Lucia Ferri.*The rambler/, /Hard.*Daniela Weber.*The challenger/]);
+        await expect(page.getByText('Same medical history, different people.')).toBeVisible();
+      }
+      if (purpose === 'exam') await expect(page.locator('main')).not.toContainText(/Elena|Daniela|Lucia|Easy|Medium|Hard/, { useInnerText: true });
       if (purpose === 'exam') for (let index = 0; index < count; index += 1) await expect(cards.nth(index)).toHaveText(/^[A-Z]Scenario [A-Z]$/);
 
       expect(await noSidewaysScroll(page)).toBe(true);
