@@ -137,23 +137,22 @@
   min-height: 0;
   border-radius: var(--radius);
   overflow: hidden;
-  background: #cbb9a3;
+  background: #dfe5ef;
   box-shadow: var(--shadow-soft);
   isolation: isolate;
 }
 
-/* An out-of-focus living room behind the patient (she is on a video call from home): warm lamp
-   glow on the left, daylight from a window on the right, a darker floor. Pure CSS, no image.
-   (Scene by Petra.) */
+/* An out-of-focus living room behind the patient (the patient is on a video call from home): a
+   blurred, cool-toned photograph, with a light veil so the controls on top stay readable.
+   Photo: "Lythwood Room" from Poly Haven (CC0), cropped, blurred and tinted. */
 .studio-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(circle at 16% 24%, rgb(255 222 176 / 75%), transparent 34%),
-    radial-gradient(ellipse at 86% 28%, rgb(226 236 244 / 80%), transparent 40%),
-    radial-gradient(ellipse at 60% 8%, rgb(246 236 222 / 60%), transparent 45%),
-    linear-gradient(180deg, #d8c9b5 0%, #cbb9a3 52%, #a8927c 100%);
+    linear-gradient(180deg, rgb(236 241 250 / 30%) 0%, transparent 30%, rgb(214 222 236 / 45%) 100%),
+    url('/backgrounds/home.webp') center / cover no-repeat,
+    #dfe5ef;
 }
 
 .studio-canvas {

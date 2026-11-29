@@ -57,6 +57,10 @@ approximation, not a male base mesh.
 | Paulo Mendes, 48 | `paulo.glb` (variant `stefan`) | bald | stocky, broad jaw and nose, blue eyes | navy with pale stripes, dark sleeves |
 | Viktor Hartmann, 63 | `viktor.glb` | grey, cropped | lean, long chin | ochre with brown sleeves |
 
+`trousers.py` turns the shorts of the men's garment into long trousers: each leg opening is
+extruded to the ankle in rings that follow the leg underneath. The sleeves and trousers take the
+second colour of the garment texture.
+
 The three share one body and one garment mesh; Daniela's bob is the same hair mesh cut at the jaw.
 
 ## What was deliberately not done
