@@ -910,6 +910,8 @@
 
 .setup-card--persona > .status-badge {
   align-self: center;
+  /* The difficulty sits at the right edge of the card. */
+  margin-left: auto;
 }
 
 /* No radio mark on the patient cards: the selected card is shown by its border and tint. The card
@@ -1020,10 +1022,14 @@
   margin-top: 0.15rem;
 }
 
-@media (min-width: 1101px) and (min-height: 820px) {
+/* The brief with the start button stays in view while the list of cases scrolls. On a low window
+   it scrolls inside itself, so the button is always reachable. */
+@media (min-width: 1101px) {
   .setup-brief {
     position: sticky;
     top: var(--space-5);
+    max-height: calc(100vh - 2 * var(--space-5));
+    overflow-y: auto;
   }
 }
 
