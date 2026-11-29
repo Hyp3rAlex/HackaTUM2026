@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
 interface RadioCardsProps<T> {
@@ -14,11 +14,13 @@ interface RadioCardsProps<T> {
   cardClassName?: string;
   /** Extra class for one card, e.g. to place it in a grid column. */
   getCardClassName?: (item: T) => string | undefined;
+  /** Something to show before a card inside the group, e.g. a heading for the cards that follow. */
+  renderBefore?: (item: T) => ReactNode;
   children: (item: T, checked: boolean) => ReactNode;
 }
 
 /** Radio group of cards following the WAI-ARIA pattern: one tab stop, arrow keys move and select. */
-export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, testIdPrefix, className, cardClassName, getCardClassName, children }: RadioCardsProps<T>) {
+export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, testIdPrefix, className, cardClassName, getCardClassName, renderBefore, children }: RadioCardsProps<T>) {
   const group = useRef<HTMLDivElement | null>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
@@ -36,7 +38,7 @@ export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, 
       {items.map((item) => {
         const id = getId(item);
         const checked = id === selectedId;
-        return (
+        const card = (
           <button
             key={id}
             type="button"
@@ -50,6 +52,16 @@ export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, 
             <span className="setup-card-mark" aria-hidden="true" />
             {children(item, checked)}
           </button>
+        );
+        const before = renderBefore?.(item);
+        // A fragment keeps the heading next to its first card without adding a tab stop.
+        return before ? (
+          <Fragment key={id}>
+            {before}
+            {card}
+          </Fragment>
+        ) : (
+          card
         );
       })}
     </div>

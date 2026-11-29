@@ -850,23 +850,59 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-/* Three fixed columns on a desktop: Easy, Medium, Hard. A card sits in the column of its difficulty even when another column has fewer patients. */
+/* Three columns on a desktop for the people who share one medical case. */
 @media (min-width: 1024px) {
   .setup-cards--patients {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
-  .setup-card--column-1 {
-    grid-column: 1;
+/* Rows are as tall as their content: headings sit between the rows of cards. */
+.setup-cards--patients {
+  grid-auto-rows: auto;
+}
+
+/* A patient with a medical case of their own takes a whole row. */
+.setup-card--own-row {
+  grid-column: 1 / -1;
+}
+
+/* On a desktop the wide card reads as one line: initials, name and text, difficulty, radio mark. */
+@media (min-width: 1024px) {
+  .setup-card--persona.setup-card--own-row {
+    flex-wrap: nowrap;
+    align-items: center;
   }
 
-  .setup-card--column-2 {
-    grid-column: 2;
+  .setup-card--persona.setup-card--own-row .setup-card-body {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
-  .setup-card--column-3 {
-    grid-column: 3;
+  .setup-card--persona.setup-card--own-row > .status-badge {
+    order: 2;
   }
+
+  .setup-card--persona.setup-card--own-row .setup-card-mark {
+    order: 3;
+    margin: 0 0 0 var(--space-2);
+  }
+}
+
+/* Heading for the cards that follow it, inside the grid. */
+.setup-cards-label {
+  grid-column: 1 / -1;
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.setup-cards-label:first-child {
+  margin-top: 0;
 }
 
 /* Chip and radio mark in the first row, the text below over the full width. */
