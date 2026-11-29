@@ -10,7 +10,7 @@ import { RadioCards } from './RadioCards';
 import { useFitToViewport } from './useFitToViewport';
 
 interface Props {
-  /** Fixed by the route: `#/practice` or `#/exam`. */
+  /** Fixed by the route (the sidebar entry): `#/practice` or `#/exam`. */
   purpose: StartOptions['purpose'];
   initialCaseId?: string;
   initialPersonaId?: string;
@@ -21,13 +21,7 @@ interface Props {
   onStart: (caseSummary: CaseSummaryView, personaId: string, health: HealthView | null, options: StartOptions) => void;
 }
 
-type Purpose = StartOptions['purpose'];
 type Persona = CaseSummaryView['personas'][number];
-
-const PURPOSES: { id: Purpose; label: string; hint: string }[] = [
-  { id: 'practice', label: 'Practice', hint: 'Feedback right after the talk.' },
-  { id: 'exam', label: 'Exam', hint: 'Timed, no mood display, results go to the instructor.' },
-];
 
 const PRACTICE_STEPS = [
   'Talk to the patient by voice or text. What they share depends on what you ask and how you ask it.',
@@ -42,11 +36,10 @@ const EXAM_RULES = [
   'Your result goes to the instructor.',
 ];
 
-export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, initialPersonaId, initialCandidate, startError, onStart }: Props) {
+export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, initialCandidate, startError, onStart }: Props) {
   const { catalog, retry } = useCatalog();
   const [caseId, setCaseId] = useState<string | null>(initialCaseId ?? null);
   const [personaId, setPersonaId] = useState<string | null>(initialPersonaId ?? null);
-  const [purpose, setPurpose] = useState<Purpose>(initialPurpose);
   const [candidate, setCandidate] = useState(initialCandidate ?? '');
   const ids = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,29 +103,6 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
           ) : (
             <div className="setup-layout">
               <div className="setup-steps">
-                <section className="setup-mode" aria-labelledby={`${ids}-mode`}>
-                  <h2 id={`${ids}-mode`} className="setup-mode-label">
-                    Mode
-                  </h2>
-                  <RadioCards
-                    items={PURPOSES}
-                    selectedId={purpose}
-                    getId={(item) => item.id}
-                    onSelect={(item) => setPurpose(item.id)}
-                    labelledBy={`${ids}-mode`}
-                    testIdPrefix="purpose"
-                    className="setup-mode-options"
-                    cardClassName="setup-card--compact"
-                  >
-                    {(item) => (
-                      <span className="setup-card-body">
-                        <span className="setup-card-title">{item.label}</span>
-                        <span className="setup-card-text">{item.hint}</span>
-                      </span>
-                    )}
-                  </RadioCards>
-                </section>
-
                 <Step number={1} id={`${ids}-case`} title={exam ? 'Patient scenario' : 'Choose your patient'}>
                   <RadioCards
                     items={cases}

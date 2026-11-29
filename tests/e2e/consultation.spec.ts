@@ -87,9 +87,8 @@ test('the instructor view shows state and disclosure that the student view hides
 });
 
 test('an exam hides the mood and the summary from the candidate and lists the result for the instructor', async ({ page }) => {
-  await page.goto('/#/practice');
+  await page.goto('/#/exam');
   await page.getByTestId('persona-card-anxious').click();
-  await page.getByTestId('purpose-exam').click();
   await expect(page.getByTestId('start-consultation')).toBeDisabled();
   await page.getByTestId('candidate-input').fill('E2E-7');
   await page.getByTestId('start-consultation').click();
