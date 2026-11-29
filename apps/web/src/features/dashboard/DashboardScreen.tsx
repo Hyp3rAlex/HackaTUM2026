@@ -149,11 +149,12 @@ export function DashboardScreen() {
 /** The Sentia symbol as a story: the student's microphone, the patient as a board-game pawn, and the
  * stethoscope in the space they share. (Previous scene version: git tag overview-scene-v1.) */
 function HeroArtwork() {
-  // Placement is measured, not eyeballed: on the centre line (y = 120) the outer circle edges sit at
-  // x = 20 and x = 340. The stethoscope box (incl. stroke) is centred on the lens at (180, 120); the
-  // microphone and the person (scaled to the microphone's width, 53) are each centred between their
-  // outer edge and the stethoscope: every gap is 40.9, the centres mirror at 180 ± 92.6, and every
-  // icon is vertically centred on y = 120.
+  // Placement is measured, not eyeballed. All three icons render 67 units tall (the stethoscope's
+  // height; strokes stay 5 units) and are centred on y = 120. Widths follow from the shapes: the
+  // stethoscope 50.5, the person 50.3, the microphone 44.7 (stretching it would distort it). On the
+  // centre line the outer circle edges are x = 20 and 340; the stethoscope is centred on the lens at
+  // x = 180, the microphone and the person are each centred between their outer edge and the
+  // stethoscope, so their centres mirror at 180 ± 92.6.
   return (
     <svg className="dash-hero-art" viewBox="0 0 360 240" aria-hidden="true" focusable="false">
       <defs>
@@ -166,9 +167,9 @@ function HeroArtwork() {
       <circle className="dash-hero-art-blue" cx="240" cy="120" r="100" clipPath="url(#dash-hero-clip)" />
 
       {/* left: the student's microphone */}
-      <g data-part="mic" transform="translate(27.375 -0.25)">
+      <g data-part="mic" transform="translate(87.375 120) scale(0.8269) translate(-60 -120.51)">
         <rect className="dash-hero-art-blue" x="48" y="80" width="24" height="46" rx="12" />
-        <path className="dash-hero-art-line" d="M36 110 C36 146 84 146 84 110 M60 138 V156 M46 158 H74" />
+        <path className="dash-hero-art-line" style={{ strokeWidth: 5 / 0.8269 }} d="M36 110 C36 146 84 146 84 110 M60 138 V156 M46 158 H74" />
       </g>
 
       {/* overlap: the stethoscope */}
@@ -183,7 +184,7 @@ function HeroArtwork() {
       </g>
 
       {/* right: the patient, as the classic default profile silhouette */}
-      <g data-part="person" transform="translate(272.625 120) scale(0.8833) translate(-280 -116)">
+      <g data-part="person" transform="translate(272.625 120) scale(0.8375) translate(-280 -116)">
         <circle className="dash-hero-art-blue" cx="280" cy="94" r="18" />
         <path className="dash-hero-art-blue" d="M250 156 C250 133 263 120 280 120 C297 120 310 133 310 156 Z" />
       </g>
