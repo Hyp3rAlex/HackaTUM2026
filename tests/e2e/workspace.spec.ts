@@ -130,11 +130,14 @@ test('practice runs live on the server: notes and transcript come back after the
   await expect(page.getByTestId('summary-notes')).toContainText('Smokes twenty a day');
 
   // The feedback can be taken away as real files, generated in the browser.
+  // Download is a button with a small menu: PDF or CSV.
+  await page.getByTestId('export-toggle').click();
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-pdf').click()]);
   expect(pdf.suggestedFilename()).toMatch(/^sentia-feedback-.*\.pdf$/);
   const pdfBytes = readFileSync(await pdf.path());
   expect(pdfBytes.subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
   expect(pdfBytes.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
+  await page.getByTestId('export-toggle').click();
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-csv').click()]);
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
   const csvText = readFileSync(await csv.path(), 'utf8');
