@@ -91,7 +91,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
     null;
   const selectedCase = selected?.item ?? null;
   const selectedPersona = selected?.persona ?? null;
-  const pendingReview = cases.some((item) => item.reviewStatus === 'draft');
   const candidateMissing = exam && candidate.trim() === '';
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
   /** With cases listed, the header sits in the left column so the brief can use the full height. */
@@ -232,13 +231,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                       );
                     }}
                   </RadioCards>
-                  {pendingReview ? (
-                    <div>
-                      <StatusBadge tone="warning" icon="info" data-testid="draft-note">
-                        Synthetic · pending medical review
-                      </StatusBadge>
-                    </div>
-                  ) : null}
                 </Step>
 
                 {exam ? (
