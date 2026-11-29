@@ -304,20 +304,44 @@
 .dash-hero-art {
   position: absolute;
   top: 50%;
-  right: -3rem;
-  height: 150%;
+  right: clamp(var(--space-3), 3vw, var(--space-6));
+  height: 92%;
   transform: translateY(-50%);
   pointer-events: none;
 }
 
-.dash-hero-art-a {
-  fill: var(--brand-tint);
-  fill-opacity: 0.55;
+/* Keep the text clear of the illustration on every width where it shows. */
+@media (min-width: 721px) {
+  .dash .dash-hero .section-header {
+    max-width: min(44rem, calc(100% - 17rem));
+  }
 }
 
-.dash-hero-art-b {
-  fill: var(--brand-accent);
-  fill-opacity: 0.32;
+.dash-hero-art-tint {
+  fill: var(--brand-tint);
+}
+
+.dash-hero-art-blue {
+  fill: var(--brand);
+}
+
+.dash-hero-art-white {
+  fill: var(--surface);
+  stroke: var(--brand);
+  stroke-width: 4;
+}
+
+.dash-hero-art-shine {
+  fill: var(--surface);
+  fill-opacity: 0.35;
+}
+
+.dash-hero-art-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .dash-hero .section-header {

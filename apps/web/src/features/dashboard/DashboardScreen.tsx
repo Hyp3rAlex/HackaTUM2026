@@ -146,17 +146,31 @@ export function DashboardScreen() {
 }
 
 /** The two presences of the brand symbol, enlarged. Decorative. */
+/** Hero illustration: the simulated patient as a game pawn, the microphone the student talks into,
+ * a medical cross and a pulse line joining them. Flat shapes in the two brand blues and white. */
 function HeroArtwork() {
   return (
-    <svg className="dash-hero-art" viewBox="0 0 360 260" aria-hidden="true" focusable="false">
-      <defs>
-        <clipPath id="dash-hero-clip">
-          <circle cx="140" cy="130" r="110" />
-        </clipPath>
-      </defs>
-      <circle className="dash-hero-art-a" cx="140" cy="130" r="110" />
-      <circle className="dash-hero-art-a" cx="240" cy="130" r="110" />
-      <circle className="dash-hero-art-b" cx="240" cy="130" r="110" clipPath="url(#dash-hero-clip)" />
+    <svg className="dash-hero-art" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+      {/* stage */}
+      <circle className="dash-hero-art-tint" cx="176" cy="128" r="104" />
+
+      {/* pulse line on the floor, from the pawn to the microphone */}
+      <path className="dash-hero-art-line" d="M40 206 H120 M196 206 H206 L214 190 L224 222 L232 198 L238 206 H250" />
+
+      {/* board-game pawn: round head on a cone */}
+      <ellipse className="dash-hero-art-blue" cx="158" cy="204" rx="38" ry="9" />
+      <path className="dash-hero-art-blue" d="M124 204 C136 168 148 136 152 112 H164 C168 136 180 168 192 204 Z" />
+      <circle className="dash-hero-art-blue" cx="158" cy="98" r="26" />
+      <circle className="dash-hero-art-shine" cx="149" cy="89" r="7" />
+
+      {/* microphone: capsule, grille, holder, stand */}
+      <rect className="dash-hero-art-white" x="252" y="96" width="36" height="64" rx="18" />
+      <path className="dash-hero-art-line" d="M262 116 H278 M262 128 H278 M262 140 H278" />
+      <path className="dash-hero-art-line" d="M242 140 C242 166 298 166 298 140 M270 164 V196 M252 206 H288" />
+
+      {/* medical cross in a speech bubble, above the pawn */}
+      <path className="dash-hero-art-white" d="M196 40 H244 A10 10 0 0 1 254 50 V78 A10 10 0 0 1 244 88 H214 L202 100 V88 H196 A10 10 0 0 1 186 78 V50 A10 10 0 0 1 196 40 Z" />
+      <path className="dash-hero-art-blue" d="M214 52 H226 V58 H232 V70 H226 V76 H214 V70 H208 V58 H214 Z" />
     </svg>
   );
 }
