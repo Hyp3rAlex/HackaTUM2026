@@ -1,5 +1,5 @@
 import type { CaseSummaryView, HealthView } from '@vip/shared';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCatalog } from '../../app/useCatalog';
 import { EmptyState, Icon, SectionHeader, Skeleton, StatusBadge } from '../../ui';
@@ -7,7 +7,6 @@ import type { StartOptions } from '../consultation/controller';
 import { formatDuration, splitFirstSentence } from '../progress/format';
 import { CaseMonogram } from './CaseMonogram';
 import { RadioCards } from './RadioCards';
-import { useFitToViewport } from './useFitToViewport';
 
 interface Props {
   /** Fixed by the route (the sidebar entry): `#/practice` or `#/exam`. */
@@ -42,8 +41,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
   const [personaId, setPersonaId] = useState<string | null>(initialPersonaId ?? null);
   const [candidate, setCandidate] = useState(initialCandidate ?? '');
   const ids = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  useFitToViewport(rootRef, [catalog.status, purpose, caseId, personaId, startError]);
 
   const exam = purpose === 'exam';
   const cases = catalog.status === 'ready' ? catalog.cases : [];
@@ -52,18 +49,23 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
   const selectedPersona = selectedCase?.personas.find((persona) => persona.id === personaId) ?? selectedCase?.personas[0] ?? null;
   const candidateMissing = exam && candidate.trim() === '';
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
+  /** With cases listed, the header sits in the left column so the brief can use the full height. */
+  const withSteps = catalog.status === 'ready' && cases.length > 0;
+  const header = (
+    <SectionHeader
+      eyebrow={exam ? 'Exam mode' : 'Practice'}
+      title={exam ? 'Examination briefing' : 'Prepare your consultation'}
+      description={
+        exam
+          ? 'A timed history-taking station with a simulated patient. Read the instructions, identify yourself, then begin.'
+          : 'Choose a patient and a personality, then start. Take your time — nothing begins until you say so.'
+      }
+    />
+  );
 
   return (
-    <div ref={rootRef} className="page page--wide setup" data-purpose={purpose}>
-      <SectionHeader
-        eyebrow={exam ? 'Exam mode' : 'Practice'}
-        title={exam ? 'Examination briefing' : 'Prepare your consultation'}
-        description={
-          exam
-            ? 'A timed history-taking station with a simulated patient. Read the instructions, identify yourself, then begin.'
-            : 'Choose a patient and a personality, then start. Take your time — nothing begins until you say so.'
-        }
-      />
+    <div className="page page--wide setup" data-purpose={purpose}>
+      {withSteps ? null : header}
 
       {catalog.status === 'loading' ? (
         <div className="card">
@@ -85,17 +87,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
 
       {catalog.status === 'ready' ? (
         <>
-          {catalog.healthError ? (
-            <p className="notice notice--warning" role="status">
-              Server status unknown: {catalog.healthError}
-            </p>
-          ) : null}
-          {health && health.mode === 'mock' && !health.capabilities.localTts ? (
-            <p className="notice notice--info" role="status">
-              Local speech synthesis is not installed on the server — the patient will reply in text.
-            </p>
-          ) : null}
-
           {cases.length === 0 ? (
             <EmptyState icon="cases" title="No cases are available">
               The server did not list any cases, so a consultation cannot be started.
@@ -103,6 +94,17 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
           ) : (
             <div className="setup-layout">
               <div className="setup-steps">
+                {header}
+                {catalog.healthError ? (
+                  <p className="notice notice--warning" role="status">
+                    Server status unknown: {catalog.healthError}
+                  </p>
+                ) : null}
+                {health && health.mode === 'mock' && !health.capabilities.localTts ? (
+                  <p className="notice notice--info" role="status">
+                    Local speech synthesis is not installed on the server — the patient will reply in text.
+                  </p>
+                ) : null}
                 <Step number={1} id={`${ids}-case`} title={exam ? 'Patient scenario' : 'Choose your patient'}>
                   <RadioCards
                     items={cases}
