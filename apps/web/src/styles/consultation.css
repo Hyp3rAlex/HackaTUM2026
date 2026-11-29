@@ -153,6 +153,51 @@
     linear-gradient(180deg, rgb(236 241 250 / 30%) 0%, transparent 30%, rgb(214 222 236 / 45%) 100%),
     url('/backgrounds/home.webp') center / cover no-repeat,
     #dfe5ef;
+  /* The room follows the camera: the same time and easing as the camera move itself. */
+  transform: scale(var(--backdrop-zoom, 1.12));
+  transform-origin: 50% var(--backdrop-focus, 42%);
+  transition: transform 550ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+.studio-backdrop[data-camera='full-body'] {
+  --backdrop-zoom: 1;
+  --backdrop-focus: 50%;
+}
+
+.studio-backdrop[data-camera='upper-body'] {
+  --backdrop-zoom: 1.2;
+}
+
+.studio-backdrop[data-camera='chest'],
+.studio-backdrop[data-camera='abdomen'] {
+  --backdrop-zoom: 1.6;
+  --backdrop-focus: 55%;
+}
+
+.studio-backdrop[data-camera='hands'],
+.studio-backdrop[data-camera='left-hand'],
+.studio-backdrop[data-camera='right-hand'] {
+  --backdrop-zoom: 1.8;
+  --backdrop-focus: 60%;
+}
+
+.studio-backdrop[data-camera='face'],
+.studio-backdrop[data-camera='neck'] {
+  --backdrop-zoom: 1.9;
+  --backdrop-focus: 34%;
+}
+
+.studio-backdrop[data-camera='eyes'],
+.studio-backdrop[data-camera='mouth'] {
+  --backdrop-zoom: 2.6;
+  --backdrop-focus: 32%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-backdrop {
+    transition: none;
+  }
 }
 
 .studio-canvas {

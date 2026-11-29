@@ -107,7 +107,8 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
 
       <div className="studio-grid">
         <section className="studio-stage" aria-label="Patient">
-          <div className="studio-backdrop" aria-hidden="true" />
+          {/* The room behind the patient zooms with the camera view, so a close-up of the patient is a close-up of the room. */}
+          <div className="studio-backdrop" aria-hidden="true" data-camera={state.camera} data-testid="studio-backdrop" />
           {/* The avatar provider owns everything inside this element. React renders nothing into it. */}
           <div ref={stageRef} className="studio-canvas" data-testid="avatar-stage" data-avatar={state.avatarStatus} />
           {state.avatarStatus === 'loading' ? (
