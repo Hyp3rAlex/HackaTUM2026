@@ -4,7 +4,22 @@ Last updated: 2026-11-29 early morning (Elena v3, Clinical Lens, Symptom Atlas).
 `max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
 exam mode, coaching, LLM helpers and harness.
 
-"Verified" means it was run and ## Viktor Hartmann: his own case from PriMock57 (branch `male-test`, 2026-11-29 morning)
+"Verified" means it was run and ## Ben and Paulo integrated (branch `male-test`, 2026-11-29 morning)
+
+Petra's two new patients are merged and listed: Ben Hartmann, 29 ("the fixer", easy, tiredness
+after travel, PriMock57 day5_consultation09) and Paulo Mendes, 48 ("the embarrassed one", medium,
+diarrhoea and abdominal pain, PriMock57 day4_consultation05). Ben uses `ben.glb`, a younger
+version of the Marek model; Paulo uses `paulo.glb`, the former Stefan model. The invented
+chest-pain patients Marek and Stefan and their generator are removed, so every man now has a
+sourced medical history of his own; Klaus's chest-pain case stays unlisted.
+
+Verified in mock mode: `npm run validate:case`; Petra's `fatigue.test.ts` and `paulo.test.ts`
+pass (448 unit tests in total); harness 100 interviews per case, 0 violations; 37 e2e; the setup
+screen with all six patients and the first exchange with each of the two were looked at. Not
+checked: the two cases' content against their sources, their voices, live mode, the two models in
+the consultation room. Paulo, 48, wears a model built to look older.
+
+## Viktor Hartmann: his own case from PriMock57 (branch `male-test`, 2026-11-29 morning)
 
 | Area | State | How it was verified |
 |------|-------|---------------------|

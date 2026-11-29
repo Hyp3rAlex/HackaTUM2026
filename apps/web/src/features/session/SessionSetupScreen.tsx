@@ -46,8 +46,11 @@ const rankOf = (persona: Persona): number => (persona.difficulty ? DIFFICULTY_OR
 function choicesFor(cases: readonly CaseSummaryView[], exam: boolean): Choice[] {
   const choices = cases.flatMap((item) => item.personas.map((persona) => ({ id: persona.id, item, persona })));
   if (exam) return choices;
+  // Within a column, patients with a medical history of their own come before those who share one,
+  // so the people of one history stay on one row.
+  const sharing = (choice: Choice) => cases.filter((item) => historyOf(item) === historyOf(choice.item)).length;
   const columns: Choice[][] = [[], [], [], []];
-  for (const choice of choices) columns[rankOf(choice.persona)]?.push(choice);
+  for (const choice of [...choices].sort((a, b) => sharing(a) - sharing(b))) columns[rankOf(choice.persona)]?.push(choice);
   const rows = Math.max(0, ...columns.map((column) => column.length));
   const ordered: Choice[] = [];
   for (let row = 0; row < rows; row += 1) for (const column of columns) if (column[row]) ordered.push(column[row] as Choice);

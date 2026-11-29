@@ -220,8 +220,8 @@ const BREATHLESS_STYLES: Record<string, Style> = {
   },
 };
 
-const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'chest-pain-01b-marek': STYLES, 'chest-pain-01c-stefan': STYLES, 'breathless-primock-01': BREATHLESS_STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
-const OFF_CASE_BY_CASE: Record<string, Block[]> = { 'breathless-primock-01': HEADACHE_OFF_CASE, 'headache-primock-06': HEADACHE_OFF_CASE, 'headache-primock-06b-daniela': HEADACHE_OFF_CASE, 'headache-primock-06c-lucia': HEADACHE_OFF_CASE };
+const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'fatigue-primock-09': STYLES, 'tummy-primock-05': STYLES, 'breathless-primock-01': BREATHLESS_STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
+const OFF_CASE_BY_CASE: Record<string, Block[]> = { 'breathless-primock-01': HEADACHE_OFF_CASE, 'fatigue-primock-09': HEADACHE_OFF_CASE, 'tummy-primock-05': HEADACHE_OFF_CASE, 'headache-primock-06': HEADACHE_OFF_CASE, 'headache-primock-06b-daniela': HEADACHE_OFF_CASE, 'headache-primock-06c-lucia': HEADACHE_OFF_CASE };
 
 // ---- run ---------------------------------------------------------------------------------------
 

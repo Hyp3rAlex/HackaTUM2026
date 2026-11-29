@@ -15,6 +15,8 @@ const VARIANTS = {
   lucia: { hair: [[0.11, 0.045, 0.03], [0.44, 0.2, 0.115]], iris: [0.60, 0.62, 0.34], irisGain: 1.1, brow: [0.45, 0.29, 0.22], browAlpha: 0.85, top: [0.40, 0.14, 0.18], lips: [0.68, 0.27, 0.30], lipMix: 0.52, blush: 1.2 },
   // Marek Nowak, 52: short dark hair going grey, brown eyes, grey-green T-shirt.
   marek: { hair: [[0.07, 0.06, 0.055], [0.42, 0.39, 0.36]], iris: [0.62, 0.5, 0.4], irisGain: 0.85, brow: [0.36, 0.31, 0.28], browAlpha: 1.6, top: [0.22, 0.27, 0.24], lips: [0, 0, 0], lipMix: 0, blush: 0, lash: 1.0, beard: 0.2 },
+  // Ben Hartmann, 29: Marek's build and cut, younger: dark brown hair without grey, lighter beard shadow, petrol-blue T-shirt.
+  ben: { hair: [[0.06, 0.04, 0.03], [0.34, 0.24, 0.16]], iris: [0.62, 0.5, 0.4], irisGain: 0.85, brow: [0.36, 0.3, 0.26], browAlpha: 1.4, top: [0.13, 0.27, 0.33], lips: [0, 0, 0], lipMix: 0, blush: 0.2, lash: 1.0, beard: 0.12 },
   // Stefan Brandt, 58: bald, blue eyes, heavier beard shadow, navy shirt with pale stripes over dark lower pieces.
   stefan: { hair: [[0.2, 0.18, 0.16], [0.5, 0.47, 0.44]], iris: [0.46, 0.6, 0.74], irisGain: 1.15, brow: [0.5, 0.44, 0.38], browAlpha: 1.5, top: [0.13, 0.18, 0.3], topStripe: { color: [0.62, 0.66, 0.7], period: 96, width: 20 }, topLower: [0.1, 0.11, 0.13], lips: [0, 0, 0], lipMix: 0, blush: 0.6, lash: 1.0, beard: 0.3 },
   // Viktor Hartmann, 63: cropped grey hair, grey-green eyes, ochre shirt with brown lower pieces.

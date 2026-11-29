@@ -40,8 +40,8 @@ const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   'daniela.glb': ELENA_V3,
   'lucia.glb': ELENA_V3,
   // The three men are built from the same rig as well.
-  'marek.glb': ELENA_V3,
-  'stefan.glb': ELENA_V3,
+  'ben.glb': ELENA_V3,
+  'paulo.glb': ELENA_V3,
   'viktor.glb': ELENA_V3,
 };
 
@@ -50,10 +50,10 @@ const MODEL_FOR_CASE: Readonly<Record<string, string>> = {
   'headache-primock-06': 'elena-v3.glb',
   'headache-primock-06b-daniela': 'daniela.glb',
   'headache-primock-06c-lucia': 'lucia.glb',
-  // The men share the chest-pain history; Klaus (the unlisted source case) borrows Stefan's model.
-  'chest-pain-01': 'stefan.glb',
-  'chest-pain-01b-marek': 'marek.glb',
-  'chest-pain-01c-stefan': 'stefan.glb',
+  // Each man has his own medical history. Klaus (the unlisted chest-pain case) borrows Paulo's model.
+  'chest-pain-01': 'paulo.glb',
+  'fatigue-primock-09': 'ben.glb',
+  'tummy-primock-05': 'paulo.glb',
   'breathless-primock-01': 'viktor.glb',
 };
 

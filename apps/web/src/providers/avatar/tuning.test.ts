@@ -44,8 +44,8 @@ describe('a model per patient', () => {
     expect(modelForCase('headache-primock-06')).toBe('elena-v3.glb');
     expect(modelForCase('headache-primock-06b-daniela')).toBe('daniela.glb');
     expect(modelForCase('headache-primock-06c-lucia')).toBe('lucia.glb');
-    expect(modelForCase('chest-pain-01b-marek')).toBe('marek.glb');
-    expect(modelForCase('chest-pain-01c-stefan')).toBe('stefan.glb');
+    expect(modelForCase('fatigue-primock-09')).toBe('ben.glb');
+    expect(modelForCase('tummy-primock-05')).toBe('paulo.glb');
     expect(modelForCase('breathless-primock-01')).toBe('viktor.glb');
     expect(modelForCase('some-other-case')).toBeNull();
     expect(modelForCase(null)).toBeNull();

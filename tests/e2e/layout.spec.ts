@@ -200,12 +200,12 @@ for (const purpose of ['practice', 'exam'] as const) {
       // An exam must not give the patient's manner away: neutral names, no descriptions.
       if (purpose === 'practice') {
         await expect(cards).toContainText([
-          /Easy.*Marek Nowak.*The worrier/, /Medium.*Stefan Brandt.*The matter-of-fact one/, /Hard.*Viktor Hartmann.*The stoic/,
+          /Easy.*Ben Hartmann.*The fixer/, /Medium.*Paulo Mendes.*The embarrassed one/, /Hard.*Viktor Hartmann.*The stoic/,
           /Easy.*Elena Ruiz.*The worrier/, /Medium.*Lucia Ferri.*The rambler/, /Hard.*Daniela Weber.*The challenger/,
         ]);
         await expect(page.getByText('From left to right: easy, medium, hard.')).toBeVisible();
       }
-      if (purpose === 'exam') await expect(page.locator('main')).not.toContainText(/Elena|Daniela|Lucia|Marek|Stefan|Viktor|Easy|Medium|Hard/, { useInnerText: true });
+      if (purpose === 'exam') await expect(page.locator('main')).not.toContainText(/Elena|Daniela|Lucia|Ben|Paulo|Viktor|Easy|Medium|Hard/, { useInnerText: true });
       if (purpose === 'exam') for (let index = 0; index < count; index += 1) await expect(cards.nth(index)).toHaveText(/^[A-Z]Scenario [A-Z]$/);
 
       expect(await noSidewaysScroll(page)).toBe(true);
