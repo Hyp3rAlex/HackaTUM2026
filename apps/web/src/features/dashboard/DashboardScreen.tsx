@@ -146,19 +146,21 @@ export function DashboardScreen() {
 }
 
 /** The two presences of the brand symbol, enlarged. Decorative. */
-/** The Sentia symbol, large and whole: signal-blue tile, two light-blue presences, white shared space. */
+/** A variation on the Sentia symbol: the two presences, large and cut by the card edge, their shared
+ * space in signal blue, with offset outlines echoing them like a second take. */
 function HeroArtwork() {
   return (
-    <svg className="dash-hero-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <svg className="dash-hero-art" viewBox="0 0 360 260" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id="dash-hero-clip">
-          <circle cx="12.5" cy="16" r="7.5" />
+          <circle cx="140" cy="130" r="110" />
         </clipPath>
       </defs>
-      <rect className="dash-hero-art-tile" width="32" height="32" rx="9" />
-      <circle className="dash-hero-art-a" cx="12.5" cy="16" r="7.5" />
-      <circle className="dash-hero-art-a" cx="19.5" cy="16" r="7.5" />
-      <circle className="dash-hero-art-b" cx="19.5" cy="16" r="7.5" clipPath="url(#dash-hero-clip)" />
+      <circle className="dash-hero-art-a" cx="140" cy="130" r="110" />
+      <circle className="dash-hero-art-a" cx="240" cy="130" r="110" />
+      <circle className="dash-hero-art-b" cx="240" cy="130" r="110" clipPath="url(#dash-hero-clip)" />
+      <circle className="dash-hero-art-ring" cx="158" cy="112" r="110" />
+      <circle className="dash-hero-art-ring" cx="258" cy="112" r="110" />
     </svg>
   );
 }
