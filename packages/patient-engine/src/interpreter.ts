@@ -1,5 +1,6 @@
-import type { StudentAct } from '@vip/shared';
+import type { ExaminationIntent, StudentAct } from '@vip/shared';
 import type { LoadedCase } from './caseRepository';
+import { recogniseExamination } from './examination';
 import { containsPhrase, normalize, termIndex } from './text';
 
 /**
@@ -33,6 +34,8 @@ export interface Interpretation {
    * else?"). Only this opens the next related detail. Always taken from the rules, never a model.
    */
   invitation?: boolean;
+  /** The student asked the patient to show or do something ('show me where it hurts'). */
+  examination?: ExaminationIntent;
 }
 
 export interface QuestionInterpreter {
@@ -145,6 +148,17 @@ export class RuleBasedInterpreter implements QuestionInterpreter {
     if (questionMarks >= 2 || topics.length >= 3) add('multiple_questions', `${Math.max(questionMarks, topics.length)} questions`);
 
     invitation = invitation || (!injection && firstMatch(normalized, INVITATIONS) !== undefined);
-    return { topics, acts, evidence, isQuestion: isQuestion || followUp, injection, jargonTerms, followUp, invitation };
+    const examination = injection ? undefined : recogniseExamination(text);
+    return {
+      topics,
+      acts,
+      evidence,
+      isQuestion: isQuestion || followUp || (examination !== undefined && examination !== 'stop_examination'),
+      injection,
+      jargonTerms,
+      followUp,
+      invitation,
+      ...(examination ? { examination } : {}),
+    };
   }
 }

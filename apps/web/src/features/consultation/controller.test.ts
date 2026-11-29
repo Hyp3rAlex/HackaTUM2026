@@ -1,5 +1,5 @@
-import type { CaseSummaryView, HealthView, PlaybackReport, SessionView, TurnView } from '@vip/shared';
-import { describe, expect, it } from 'vitest';
+import type { CameraTarget, CaseSummaryView, ClinicalGesture, ClinicalVisualEvent, HealthView, PlaybackReport, SessionView, TurnView } from '@vip/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientError } from '../../api/client';
 import type { ApiClient, SubmitTurnBody } from '../../api/client';
 import type {
@@ -23,7 +23,7 @@ const caseSummary: CaseSummaryView = {
 };
 const health: HealthView = { ok: true, version: 't', mode: 'mock', capabilities: { localTts: true, realtimeVoice: false, streamingVoice: false } };
 
-function turn(seq: number, segments: string[], student: string | null, audioAvailable = true): TurnView {
+function turn(seq: number, segments: string[], student: string | null, audioAvailable = true, visuals: ClinicalVisualEvent[] = []): TurnView {
   return {
     turnId: `t${seq}`,
     seq,
@@ -32,6 +32,7 @@ function turn(seq: number, segments: string[], student: string | null, audioAvai
     emotion: 'guarded',
     status: 'pending_playback',
     audioAvailable,
+    visuals,
   };
 }
 
@@ -58,7 +59,11 @@ class FakeAvatar implements AvatarProvider {
     emotions: ['neutral'],
     playbackProgress: true,
     visual: true,
+    cameraTargets: ['patient', 'face', 'eyes', 'hands'],
+    clinicalGestures: ['rest', 'touch-head-left'],
   };
+  /** Camera and gesture calls, in order. */
+  lens: string[] = [];
   spoken: AudioClip[] = [];
   interrupts = 0;
   disposed = false;
@@ -76,7 +81,24 @@ class FakeAvatar implements AvatarProvider {
   }
   /** Finish the clip that is currently playing. */
   finish(): void {
-    this.pending.shift()?.resolve({ completed: true, heardMs: 100, durationMs: 100 });
+    const done = this.pending.shift();
+    if (!done) return;
+    const result = { completed: true, heardMs: 100, durationMs: 100 };
+    for (const listener of this.listeners) listener({ type: 'speaking_ended', segmentIndex: done.clip.segmentIndex, result });
+    done.resolve(result);
+  }
+  setCameraTarget(target: CameraTarget): boolean {
+    if (!this.capabilities.cameraTargets.includes(target)) return false;
+    this.lens.push(`camera:${target}`);
+    return true;
+  }
+  playClinicalGesture(gesture: ClinicalGesture): boolean {
+    if (!this.capabilities.clinicalGestures.includes(gesture)) return false;
+    this.lens.push(`gesture:${gesture}`);
+    return true;
+  }
+  stopClinicalGesture(): void {
+    this.lens.push('gesture:stop');
   }
   async attachStream(): Promise<() => void> {
     return () => undefined;
@@ -171,7 +193,7 @@ function harness(opening = turn(0, ['Hello doctor.', 'I have this pain.'], null)
   };
   const avatar = new FakeAvatar();
   const fallback = new FakeAvatar();
-  fallback.capabilities = { ...fallback.capabilities, visual: false, emotions: [] };
+  fallback.capabilities = { ...fallback.capabilities, visual: false, emotions: [], cameraTargets: [], clinicalGestures: [] };
   const voice = new FakeVoice();
   let clock = 1000;
   const controller = new ConsultationController({
@@ -442,5 +464,227 @@ describe('ConsultationController', () => {
     expect(state.phase).toBe('idle');
     expect(state.startError).toContain('Cannot reach the simulation server.');
     expect(h.avatar.disposed).toBe(true);
+  });
+});
+
+// ---- Clinical Lens: camera views and the visual-event scheduler -------------------------------
+
+describe('clinical visuals', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const show = (turnId: string, segmentIndex: number, extra: Partial<ClinicalVisualEvent> = {}): ClinicalVisualEvent => ({
+    turnId,
+    segmentIndex,
+    trigger: 'segment-start',
+    returnToPreviousView: true,
+    ...extra,
+  });
+
+  /** Every API method counts its calls, to prove that a camera change sends nothing. */
+  function countCalls(h: Harness): { count: () => number } {
+    let calls = 0;
+    for (const key of Object.keys(h.api) as (keyof ApiClient)[]) {
+      const original = h.api[key] as (...args: unknown[]) => unknown;
+      (h.api as unknown as Record<string, unknown>)[key] = (...args: unknown[]) => {
+        calls += 1;
+        return original(...args);
+      };
+    }
+    return { count: () => calls };
+  }
+
+  it('fires a gesture and a view when the avatar really starts that segment, and gives the view back', async () => {
+    vi.useFakeTimers();
+    const opening = turn(0, ['Hello doctor.', 'Here, on this side.'], null, true, [
+      show('t0', 1, { gesture: 'touch-head-left', camera: 'face', offsetMs: 150, durationMs: 4000 }),
+    ]);
+    const h = harness(opening);
+    await start(h);
+    // Segment 0 is being spoken: nothing is shown yet.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.avatar.lens).toEqual([]);
+
+    h.avatar.finish();
+    await flush();
+    expect(h.avatar.spoken).toHaveLength(2);
+    // Segment 1 has started; the event still waits for its offset.
+    expect(h.avatar.lens).toEqual([]);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:face']);
+    expect(h.controller.getState().camera).toBe('face');
+
+    // Held for its duration, even after the segment has been spoken.
+    h.avatar.finish();
+    await flush();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:face']);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:face', 'gesture:stop', 'camera:patient']);
+    expect(h.controller.getState().camera).toBe('patient');
+  });
+
+  it('keeps showing while the segment is still being spoken, however short the duration', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['It is on one side, the left side only, I cannot describe it.'], null, true, [show('t0', 0, { gesture: 'touch-head-left', durationMs: 1000 })]));
+    await start(h);
+    await vi.advanceTimersByTimeAsync(6000);
+    // The duration is long over, but she is still talking about it.
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left']);
+    h.avatar.finish();
+    await flush();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'gesture:stop']);
+  });
+
+  it('cancels a pending event when the student interrupts', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Here, on this side.'], null, true, [show('t0', 0, { gesture: 'touch-head-left', offsetMs: 300, durationMs: 4000 })]));
+    await start(h);
+    await vi.advanceTimersByTimeAsync(100);
+    await h.controller.interrupt();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(h.avatar.lens).not.toContain('gesture:touch-head-left');
+  });
+
+  it('ends the gesture and returns the view when the student interrupts during the hold', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Um, okay.', 'Is that close enough?'], null, true, [show('t0', 0, { gesture: 'touch-head-left', camera: 'eyes', durationMs: 8000 })]));
+    await start(h);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:eyes']);
+    await h.controller.interrupt();
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:eyes', 'gesture:stop', 'camera:patient']);
+    expect(h.controller.getState().camera).toBe('patient');
+    // The hold's own timer is gone: nothing more happens later.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(h.avatar.lens).toHaveLength(4);
+  });
+
+  it('ignores events of another turn and playback that is not a reply segment', async () => {
+    vi.useFakeTimers();
+    // The event names a different turn (a stale or forged one): it must never fire.
+    const h = harness(turn(0, ['Hello doctor.'], null, true, [show('some-older-turn', 0, { gesture: 'touch-head-left', camera: 'eyes' })]));
+    await start(h);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(h.avatar.lens).toEqual([]);
+
+    // A new reply replaces what the previous turn still had pending.
+    h.replies.push(turn(1, ['Since yesterday.'], 'How long?', true, []));
+    const h2 = harness(turn(0, ['One.', 'Two.'], null, true, [show('t0', 1, { gesture: 'touch-head-left', durationMs: 3000 })]));
+    await start(h2);
+    h2.replies.push(turn(1, ['Since yesterday.'], 'How long?'));
+    await h2.controller.submit('How long?');
+    await flush();
+    // Segment index 1 of the OLD turn never played; the new turn's segment 0 must not trigger it.
+    h2.avatar.finish();
+    await flush();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(h2.avatar.lens).not.toContain('gesture:touch-head-left');
+  });
+
+  it('changes the view by hand without any request, and a hand-picked view beats automatic focus', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Hello doctor.'], null));
+    await start(h);
+    h.avatar.finish();
+    await flush();
+    const api = countCalls(h);
+
+    h.controller.setCamera('face');
+    expect(h.avatar.lens).toEqual(['camera:face']);
+    expect(h.controller.getState().camera).toBe('face');
+    // A view the avatar does not offer is refused.
+    h.controller.setCamera('abdomen');
+    expect(h.controller.getState().camera).toBe('face');
+    await flush();
+    expect(api.count()).toBe(0);
+
+    // The patient now shows something: the gesture plays, the camera stays where the student put it.
+    h.replies.push(turn(1, ['Is that close enough?'], 'Closer look at your eyes', true, [show('t1', 0, { gesture: 'touch-head-left', camera: 'eyes', durationMs: 2000 })]));
+    await h.controller.submit('Closer look at your eyes');
+    await flush();
+    expect(h.avatar.lens).toEqual(['camera:face', 'gesture:touch-head-left']);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(h.controller.getState().camera).toBe('face');
+
+    // Back to "patient" hands the camera to automatic focus again.
+    h.controller.setCamera('patient');
+    h.avatar.finish();
+    await flush();
+    h.replies.push(turn(2, ['Like this?'], 'Again please', true, [show('t2', 0, { camera: 'eyes', durationMs: 2000 })]));
+    await h.controller.submit('Again please');
+    await flush();
+    expect(h.controller.getState().camera).toBe('eyes');
+    await vi.advanceTimersByTimeAsync(2000);
+    h.avatar.finish();
+    await flush();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(h.controller.getState().camera).toBe('patient');
+  });
+
+  it('a manual choice during an automatic hold is not undone when the hold ends', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Is that close enough?'], null, true, [show('t0', 0, { camera: 'eyes', durationMs: 3000 })]));
+    await start(h);
+    expect(h.controller.getState().camera).toBe('eyes');
+    h.controller.setCamera('hands');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(h.controller.getState().camera).toBe('hands');
+    expect(h.avatar.lens).toEqual(['camera:eyes', 'camera:hands']);
+  });
+
+  it('never moves the camera by itself in an exam or with automatic focus switched off', async () => {
+    vi.useFakeTimers();
+    const opening = turn(0, ['Is that close enough?'], null, true, [show('t0', 0, { gesture: 'touch-head-left', camera: 'eyes', durationMs: 3000 })]);
+    const exam = harness(opening);
+    const create = exam.api.createSession;
+    exam.api.createSession = async (body) => ({ ...(await create(body)), exam: { candidate: 'C1', durationSec: 600, endsAt: new Date(Date.now() + 600_000).toISOString() } });
+    await start(exam);
+    expect(exam.controller.getState().autoFocus).toBe(false);
+    expect(exam.avatar.lens).toEqual(['gesture:touch-head-left']);
+    // The preference cannot switch it on in an exam.
+    exam.controller.setAutoFocus(true);
+    expect(exam.controller.getState().autoFocus).toBe(false);
+
+    const practice = harness(opening);
+    practice.controller.setAutoFocus(false);
+    await start(practice);
+    expect(practice.controller.getState().autoFocus).toBe(false);
+    expect(practice.avatar.lens).toEqual(['gesture:touch-head-left']);
+  });
+
+  it('shows the visuals at once when the reply is text only', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Um, here.'], null, false, [show('t0', 0, { gesture: 'touch-head-left', camera: 'face' })]));
+    await start(h);
+    expect(h.avatar.spoken).toHaveLength(0);
+    expect(h.avatar.lens).toEqual(['gesture:touch-head-left', 'camera:face']);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(h.controller.getState().camera).toBe('patient');
+  });
+
+  it('drops everything on reset and goes back to the patient view', async () => {
+    vi.useFakeTimers();
+    const h = harness(turn(0, ['Is that close enough?'], null, true, [show('t0', 0, { camera: 'eyes', gesture: 'touch-head-left', offsetMs: 200, durationMs: 3000 })]));
+    await start(h);
+    h.controller.setCamera('face');
+    const before = h.avatar.lens.length;
+    await h.controller.reset();
+    await flush();
+    expect(h.controller.getState().camera).toBe('patient');
+    // The opening line plays again with its own events; the old timers never fire on top of it.
+    await vi.advanceTimersByTimeAsync(200);
+    expect(h.avatar.lens.slice(before)).toEqual(['gesture:touch-head-left', 'camera:eyes']);
+  });
+
+  it('offers no camera when the avatar cannot move one', async () => {
+    const h = harness();
+    h.avatar.initError = new Error('no webgl');
+    await start(h);
+    expect(h.controller.getState().cameraTargets).toEqual([]);
+    h.controller.setCamera('face');
+    expect(h.fallback.lens).toEqual([]);
+    expect(h.controller.getState().camera).toBe('patient');
   });
 });

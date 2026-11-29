@@ -1,10 +1,31 @@
 # Progress
 
-Last updated: 2026-11-29 (release candidate). Branch `alex`, fast-forwarded to `petra` (which already contained
+Last updated: 2026-11-29 early morning (Elena v3, Clinical Lens, Symptom Atlas). Branch `alex`, fast-forwarded to `petra` (which already contained
 `max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
 exam mode, coaching, LLM helpers and harness.
 
-"Verified" means it was run and observed, with the method stated.
+"Verified" means it was run and ## Elena v3, Clinical Lens, Symptom Atlas (2026-11-29, early morning)
+
+All checks below ran in mock mode (`VIP_LLM=off`). Browser checks of the 3D avatar used headless
+Chromium with software rendering: they show what a frame looks like, not how smoothly it moves.
+
+| Area | State | How it was verified |
+|------|-------|---------------------|
+| Elena v3 model (`elena-v3.glb`, 2.1 MB; reference 21.6 MB) | Built from the team's Blender file; original file untouched | `npm run validate:avatar`: 76 bones, 15 visemes, 52 expression shapes, 55,472 triangles, 8 draw calls. Screenshots viewed: face, eyes, mouth closed and open, twelve face shapes, five emotions. Lip-sync on a speech clip moved the mouth (viseme peak 0.55) |
+| Materials and lighting | Skin tone and roughness map, brown eyes, darker brows and hair, charcoal top, rounder hair, softer key light | Before/after screenshots in the avatar lab |
+| Camera views | 12 views, follow the bones, no remount | Agent viewed all 12; I viewed face, eyes, mouth. e2e: buttons send no API request |
+| "Show me where it hurts" | Hand to the left side of the head, started by the audio of that sentence | Room screenshot viewed; engine and scheduler unit tests; e2e in `tests/e2e/lens.spec.ts` |
+| Symptom Atlas tab | Body map, head detail, symptom menu, ask / document / examine | Unit tests; lab screenshots viewed (head view, menu); e2e in `tests/e2e/symptoms.spec.ts`; room screenshot viewed at 1280x720 |
+| Gates | typecheck 0, 364 unit tests, build 0, validate:case 0, validate:avatar 0, 37 e2e | Run on the combined tree |
+
+Not verified: a real GPU and real frame rate; camera and gesture motion as motion; live mode with
+the examination field (stub and schema tests only, no paid call); nod and head shake; hands in
+close-up; the Symptoms tab on a touch device. Known limits of the model: no skin normal map (the
+photo texture's row noise turned into streaks), straight hair cards with a hard hairline, face
+geometry unchanged. The licences of the MakeHuman community assets in the model have not been
+re-checked (`tools/avatar/README.md`).
+
+observed, with the method stated.
 
 ## Release candidate (2026-11-28 night to 2026-11-29)
 

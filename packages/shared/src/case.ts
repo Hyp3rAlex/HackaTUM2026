@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CameraTarget, ClinicalGesture, ExaminationIntent } from './visual';
 
 /**
  * Case contract. A case file has two independent halves:
@@ -212,11 +213,33 @@ export const Persona = z.object({
 });
 export type Persona = z.infer<typeof Persona>;
 
+/**
+ * Something the patient can show or do when the doctor asks ("show me where it hurts"). It belongs
+ * to the case, not to a persona: every personality shows the same thing. `lay` is what the patient
+ * says while doing it and must not state a finding of its own.
+ */
+export const Examination = z.object({
+  intent: ExaminationIntent,
+  /**
+   * The fact the gesture expresses (e.g. where the pain is). The gesture is shown only when this
+   * fact has been heard, or is told in the same answer. Required for head-side gestures.
+   */
+  factId: z.string().optional(),
+  gesture: ClinicalGesture.optional(),
+  camera: CameraTarget.optional(),
+  /** How long the gesture and the view are held, in ms. */
+  holdMs: z.number().int().min(500).max(20_000).default(4000),
+  lay: Lay,
+});
+export type Examination = z.infer<typeof Examination>;
+
 export const InterviewProfile = z.object({
   topics: z.array(Topic).min(1),
   rules: z.array(DisclosureRule).min(1),
   biography: z.array(BiographyItem).default([]),
   personas: z.array(Persona).min(1),
+  /** What the patient can show on request. Anything not listed gets an honest "I can't show that". */
+  examinations: z.array(Examination).default([]),
   /** Clinical terms the patient must never say (diagnosis labels, jargon). */
   forbiddenTerms: z.array(z.string()).default([]),
 });

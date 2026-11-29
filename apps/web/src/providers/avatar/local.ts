@@ -1,10 +1,11 @@
-import type { EmotionLabel } from '@vip/shared';
+import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 import type { HeadAudio } from '@met4citizen/headaudio/dist/headaudio.min.mjs';
 import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 // HeadAudio's worklet and viseme model are served straight from node_modules. `?url` makes Vite
 // hand out a dev URL and emit hashed assets in `vite build`, so nothing is copied into public/.
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
+import { ClinicalLens, LOCAL_CAMERA_TARGETS, LOCAL_GESTURES } from './clinicalLens';
 import { modelTuning, scaleEyelids } from './tuning';
 import type {
   PcmStream,
@@ -14,6 +15,8 @@ import type {
   AvatarEvent,
   AvatarInitOptions,
   AvatarProvider,
+  CameraOptions,
+  GestureOptions,
   PlaybackResult,
 } from '../types';
 
@@ -166,7 +169,7 @@ export function defaultAvatarModelUrl(): string {
 }
 
 /** Models looked for in `public/avatars/`, best first, when no model is configured explicitly. */
-export const AVATAR_CANDIDATES = ['elena-v2.glb', 'elena.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
+export const AVATAR_CANDIDATES = ['elena-v3.glb', 'elena-v2.glb', 'elena.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
 
 /**
  * The team's own Elena model is not in the repository (binary, delivered separately). Dropping it
@@ -199,10 +202,14 @@ export class LocalAvatarProvider implements AvatarProvider {
     // Exact for clips. For a live stream the provider cannot know how much was heard: interrupt() returns null.
     playbackProgress: true,
     visual: true,
+    cameraTargets: LOCAL_CAMERA_TARGETS,
+    clinicalGestures: LOCAL_GESTURES,
   };
 
   private head: TalkingHead | null = null;
   private headAudio: HeadAudio | null = null;
+  /** Camera views and examination gestures (see clinicalLens.ts). */
+  private lens: ClinicalLens | null = null;
   /** Feeds a live stream to the lip-sync analysis. Closed while a clip plays (clips use a probe). */
   private streamTap: GainNode | null = null;
   /** Seconds by which the lip-sync analysis runs ahead of the audible sound for clips. */
@@ -302,6 +309,12 @@ export class LocalAvatarProvider implements AvatarProvider {
     if (superseded()) throw abort('Avatar was disposed before it finished loading.');
     this.cameraAtEyeLevel(head);
     await this.studioLighting(head);
+    let lens: ClinicalLens | null = null;
+    try {
+      lens = new ClinicalLens(head, await import('three'), () => this.current !== null || this.streamVoiceActive);
+    } catch {
+      // Camera views and gestures are an extra; the consultation works without them.
+    }
 
     let headAudio: HeadAudio;
     try {
@@ -325,6 +338,7 @@ export class LocalAvatarProvider implements AvatarProvider {
 
     this.head = head;
     this.headAudio = headAudio;
+    this.lens = lens;
     this.modelUrl = modelUrl;
     this.canvas = options.container.querySelector('canvas');
     this.canvas?.addEventListener('webglcontextlost', this.onContextLost);
@@ -688,8 +702,30 @@ export class LocalAvatarProvider implements AvatarProvider {
     return applied;
   }
 
+  setCameraTarget(target: CameraTarget, options: CameraOptions = {}): boolean {
+    try {
+      return this.lens?.setCameraTarget(target, options.durationMs) ?? false;
+    } catch {
+      return false;
+    }
+  }
+
+  playClinicalGesture(gesture: ClinicalGesture, options: GestureOptions = {}): boolean {
+    return this.lens?.playGesture(gesture, options.durationMs) ?? false;
+  }
+
+  stopClinicalGesture(): void {
+    this.lens?.stopGesture();
+  }
+
+  /** The view the camera is showing or moving to. Not part of the AvatarProvider contract. */
+  getCameraTarget(): CameraTarget {
+    return this.lens?.cameraTarget ?? 'patient';
+  }
+
   reset(): void {
     this.interrupt();
+    this.lens?.reset();
     this.setEmotion('neutral');
     this.setActivity('idle');
   }
@@ -703,6 +739,8 @@ export class LocalAvatarProvider implements AvatarProvider {
     this.canvas = null;
     const head = this.head;
     const headAudio = this.headAudio;
+    this.lens?.dispose();
+    this.lens = null;
     this.head = null;
     this.headAudio = null;
     this.modelUrl = null;
@@ -766,10 +804,10 @@ export class LocalAvatarProvider implements AvatarProvider {
     try {
       head.setLighting({
         lightAmbientColor: 0xfff1e6,
-        lightAmbientIntensity: 0.45,
+        lightAmbientIntensity: 0.3,
         // Spherical coordinates around the avatar: phi from straight up, theta from the camera side.
         lightDirectColor: 0xffe8d2,
-        lightDirectIntensity: 3.6,
+        lightDirectIntensity: 2.6,
         lightDirectPhi: 1.05,
         lightDirectTheta: 0.65,
         lightSpotColor: 0xd6e4ff,
@@ -783,7 +821,8 @@ export class LocalAvatarProvider implements AvatarProvider {
       fill.position.setFromSphericalCoords(2, 1.35, -0.9);
       head.scene?.add(fill);
       if (head.scene) head.scene.environmentIntensity = 0.4;
-      if (head.renderer) head.renderer.toneMappingExposure = 1.05;
+      // Slightly under the neutral exposure: with the brighter setup skin lost its shading and looked flat.
+      if (head.renderer) head.renderer.toneMappingExposure = 0.92;
       this.faceShadows(head, three);
       this.hairLook(head, three);
     } catch {
@@ -850,9 +889,12 @@ export class LocalAvatarProvider implements AvatarProvider {
     camera.far = 6;
     camera.updateProjectionMatrix();
     root.traverse((object) => {
-      if ((object as InstanceType<typeof three.Mesh>).isMesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
+      const mesh = object as InstanceType<typeof three.Mesh>;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        // Hair is layered cards: shadows of one layer on the next showed as hard facets on the crown.
+        const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        mesh.receiveShadow = !/hair|long0|ponytail|braid|bob0|short0/i.test(`${mesh.name} ${material?.name ?? ''}`);
       }
     });
   }
@@ -1002,6 +1044,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     // Called by TalkingHead once per animation frame, just before morph targets are applied.
     head.opt.update = (dtMs: number) => {
       this.frames += 1;
+      this.lens?.update(dtMs);
       if (performance.now() < this.mouthHoldUntil) headAudio.visemeActive = -1;
       headAudio.update(dtMs);
       const applied = this.readAppliedViseme();

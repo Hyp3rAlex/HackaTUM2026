@@ -945,3 +945,126 @@
     transition: none;
   }
 }
+
+/* ---- Clinical Lens: camera views on the patient (left edge of the stage) ---- */
+.studio-lens {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  z-index: 3;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--glass-sheen), var(--glass-dock);
+  -webkit-backdrop-filter: var(--glass-filter-dock);
+  backdrop-filter: var(--glass-filter-dock);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 6px 16px rgb(20 35 65 / 12%);
+}
+
+.lens-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 3.25rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.lens-btn:hover:not(:disabled) {
+  background: rgb(20 35 65 / 8%);
+}
+
+.lens-btn[aria-pressed='true'] {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.lens-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lens-menu {
+  position: absolute;
+  left: calc(100% + var(--space-2));
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 11rem;
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-float);
+}
+
+.lens-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lens-menu-item:hover {
+  background: rgb(20 35 65 / 8%);
+}
+
+.lens-menu-item[aria-pressed='true'] {
+  color: var(--brand-ink);
+  font-weight: 650;
+}
+
+.lens-auto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  margin-top: 2px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* Short stages (small laptops, phones): icons only, so the rail never reaches the chips or the dock. */
+@media (max-height: 800px), (max-width: 900px) {
+  .lens-btn {
+    width: 2.5rem;
+    min-height: 2.25rem;
+  }
+
+  .lens-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

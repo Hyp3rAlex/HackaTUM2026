@@ -1,4 +1,5 @@
 import type {
+  CameraTarget,
   CaseSummaryView,
   EmotionLabel,
   EndSessionResponse,
@@ -23,6 +24,7 @@ import type {
   VoiceState,
 } from '../../providers/types';
 import { chooseDelivery, countHeardSegments, createTokenGuard, normaliseUtterance } from './logic';
+import { VisualScheduler } from './visuals';
 
 /**
  * Framework-free consultation flow. React only subscribes to its state (see `useConsultation`).
@@ -102,6 +104,12 @@ export interface ConsultationState {
   receipt: ExamReceipt | null;
   /** The student's sticky notes. Client-only for now; kept until the student leaves the summary. */
   notes: StickyNote[];
+  /** Camera view on the patient. Purely local: choosing one sends nothing to the server. */
+  camera: CameraTarget;
+  /** Views the active avatar can show. Empty: no camera controls. */
+  cameraTargets: readonly CameraTarget[];
+  /** The camera may follow what the patient shows. Always false in an exam. */
+  autoFocus: boolean;
 }
 
 export type NoteColor = 'yellow' | 'pink' | 'blue' | 'green' | 'orange';
@@ -133,7 +141,7 @@ const SERVER_MAX_UTTERANCE = 600;
 
 const initialMic: MicState = { available: true, on: false, starting: false, reason: null, voiceState: 'idle' };
 
-function initialState(voiceReplies = true): ConsultationState {
+function initialState(voiceReplies = true, autoFocus = true): ConsultationState {
   return {
     phase: 'idle',
     caseSummary: null,
@@ -156,6 +164,9 @@ function initialState(voiceReplies = true): ConsultationState {
     summary: null,
     receipt: null,
     notes: [],
+    camera: 'patient',
+    cameraTargets: [],
+    autoFocus,
   };
 }
 
@@ -221,6 +232,35 @@ export class ConsultationController {
   private multiSentenceReplies = 0;
   private noticeSeq = 0;
   private entrySeq = 0;
+  /** The student's own choice; an exam switches automatic focus off without changing it. */
+  private autoFocusPreference = true;
+  /** Fires the server's camera and gesture events on the avatar's real playback. */
+  private readonly visuals = new VisualScheduler({
+    camera: (target) => {
+      try {
+        return this.avatar?.setCameraTarget(target) ?? false;
+      } catch {
+        return false;
+      }
+    },
+    gesture: (gesture, durationMs) => {
+      try {
+        return this.avatar?.playClinicalGesture(gesture, { durationMs }) ?? false;
+      } catch {
+        return false;
+      }
+    },
+    stopGesture: () => {
+      try {
+        this.avatar?.stopClinicalGesture();
+      } catch {
+        /* cosmetic only */
+      }
+    },
+    viewChanged: (view) => {
+      if (this.state.camera !== view) this.patch({ camera: view });
+    },
+  });
 
   constructor(private readonly deps: ConsultationDeps) {
     this.now = deps.now ?? (() => performance.now());
@@ -249,7 +289,7 @@ export class ConsultationController {
   prepare(caseSummary: CaseSummaryView, health: HealthView | null): void {
     this.teardown();
     this.health = health;
-    this.state = initialState(this.state.voiceReplies);
+    this.state = initialState(this.state.voiceReplies, this.autoFocusPreference);
     this.patch({ phase: 'starting', caseSummary });
   }
 
@@ -273,7 +313,7 @@ export class ConsultationController {
     } catch (error) {
       if (!this.tokens.isCurrent(token)) return;
       this.teardown();
-      this.state = initialState(this.state.voiceReplies);
+      this.state = initialState(this.state.voiceReplies, this.autoFocusPreference);
       this.patch({ startError: `Could not start the consultation. ${describeError(error)}` });
       return;
     }
@@ -281,7 +321,9 @@ export class ConsultationController {
     if (!this.tokens.isCurrent(token)) return;
 
     this.lastTurnAudioAvailable = null;
-    this.patch({ phase: 'active', session, emotion: session.emotion, transcript: [] });
+    // In an exam the camera never moves by itself: where to look is the candidate's decision.
+    this.visuals.setAutoFocus(this.autoFocusPreference && !session.exam);
+    this.patch({ phase: 'active', session, emotion: session.emotion, transcript: [], autoFocus: this.autoFocusPreference && !session.exam });
     this.replaySession(session, token);
     void this.loadFillers(session);
   }
@@ -289,7 +331,7 @@ export class ConsultationController {
   /** Back to the selection screen. */
   leave(): void {
     this.teardown();
-    this.state = initialState(this.state.voiceReplies);
+    this.state = initialState(this.state.voiceReplies, this.autoFocusPreference);
     this.patch({});
   }
 
@@ -302,6 +344,7 @@ export class ConsultationController {
     this.tokens.next();
     this.fillers = [];
     this.stopPlayback();
+    this.visuals.forget();
     this.interruptedFlag = false;
     this.audioFailed = false;
     this.lastTurnAudioAvailable = null;
@@ -351,12 +394,13 @@ export class ConsultationController {
     return withTimeout(pending, timeout, 'Avatar took too long to load.').then(
       () => {
         if (this.avatar !== primary) return;
-        this.patch({ avatarStatus: 'ready', avatarVisual: primary.capabilities.visual });
+        this.patch({ avatarStatus: 'ready', avatarVisual: primary.capabilities.visual, cameraTargets: primary.capabilities.cameraTargets });
       },
       (error: unknown) => {
         console.warn('[consultation] avatar init failed, using fallback', error);
         if (this.avatar !== primary) return undefined;
         this.dropAvatar();
+        this.visuals.forget();
         return this.initFallbackAvatar(container);
       },
     );
@@ -376,7 +420,7 @@ export class ConsultationController {
     return pending.then(
       () => {
         if (this.avatar !== fallback || !fallback) return;
-        this.patch({ avatarStatus: 'fallback', avatarVisual: fallback.capabilities.visual });
+        this.patch({ avatarStatus: 'fallback', avatarVisual: fallback.capabilities.visual, cameraTargets: fallback.capabilities.cameraTargets, camera: 'patient' });
       },
       (error: unknown) => {
         console.warn('[consultation] fallback avatar init failed, text only', error);
@@ -394,6 +438,7 @@ export class ConsultationController {
     if (event.type === 'speaking_started') {
       const playback = this.playback;
       if (!playback) return;
+      this.visuals.segment(playback.turnId, event.segmentIndex, 'segment-start');
       playback.started = true;
       if (playback.firstAudioMs === undefined && playback.submittedAt !== null) {
         const audioMs = Math.max(0, Math.round(this.now() - playback.submittedAt));
@@ -405,6 +450,10 @@ export class ConsultationController {
         });
       }
       this.setActivity('speaking');
+    } else if (event.type === 'speaking_ended') {
+      // Only a segment that was heard to its end; an interrupt clears the playback before this arrives.
+      const playback = this.playback;
+      if (playback && event.result.completed) this.visuals.segment(playback.turnId, event.segmentIndex, 'segment-end');
     } else if (event.type === 'error' && event.fatal) {
       this.notify('warning', `Avatar problem: ${event.message}`);
     }
@@ -533,6 +582,24 @@ export class ConsultationController {
     if (this.tokens.isCurrent(token)) this.settleActivity();
   }
 
+  /**
+   * The student picks a camera view. Local only: no request is sent and nothing is recorded, so
+   * looking somewhere can never count as a finding. A hand-picked view is not replaced by automatic
+   * focus until the student goes back to "patient".
+   */
+  setCamera(target: CameraTarget): void {
+    if (!this.state.cameraTargets.includes(target)) return;
+    this.visuals.selectManually(target);
+  }
+
+  /** Practice preference: let the camera follow what the patient shows. No effect in an exam. */
+  setAutoFocus(on: boolean): void {
+    this.autoFocusPreference = on;
+    const effective = on && !this.state.session?.exam;
+    this.visuals.setAutoFocus(effective);
+    if (this.state.autoFocus !== effective) this.patch({ autoFocus: effective });
+  }
+
   setVoiceReplies(on: boolean): void {
     if (on === this.state.voiceReplies) return;
     this.patch({ voiceReplies: on });
@@ -544,6 +611,7 @@ export class ConsultationController {
     const playback = this.stopPlayback(false);
     if (playback) {
       this.revealAll(playback);
+      this.visuals.showAll(playback.turnId);
       this.settleActivity();
       void this.report(playback, 'ended', playback.segmentTexts.length);
     }
@@ -565,6 +633,7 @@ export class ConsultationController {
     const submittedAt = this.now();
     const token = this.tokens.next();
     const cutOff = this.stopPlayback();
+    if (cutOff) this.visuals.cancel();
     const interruptedPatient = this.interruptedFlag || (cutOff?.started ?? false);
     this.interruptedFlag = false;
 
@@ -685,6 +754,7 @@ export class ConsultationController {
   async interrupt(): Promise<void> {
     const playback = this.stopPlayback();
     if (!playback) return;
+    this.visuals.cancel();
     if (playback.started) this.interruptedFlag = true;
     this.settleActivity();
     await this.report(playback, 'interrupted', countHeardSegments(playback.completed));
@@ -695,7 +765,9 @@ export class ConsultationController {
     if (this.state.phase !== 'active' || !session || this.state.busy) return;
     const token = this.tokens.next();
     this.stopPlayback();
+    this.visuals.forget();
     this.interruptedFlag = false;
+    if (this.state.camera !== 'patient') this.patch({ camera: 'patient' });
     try {
       this.avatar?.reset();
     } catch {
@@ -726,6 +798,7 @@ export class ConsultationController {
     if (this.state.phase !== 'active' || !session || this.state.busy) return;
     const token = this.tokens.next();
     const cutOff = this.stopPlayback();
+    this.visuals.cancel();
     this.patch({ busy: 'end', turnInFlight: false, partial: '' });
     this.setActivity('idle');
     if (cutOff) await this.report(cutOff, 'interrupted', countHeardSegments(cutOff.completed));
@@ -816,6 +889,7 @@ export class ConsultationController {
     const session = this.state.session;
     if (!session || !this.tokens.isCurrent(token)) return;
     this.applyEmotion(turn.emotion);
+    this.visuals.arm(turn.turnId, turn.visuals ?? []);
 
     const segments = turn.patient.segments;
     const entryKey = this.nextEntryKey('patient');
@@ -853,6 +927,7 @@ export class ConsultationController {
 
     if (!speakAloud || !avatar) {
       // Text was displayed in full. Only turns still waiting for a playback report need one.
+      this.visuals.showAll(turn.turnId);
       this.settleActivity();
       if (turn.status === 'pending_playback') await this.report(playback, 'ended', segments.length);
       return;
@@ -925,6 +1000,7 @@ export class ConsultationController {
     this.patch({ patientSpeaking: false });
     if (failed) {
       // Nobody interrupted, the audio just did not work. The whole reply is shown as text instead.
+      this.visuals.showAll(turn.turnId);
       playback.abort.abort();
       this.audioFailed = true;
       this.revealAll(playback);

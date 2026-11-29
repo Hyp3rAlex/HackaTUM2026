@@ -1,4 +1,4 @@
-import type { EmotionLabel } from '@vip/shared';
+import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 import type {
   AudioClip,
   AvatarActivity,
@@ -22,6 +22,8 @@ export class AudioOnlyAvatarProvider implements AvatarProvider {
     emotions: [],
     playbackProgress: true,
     visual: false,
+    cameraTargets: [],
+    clinicalGestures: [],
   };
 
   private ctx: AudioContext | null = null;
@@ -118,6 +120,16 @@ export class AudioOnlyAvatarProvider implements AvatarProvider {
   setEmotion(_emotion: EmotionLabel): boolean {
     return false;
   }
+
+  setCameraTarget(_target: CameraTarget): boolean {
+    return false;
+  }
+
+  playClinicalGesture(_gesture: ClinicalGesture): boolean {
+    return false;
+  }
+
+  stopClinicalGesture(): void {}
 
   reset(): void {
     this.interrupt();

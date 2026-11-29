@@ -21,7 +21,8 @@
     "e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "validate:case": "tsx scripts/validate-case.ts",
     "tts:warm": "tsx scripts/warm-tts.ts",
-    "harness": "tsx scripts/harness.ts"
+    "harness": "tsx scripts/harness.ts",
+    "validate:avatar": "node scripts/validate-avatar.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

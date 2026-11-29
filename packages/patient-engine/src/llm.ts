@@ -92,6 +92,8 @@ export interface RespondResult {
   isQuestion: boolean;
   injection: boolean;
   jargonTerms: string[];
+  /** Optional label: the student asked the patient to show or do something. Allowlisted by the session. */
+  examination?: string | null;
 }
 
 /**
@@ -158,5 +160,8 @@ export function sanitizeInterpretation(candidate: Interpretation, loaded: Loaded
     followUp: candidate.followUp,
     // A model's topic guess must not unlock the next detail; only a clear "go on" from the student.
     invitation: ruleBased.invitation ?? false,
+    // What the student asked to be shown: the rules when they are sure, else the model's label.
+    // Whether anything is shown is decided afterwards by the case (see examination.ts).
+    ...(ruleBased.examination ?? candidate.examination ? { examination: ruleBased.examination ?? candidate.examination } : {}),
   };
 }

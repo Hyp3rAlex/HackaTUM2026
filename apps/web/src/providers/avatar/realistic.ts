@@ -43,7 +43,7 @@
  *  for every patient audio chunk and must notify the browser (existing consultation event stream)
  *  when a segment starts/ends so this provider can emit `speaking_started` / `speaking_ended`.
  */
-import type { EmotionLabel } from '@vip/shared';
+import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 import type {
   AudioClip,
   AvatarActivity,
@@ -66,6 +66,8 @@ export class RealisticAvatarProvider implements AvatarProvider {
     // The vendor reports heard ms from `clear()`, but only asynchronously via the backend.
     playbackProgress: false,
     visual: true,
+    cameraTargets: [],
+    clinicalGestures: [],
   };
 
   private listeners = new Set<(event: AvatarEvent) => void>();
@@ -91,6 +93,16 @@ export class RealisticAvatarProvider implements AvatarProvider {
   setEmotion(_emotion: EmotionLabel): boolean {
     return false;
   }
+
+  setCameraTarget(_target: CameraTarget): boolean {
+    return false;
+  }
+
+  playClinicalGesture(_gesture: ClinicalGesture): boolean {
+    return false;
+  }
+
+  stopClinicalGesture(): void {}
 
   reset(): void {}
 

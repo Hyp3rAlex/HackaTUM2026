@@ -24,6 +24,19 @@ OpenAI speech, streamed so the patient starts talking on the first piece of audi
 is local speech synthesis. OpenAI Realtime (speech-to-speech) is designed but not implemented. See `PROGRESS.md` for what is
 verified.
 
+## Clinical Lens and Symptom Atlas
+
+- **Camera views** on the avatar panel (patient, face, eyes, mouth, hands, more). They move the
+  camera only: no request is sent and nothing is recorded as a finding.
+- **Asked examinations.** "Can you show me where it hurts?" makes Elena raise her hand to the left
+  side of her head, because her case says the pain is on the left; "can I look at your eyes?" moves
+  the camera. The server decides this per case, the gesture starts with the audio of the sentence
+  it belongs to, and it is cancelled on interrupt or reset. What a case does not support gets an
+  honest "I can't show that on the camera", never an invented finding.
+- **Symptoms tab.** A body map (front, back, head and neck) with a symptom menu. "Ask" sends an
+  ordinary question to the patient; "Document" is the student's own note and earns no score.
+  The diagram is an educational drawing, not a validated anatomical atlas.
+
 ## Quick start
 
 Requirements: Node.js 22 or newer (developed on 24), npm, Chrome or Edge.
@@ -33,7 +46,8 @@ git clone https://github.com/Hyp3rAlex/HackaTUM2026.git
 cd HackaTUM2026
 npm install
 npm run setup:assets   # downloads the 3D avatar model (about 37 MB, CC0) — once
-# optional: copy the team's Elena model to apps/web/public/avatars/elena-v2.glb (picked up automatically)
+# optional: copy the team's Elena model to apps/web/public/avatars/elena-v3.glb (picked up automatically;
+# how it is built: tools/avatar/README.md; check it with `npm run validate:avatar`)
 npm run tts:warm       # optional, about 5–10 min: pre-renders the patient's voice so replies are instant
 npm run dev            # API on http://127.0.0.1:3001, web on http://localhost:5173
 ```

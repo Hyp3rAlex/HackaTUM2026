@@ -44,6 +44,8 @@ const PATHS = {
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></>,
   send: <path d="M5 12h14M13 6l6 6-6 6" />,
+  face: <><circle cx="12" cy="12" r="9" /><path d="M9 10v.5M15 10v.5M8.5 14.500a4.500 4.500 0 0 0 7 0" /></>,
+  mouth: <><path d="M3 12c3-4 6-4.500 9-2.500 3-2 6-1.500 9 2.500-3 4.500-6 5.500-9 5.500s-6-1-9-5.500Z" /><path d="M3 12h18" /></>,
   external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
 } satisfies Record<string, ReactNode>;
 

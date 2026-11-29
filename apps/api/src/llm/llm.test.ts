@@ -145,6 +145,11 @@ describe('single-call responder', () => {
     expect(body.response_format.json_schema.schema.properties.usedFactIds.items.enum).toEqual(['pc_onset']);
     expect(String(fake.calls[0]!.init.body)).not.toMatch(/sixty-one|father|Ramipril/i);
     expect(fake.calls).toHaveLength(1);
+    // The same single call also labels a requested examination, from a closed list, after the reply.
+    const schema = body.response_format.json_schema.schema;
+    expect(schema.properties.examination.enum).toEqual(['show_pain_location', 'show_hands', 'open_mouth', 'look_at_eyes', 'turn_head', 'stop_examination', null]);
+    expect(schema.required.at(-1)).toBe('examination');
+    expect(Object.keys(schema.properties).indexOf('examination')).toBeGreaterThan(Object.keys(schema.properties).indexOf('reply'));
   });
 
   it('config: one call per turn is the default; VIP_LLM_CALLS=two restores the separate helpers', () => {

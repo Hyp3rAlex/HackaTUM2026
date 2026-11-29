@@ -1,13 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { ACTIVITY_LABELS, EMOTION_LABELS } from '../../app/labels';
 import { instructorHref } from '../../app/useHashRoute';
 import { BRAND, BrandMark, Icon, ModeBadge, StatusBadge } from '../../ui';
+import type { CameraTarget } from '@vip/shared';
 import { MAX_NOTES, NotesBoard } from '../notes/NotesBoard';
+import { REGIONS, SymptomAtlas, regionAncestry } from '../symptoms';
+import type { AnatomicalRegionId } from '../symptoms';
+import { CameraControls } from './CameraControls';
 import { AVATAR_UNAVAILABLE_NOTICE } from './controller';
 import type { ConsultationState, TranscriptEntry } from './controller';
 import { formatCountdown, isNearBottom, timeFraction } from './roomLogic';
 import type { ConsultationActions } from './useConsultation';
+
+/**
+ * Tabs of the workspace on the right. SYMPTOMS TAB PLUG-IN POINT: to add a third workspace (e.g.
+ * the Symptom Atlas), add one entry here and one branch in `WorkspacePanel` below; the tab strip,
+ * arrow-key navigation and the panel wiring follow from this list.
+ */
+const WORKSPACE_TABS = [
+  { id: 'transcript', label: 'Transcript', icon: 'practice', hint: 'Live transcript' },
+  { id: 'notes', label: 'Notes', icon: 'cases', hint: 'Double-click the board to add a note' },
+  { id: 'symptoms', label: 'Symptoms', icon: 'target', hint: 'Body map' },
+] as const;
+
+/** The atlas names camera views its own way; these are the views the avatar can actually show. */
+const ATLAS_CAMERA: Readonly<Record<string, CameraTarget>> = {
+  face: 'face', head: 'face', eyes: 'eyes', mouth: 'mouth', neck: 'neck', chest: 'chest', abdomen: 'abdomen',
+  leftHand: 'left-hand', rightHand: 'right-hand', bothHands: 'hands',
+};
+
+/** The camera view for a region: its own, or the nearest parent's. */
+function cameraForRegion(region: AnatomicalRegionId): CameraTarget | null {
+  const hint = regionAncestry(region).find((entry) => entry.cameraTarget)?.cameraTarget;
+  return hint ? ATLAS_CAMERA[hint] ?? null : null;
+}
+type WorkspaceTab = (typeof WORKSPACE_TABS)[number]['id'];
 
 interface Props {
   state: ConsultationState;
@@ -32,8 +60,13 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const mic = state.mic;
   const micHint = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on — click to mute' : 'Microphone off — click to speak';
   const room = useRef<HTMLElement | null>(null);
-  const [panel, setPanel] = useState<'transcript' | 'notes'>('transcript');
+  const [panel, setPanel] = useState<WorkspaceTab>('transcript');
   const { fullscreen, toggleFullscreen, fullscreenSupported } = useFullscreen(room);
+  const cameraTargets = state.cameraTargets;
+  const examinable = useMemo(
+    () => REGIONS.filter((region) => { const target = cameraForRegion(region.id); return target !== null && cameraTargets.includes(target); }).map((region) => region.id),
+    [cameraTargets],
+  );
 
   return (
     <main ref={room} className="studio" data-testid="consultation-room" data-phase={state.phase} data-exam={exam ? 'true' : 'false'}>
@@ -133,6 +166,17 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
             </span>
           </div>
 
+          {state.avatarVisual ? (
+            <CameraControls
+              available={state.cameraTargets}
+              selected={state.camera}
+              onSelect={actions.setCamera}
+              autoFocus={exam ? null : state.autoFocus}
+              onAutoFocus={actions.setAutoFocus}
+              disabled={state.phase !== 'active'}
+            />
+          ) : null}
+
           <div className="studio-dock glass" role="group" aria-label="Consultation controls">
             <button
               type="button"
@@ -179,16 +223,18 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
         <section className="studio-talk" aria-labelledby="talk-heading">
           <div className="studio-talk-header">
             <h2 id="talk-heading" className="visually-hidden">
-              {panel === 'notes' ? 'Your notes' : 'Conversation'}
+              {panel === 'transcript' ? 'Conversation' : panel === 'notes' ? 'Your notes' : WORKSPACE_TABS.find((tab) => tab.id === panel)?.label}
             </h2>
             {/* Transcript and sticky notes share the panel (notes board by Max Ernst). */}
-            <div className="studio-tabs" role="tablist" aria-label="Transcript or notes" onKeyDown={(event) => {
+            <div className="studio-tabs" role="tablist" aria-label="Transcript, notes or symptoms" onKeyDown={(event) => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-              const next = panel === 'notes' ? 'transcript' : 'notes';
+              const at = WORKSPACE_TABS.findIndex((tab) => tab.id === panel);
+              const step = event.key === 'ArrowRight' ? 1 : WORKSPACE_TABS.length - 1;
+              const next = WORKSPACE_TABS[(at + step) % WORKSPACE_TABS.length]?.id ?? 'transcript';
               setPanel(next);
               event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="tab-${next}"]`)?.focus();
             }}>
-              {(['transcript', 'notes'] as const).map((id) => (
+              {WORKSPACE_TABS.map(({ id, label, icon }) => (
                 <button
                   key={id}
                   type="button"
@@ -201,18 +247,38 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
                   data-testid={`tab-${id}`}
                   onClick={() => setPanel(id)}
                 >
-                  <Icon name={id === 'notes' ? 'cases' : 'practice'} size={16} />
-                  {id === 'notes' ? 'Notes' : 'Transcript'}
+                  <Icon name={icon} size={16} />
+                  {label}
                   {id === 'notes' && state.notes.length > 0 ? <span className="studio-tab-count">{state.notes.length}/{MAX_NOTES}</span> : null}
                 </button>
               ))}
             </div>
-            <span className="muted">{mic.on ? 'Listening for your voice' : panel === 'notes' ? 'Double-click the board to add a note' : 'Live transcript'}</span>
+            <span className="muted">{mic.on ? 'Listening for your voice' : WORKSPACE_TABS.find((tab) => tab.id === panel)?.hint}</span>
           </div>
           <Notices state={state} onDismiss={actions.dismissNotice} />
           <div id="talk-panel" role="tabpanel" aria-labelledby={`talk-tab-${panel}`} className="studio-panel">
+            {/* SYMPTOMS TAB PLUG-IN POINT: render the third workspace here, e.g. `panel === 'symptoms' ? <SymptomAtlas /> : ...`. */}
             {panel === 'transcript' ? (
               <Transcript entries={state.transcript} partial={state.partial} starting={starting} patientName={firstName} />
+            ) : panel === 'symptoms' ? (
+              <SymptomAtlas
+                storageKey={session?.sessionId ?? 'no-session'}
+                mode={exam ? 'exam' : 'practice'}
+                disabled={state.phase !== 'active' || state.turnInFlight}
+                onAsk={(question) => {
+                  // The question goes through the normal pipeline; the answer is the patient's, per the case.
+                  setPanel('transcript');
+                  void actions.submit(question);
+                }}
+                examinableRegions={examinable}
+                onExamine={(region) => {
+                  // Moves the camera only: no request, no finding.
+                  const target = cameraForRegion(region);
+                  if (!target || !state.cameraTargets.includes(target)) return false;
+                  actions.setCamera(target);
+                  return true;
+                }}
+              />
             ) : (
               <>
                 <NotesBoard notes={state.notes} onChange={actions.setNotes} />

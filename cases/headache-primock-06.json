@@ -1590,6 +1590,27 @@
         ]
       }
     ],
+    "examinations": [
+      {
+        "intent": "show_pain_location",
+        "factId": "pc_site",
+        "gesture": "touch-head-left",
+        "holdMs": 4500,
+        "lay": {
+          "default": "Um, here. Just on this side.",
+          "minimizer": "Here. Just this side."
+        }
+      },
+      {
+        "intent": "look_at_eyes",
+        "camera": "eyes",
+        "holdMs": 7000,
+        "lay": {
+          "default": "Um, okay. Is that close enough?",
+          "minimizer": "Sure. Like that?"
+        }
+      }
+    ],
     "forbiddenTerms": [
       "aura",
       "photophobia",

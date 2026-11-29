@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DisclosureMode, EmotionLabel, EmotionState, FactCategory, StudentAct } from './case';
+import { ClinicalVisualEvent, ExaminationIntent, SegmentVisual } from './visual';
 
 /**
  * HTTP contract between apps/web and apps/api, plus the turn ledger.
@@ -76,6 +77,8 @@ export const TurnView = z.object({
   status: TurnStatus,
   /** True when local speech audio can be fetched per segment for this turn. */
   audioAvailable: z.boolean(),
+  /** What the avatar shows with this reply (allowlisted ids only). Only validated segments carry any. */
+  visuals: z.array(ClinicalVisualEvent).default([]),
 });
 export type TurnView = z.infer<typeof TurnView>;
 
@@ -186,6 +189,8 @@ export const LedgerSegment = z.object({
   /** Facts the student asked for but that were withheld (trust too low). */
   lockedFactIds: z.array(z.string()),
   heard: Heard,
+  /** What the avatar shows with this segment. Never present on a segment that failed validation. */
+  visual: SegmentVisual.optional(),
 });
 export type LedgerSegment = z.infer<typeof LedgerSegment>;
 
@@ -211,6 +216,8 @@ export const TurnRecord = z.object({
     isQuestion: z.boolean(),
     injection: z.boolean(),
     jargonTerms: z.array(z.string()),
+    /** The student asked the patient to show or do something. */
+    examination: ExaminationIntent.optional(),
   }),
   emotion: z.object({
     before: EmotionState,

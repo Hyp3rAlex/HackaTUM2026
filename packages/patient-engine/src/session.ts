@@ -17,10 +17,12 @@ import type {
   SummaryView,
   TurnRecord,
   TurnView,
+  ClinicalVisualEvent,
 } from '@vip/shared';
 import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './caseRepository';
 import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
 import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
+import { allowlistedExamination } from './examination';
 import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
 import { type ConversationLine, type ReplyStream, type RespondRequest, type RespondResult, type ResponderFact, type TurnHelpers, sanitizeInterpretation } from './llm';
 import { containsTerm, median, normalize, percentile } from './text';
@@ -315,7 +317,8 @@ export class PatientSession {
     }
 
     const record = this.recordTurn(request, interpretation, started, flags);
-    if (helpers.phraser) {
+    // An examination reply stays as planned: its words have to match what the avatar shows.
+    if (helpers.phraser && !interpretation.examination) {
       const recent = this.recentLines(record.seq);
       const phraseRequest = {
         patientName: this.loaded.data.clinical.patient.name,
@@ -434,6 +437,7 @@ export class PatientSession {
         isQuestion: interpretation.isQuestion,
         injection: interpretation.injection,
         jargonTerms: interpretation.jargonTerms,
+        ...(interpretation.examination ? { examination: interpretation.examination } : {}),
       },
       emotion: { before, after: { ...update.after }, label: update.label, reasons: update.reasons },
       disclosure: {
@@ -513,6 +517,7 @@ export class PatientSession {
           injection: Boolean(result.injection),
           jargonTerms: Array.isArray(result.jargonTerms) ? result.jargonTerms : [],
           followUp: false,
+          examination: allowlistedExamination(result.examination),
         },
         this.loaded,
         ruleBased,
@@ -520,7 +525,10 @@ export class PatientSession {
     }
     const record = this.recordTurn(request, interpretation, started, flags);
     // Attempts to break the role always get the scripted in-character reply.
-    if (result && !interpretation.injection) this.applyResponse(record, result, snapshot);
+    // An examination reply is the engine's own: its words have to match what the avatar shows, and
+    // what is shown was authorised against the case, not against the model's wording.
+    if (interpretation.examination) record.validation.flags.push('examination:scripted_reply');
+    else if (result && !interpretation.injection) this.applyResponse(record, result, snapshot);
     return this.finishTurn(record, request, started);
   }
 
@@ -870,7 +878,33 @@ export class PatientSession {
       emotion: turn.emotion.label,
       status: turn.status,
       audioAvailable: this.audioAvailable,
+      visuals: this.visualEvents(turn),
     };
+  }
+
+  /**
+   * What the avatar shows with a reply. Built only from segments that passed validation, and a
+   * gesture that expresses a fact is dropped unless that fact has been heard or is in that segment.
+   */
+  private visualEvents(turn: TurnRecord): ClinicalVisualEvent[] {
+    const events: ClinicalVisualEvent[] = [];
+    for (const segment of turn.patient.segments) {
+      const visual = segment.visual;
+      if (!visual || turn.status === 'cancelled') continue;
+      const needs = this.loaded.data.interview.examinations.find((item) => item.gesture !== undefined && item.gesture === visual.gesture)?.factId;
+      if (needs && !segment.factIds.includes(needs) && !this.communicated.has(needs)) continue;
+      events.push({
+        turnId: turn.turnId,
+        segmentIndex: segment.index,
+        trigger: 'segment-start',
+        ...(visual.camera ? { camera: visual.camera } : {}),
+        ...(visual.gesture ? { gesture: visual.gesture } : {}),
+        offsetMs: visual.gesture && visual.gesture !== 'rest' ? 150 : 0,
+        ...(visual.durationMs !== undefined ? { durationMs: visual.durationMs } : {}),
+        returnToPreviousView: visual.returnToPreviousView,
+      });
+    }
+    return events;
   }
 
   toSessionView(): SessionView {

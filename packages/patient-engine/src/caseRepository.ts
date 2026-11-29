@@ -162,8 +162,42 @@ export function parseCase(input: unknown): LoadedCase {
     }
   }
 
+  // Examinations: what the patient can show on request. The same for every persona.
+  const seenIntents = new Set<string>();
+  for (const examination of interview.examinations) {
+    const where = `examination "${examination.intent}"`;
+    if (seenIntents.has(examination.intent)) issues.push(`${where}: defined more than once`);
+    seenIntents.add(examination.intent);
+    if (examination.intent === 'stop_examination') issues.push(`${where}: is built in and cannot be redefined`);
+    if (!examination.gesture && !examination.camera) issues.push(`${where}: needs a gesture or a camera view`);
+    if (examination.gesture === 'rest') issues.push(`${where}: "rest" is not something to show`);
+    const pointsAtBody = examination.gesture === 'touch-head-left' || examination.gesture === 'touch-head-right';
+    // A hand on one side of the head states where it hurts, so it must hang on the fact that says so.
+    if ((pointsAtBody || examination.intent === 'show_pain_location') && !examination.factId) {
+      issues.push(`${where}: a gesture that shows a location needs the factId of that location`);
+    }
+    if (examination.factId !== undefined) {
+      const rule = ruleByFactId.get(examination.factId);
+      if (!rule) issues.push(`${where}: no disclosure rule for fact "${examination.factId}"`);
+      for (const [personaKey, text] of Object.entries(examination.lay)) {
+        // What is said while showing must not be more specific than the fact's own wording allows.
+        const leaked = interview.rules.find((other) => other.factId !== examination.factId && other.leakTerms.some((term) => containsTerm(text, term)));
+        if (leaked) issues.push(`${where}: wording for "${personaKey}" gives away fact "${leaked.factId}"`);
+      }
+    }
+    for (const persona of interview.personas) {
+      if (!layFor(examination.lay, persona.id)) issues.push(`${where}: no wording for persona "${persona.id}" and no default`);
+    }
+    for (const key of Object.keys(examination.lay)) {
+      if (key !== 'default' && !personaById.has(key)) issues.push(`${where}: wording for unknown persona "${key}"`);
+    }
+  }
+
   // Nothing the patient can say may contain a forbidden clinical term.
   const spoken: [string, string][] = [];
+  for (const examination of interview.examinations) {
+    for (const text of Object.values(examination.lay)) spoken.push([`examination "${examination.intent}"`, text]);
+  }
   for (const rule of interview.rules) {
     for (const lay of [rule.lay, rule.vague, rule.deflection, rule.repeat]) {
       for (const text of Object.values(lay ?? {})) spoken.push([`rule "${rule.factId}"`, text]);

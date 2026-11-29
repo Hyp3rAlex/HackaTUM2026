@@ -1,6 +1,7 @@
 export * from './caseRepository';
 export * from './disclosure';
 export * from './emotion';
+export * from './examination';
 export * from './interpreter';
 export * from './llm';
 export * from './session';

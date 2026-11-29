@@ -82,6 +82,15 @@ clinical wording, no trust/anxiety/openness numbers (the label only: `neutral`, 
 `worried`, `scared`, `relieved`) and nothing from `instructorOnly`. The case title shown to
 students is `displayTitle` (default: name and age), because the clinical title names the problem.
 
+`TurnView.visuals` (Clinical Lens) lists what the avatar shows with a reply: `ClinicalVisualEvent`
+= `{ turnId, segmentIndex, trigger: 'segment-start' | 'segment-end', camera?, gesture?, offsetMs?,
+durationMs?, returnToPreviousView }`. `camera` and `gesture` are ids from closed lists
+(`CameraTarget`, `ClinicalGesture` in `packages/shared/src/visual.ts`); there are no coordinates,
+bone names or fact ids. Only segments that passed validation carry one, and a gesture that expresses
+a fact (a hand on one side of the head) is sent only when that fact has been heard or is told in
+that same segment. The browser fires an event on the avatar's real `speaking_started` /
+`speaking_ended` for that segment. Choosing a camera view by hand sends no request at all.
+
 `SummaryView` is feedback and exists only after the consultation has ended. It does include the
 emotion timeline as numbers, and lists missed items by topic label only — never the answer.
 Everything else is on `InstructorView`.
@@ -138,6 +147,16 @@ Cross-checks run by `npm run validate:case` (and at API start, which refuses to 
 - nothing the patient can say contains a `forbiddenTerms` entry;
 - topic keys, persona ids and fact ids resolve; cues are lower-case.
 
+`interview.examinations` (optional) lists what the patient can show when asked ("show me where it
+hurts", "a closer look at your eyes"): `{ intent, factId?, gesture?, camera?, holdMs, lay }`. It
+belongs to the case, so every persona shows the same thing; only `lay` (the words said while
+showing) may differ. A gesture that shows a location needs the `factId` of that location and is
+planned only when the fact is disclosed, or told in the same answer; a locked fact gets its
+deflection and no gesture. A request the case does not list gets an in-character "I can't show you
+that on the camera", never a finding. Intents are recognised by rules in mock mode
+(`packages/patient-engine/src/examination.ts`); in live mode the one per-turn model call also
+returns an allowlisted `examination` label, and the reply stays the engine's scripted one.
+
 Cue matching is a prefix match at a word start: `allerg` matches "allergies", `smok` matches
 "smoke" and "smoking". Keep cues specific; a cue shared by two topics makes both fire.
 
@@ -187,7 +206,10 @@ The output is combined with a hand-written `interview` half and checked with
 
 `AvatarProvider`: `init`, `speak(clip)`, `attachStream(stream)`, `interrupt`, `setActivity`,
 `setEmotion`, `reset`, `dispose`, `on(listener)`, plus `capabilities`
-(`audioInputs`, `ownsPlayback`, `lipSync`, `emotions`, `playbackProgress`, `visual`).
+(`audioInputs`, `ownsPlayback`, `lipSync`, `emotions`, `playbackProgress`, `visual`,
+`cameraTargets`, `clinicalGestures`). Clinical Lens: `setCameraTarget(target, { durationMs })`,
+`playClinicalGesture(gesture, { durationMs })`, `stopClinicalGesture()`; each returns `false` (or
+does nothing) on a provider that lists nothing in `cameraTargets` / `clinicalGestures`.
 
 `VoiceProvider`: `start`, `stop`, `setMuted`, `on(listener)`, `state`, plus `capabilities`
 (`microphone`, `output`, `turnDetection`). Events: `state`, `partial`, `utterance`,
