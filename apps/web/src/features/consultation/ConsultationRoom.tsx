@@ -475,8 +475,10 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
   const send = async () => {
     if (!canSend) return;
     const sent = text;
+    // Empty the box at once (the message is already in the transcript); put it back if sending failed.
+    setText('');
     const accepted = await actions.submit(sent);
-    if (accepted) setText((current) => (current === sent ? '' : current));
+    if (!accepted) setText((current) => current || sent);
   };
 
   const onSubmit = (event: FormEvent) => {

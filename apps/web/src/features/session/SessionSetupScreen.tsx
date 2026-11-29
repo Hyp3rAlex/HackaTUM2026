@@ -217,7 +217,7 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                       return (
                         <>
                           {/* People who share a medical case share the look of the initials. */}
-                          <CaseMonogram caseId={historyOf(item)} name={item.patient.name} size="small" />
+                          <CaseMonogram name={item.patient.name} size="small" />
                           {difficulty ? <StatusBadge tone={difficulty.tone}>{difficulty.label}</StatusBadge> : null}
                           <span className="setup-card-body">
                             <span className="setup-card-title">

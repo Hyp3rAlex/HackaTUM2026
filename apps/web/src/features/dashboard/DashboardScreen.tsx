@@ -299,7 +299,7 @@ function CaseShortlist({ catalog, retry }: { catalog: Catalog; retry: () => void
       {catalog.cases.map((item) => (
         <li key={item.caseId}>
           <a className="dash-case" href={setupHref('practice', item.caseId)}>
-            <CaseMonogram caseId={item.caseId} name={item.patient.name} size="small" />
+            <CaseMonogram name={item.patient.name} size="small" />
             <span className="dash-case-text">
               <span className="dash-case-name">
                 {item.patient.name}, {item.patient.age}

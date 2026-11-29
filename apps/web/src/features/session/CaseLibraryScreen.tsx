@@ -97,7 +97,7 @@ function CaseGroup({ items }: { items: CaseSummaryView[] }) {
           const difficulty = persona?.difficulty ? DIFFICULTY[persona.difficulty] : null;
           return (
             <li key={item.caseId} className="case-person" data-testid={`library-case-${item.caseId}`}>
-              <CaseMonogram caseId={history} name={item.patient.name} size="medium" />
+              <CaseMonogram name={item.patient.name} size="medium" />
               <div className="case-person-body">
                 <h3 className="case-person-name">
                   {item.patient.name}, {item.patient.age}
@@ -127,7 +127,7 @@ function CaseEntry({ item }: { item: CaseSummaryView }) {
   const count = item.personas.length;
   return (
     <article className="case-entry" data-testid={`library-case-${item.caseId}`}>
-      <CaseMonogram caseId={item.caseId} name={name} size="large" />
+      <CaseMonogram name={name} size="large" />
       <div className="case-entry-body">
         <h2 className="case-entry-name">
           {name}, {age}
