@@ -12,11 +12,13 @@ interface RadioCardsProps<T> {
   testIdPrefix: string;
   className?: string;
   cardClassName?: string;
+  /** Extra class for one card, e.g. to place it in a grid column. */
+  getCardClassName?: (item: T) => string | undefined;
   children: (item: T, checked: boolean) => ReactNode;
 }
 
 /** Radio group of cards following the WAI-ARIA pattern: one tab stop, arrow keys move and select. */
-export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, testIdPrefix, className, cardClassName, children }: RadioCardsProps<T>) {
+export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, testIdPrefix, className, cardClassName, getCardClassName, children }: RadioCardsProps<T>) {
   const group = useRef<HTMLDivElement | null>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
@@ -41,7 +43,7 @@ export function RadioCards<T>({ items, selectedId, getId, onSelect, labelledBy, 
             role="radio"
             aria-checked={checked}
             tabIndex={checked || (selectedId === null && item === items[0]) ? 0 : -1}
-            className={`setup-card${checked ? ' setup-card--selected' : ''}${cardClassName ? ` ${cardClassName}` : ''}`}
+            className={`setup-card${checked ? ' setup-card--selected' : ''}${cardClassName ? ` ${cardClassName}` : ''}${getCardClassName?.(item) ? ` ${getCardClassName(item)}` : ''}`}
             data-testid={`${testIdPrefix}-${id}`}
             onClick={() => onSelect(item)}
           >

@@ -46,7 +46,7 @@ describe('a model per patient', () => {
     expect(modelForCase('headache-primock-06c-lucia')).toBe('lucia.glb');
     expect(modelForCase('chest-pain-01b-marek')).toBe('marek.glb');
     expect(modelForCase('chest-pain-01c-stefan')).toBe('stefan.glb');
-    expect(modelForCase('chest-pain-01d-viktor')).toBe('viktor.glb');
+    expect(modelForCase('breathless-primock-01')).toBe('viktor.glb');
     expect(modelForCase('some-other-case')).toBeNull();
     expect(modelForCase(null)).toBeNull();
     // The variants share Elena v3's rig, so they share its tuning.

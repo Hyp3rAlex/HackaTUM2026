@@ -175,7 +175,7 @@ for (const purpose of ['practice', 'exam'] as const) {
       await expect(cards.first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const count = await cards.count();
-      // Two medical histories, three people each.
+      // Three women and three men: two rows of three.
       expect(count).toBe(6);
 
       const boxes: Box[] = [];
@@ -186,7 +186,7 @@ for (const purpose of ['practice', 'exam'] as const) {
       }
       const first = boxes[0];
       if (!first) throw new Error('no personality cards');
-      // One row per medical history on a desktop: three cards side by side, twice.
+      // On a desktop each row reads easy, medium, hard: three cards side by side, twice.
       const rows = [boxes.slice(0, 3), boxes.slice(3)];
       const oneRow = rows.every((row) => row.every((item) => Math.abs(item.y - (row[0]?.y ?? 0)) <= 1)) && (boxes[3]?.y ?? 0) >= first.bottom;
       for (const item of boxes) {
@@ -200,10 +200,10 @@ for (const purpose of ['practice', 'exam'] as const) {
       // An exam must not give the patient's manner away: neutral names, no descriptions.
       if (purpose === 'practice') {
         await expect(cards).toContainText([
-          /Easy.*Marek Nowak.*The worrier/, /Medium.*Stefan Brandt.*The matter-of-fact one/, /Hard.*Viktor Hartmann.*The downplayer/,
+          /Easy.*Marek Nowak.*The worrier/, /Medium.*Stefan Brandt.*The matter-of-fact one/, /Hard.*Viktor Hartmann.*The stoic/,
           /Easy.*Elena Ruiz.*The worrier/, /Medium.*Lucia Ferri.*The rambler/, /Hard.*Daniela Weber.*The challenger/,
         ]);
-        await expect(page.getByText('Each row is one medical history, told by different people.')).toBeVisible();
+        await expect(page.getByText('From left to right: easy, medium, hard.')).toBeVisible();
       }
       if (purpose === 'exam') await expect(page.locator('main')).not.toContainText(/Elena|Daniela|Lucia|Marek|Stefan|Viktor|Easy|Medium|Hard/, { useInnerText: true });
       if (purpose === 'exam') for (let index = 0; index < count; index += 1) await expect(cards.nth(index)).toHaveText(/^[A-Z]Scenario [A-Z]$/);

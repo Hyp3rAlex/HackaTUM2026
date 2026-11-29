@@ -54,7 +54,7 @@ const MODEL_FOR_CASE: Readonly<Record<string, string>> = {
   'chest-pain-01': 'stefan.glb',
   'chest-pain-01b-marek': 'marek.glb',
   'chest-pain-01c-stefan': 'stefan.glb',
-  'chest-pain-01d-viktor': 'viktor.glb',
+  'breathless-primock-01': 'viktor.glb',
 };
 
 export function modelForCase(caseId: string | null | undefined): string | null {

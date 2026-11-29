@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Derives three male patients from the chest-pain case (Klaus Becker): the same medical history
-(facts, rules, topics unchanged), a different person and personality each, one per difficulty.
-Run from the repository root: python3 tools/make-male-cases.py"""
+"""Derives two male patients from the chest-pain case (Klaus Becker): the same medical history
+(facts, rules, topics unchanged), a different person and personality each. Viktor Hartmann has his
+own case (tools/make-viktor-case.mjs). Run from the repository root: python3 tools/make-male-cases.py"""
 import copy, json
 
 SRC = "cases/chest-pain-01.json"
@@ -16,11 +16,6 @@ PEOPLE = [
          description="Calm and brief, answers what he is asked and nothing more. Practise open questions and following up instead of moving on.",
          start=dict(trust=0.4, anxiety=0.45, openness=0.42),
          voice=dict(local="am_fenrir", realtime="ash", style="Man in his late fifties, even, unhurried and plain-spoken, neither worried nor joking", speed=1.0)),
-    dict(suffix="d-viktor", name="Viktor Hartmann", age=63, wife="Helga", household="married to Helga, two adult children", occupation="city bus driver, works out of the depot (as in the source case)",
-         persona="downplayer_viktor", from_persona="downplayer", label="The downplayer", difficulty="hard",
-         description="Dry humour, plays everything down and jokes instead of admitting fear. Practise building trust and asking about worries directly.",
-         start=dict(trust=0.3, anxiety=0.3, openness=0.28),
-         voice=dict(local="bm_george", realtime="onyx", style="Man in his early sixties, calm, slightly gruff and dry, short sentences, unhurried", speed=0.95)),
 ]
 
 def rekey(node, person):
