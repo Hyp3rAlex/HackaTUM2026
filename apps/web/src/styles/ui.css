@@ -61,14 +61,16 @@
 .sidebar {
   overflow-y: auto;
   position: fixed;
-  inset: var(--space-3) auto var(--space-3) var(--space-3);
+  /* Docked flush to the window edge: full height, square corners, one hairline towards the content. */
+  inset: 0 auto 0 0;
   z-index: 20;
-  width: calc(var(--sidebar-width) - var(--space-3));
+  width: var(--sidebar-width);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-4) var(--space-2);
-  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-3);
+  border-radius: 0;
+  border-width: 0 1px 0 0;
 }
 
 .sidebar-brand {
