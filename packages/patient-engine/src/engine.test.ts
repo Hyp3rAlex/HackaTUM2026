@@ -1013,3 +1013,19 @@ describe('examination requests', () => {
     expect(s.toTurnView(turn).visuals).toEqual([]);
   });
 });
+
+describe('nod and head shake', () => {
+  it('follows the first word and the facts of a validated segment, nothing else', async () => {
+    const { yesNoGesture } = await import('./examination');
+    expect(yesNoGesture('No. No pain in my chest.', ['negative'])).toBe('head-shake');
+    expect(yesNoGesture('Yes, it started on Tuesday.', ['positive'])).toBe('nod');
+    expect(yesNoGesture('Yeah, a bit.', ['positive', 'negative'])).toBe('nod');
+    // "No" without an authored negative behind it is not confirmed by the head.
+    expect(yesNoGesture('No.', [])).toBeNull();
+    expect(yesNoGesture('No, it started on Tuesday.', ['positive'])).toBeNull();
+    expect(yesNoGesture('No idea. Nobody has asked me that.', ['negative'])).toBeNull();
+    expect(yesNoGesture("Not that anyone's told me.", ['negative'])).toBeNull();
+    expect(yesNoGesture('I get a bit puffed.', ['positive'])).toBeNull();
+    expect(yesNoGesture('Nobody at home is ill.', ['negative'])).toBeNull();
+  });
+});

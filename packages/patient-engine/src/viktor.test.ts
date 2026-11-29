@@ -118,3 +118,21 @@ describe('Viktor: his worries have to be earned', () => {
     expect(turn.patient.text).toMatch(/breathing/i);
   });
 });
+
+describe('Viktor: his head agrees with his words', () => {
+  const gestures = (s: PatientSession, text: string) => s.toTurnView(ask(s, text)).visuals.map((event) => event.gesture);
+
+  it('shakes his head with a plain, authored "no"', () => {
+    const s = open();
+    expect(gestures(s, 'Any pain in your chest?')).toEqual(['head-shake']);
+    expect(gestures(s, 'Any allergies?')).toEqual(['head-shake']);
+  });
+
+  it('does nothing for a hedge, an unknown, a deflection or an ordinary answer', () => {
+    const s = open();
+    expect(gestures(s, 'Do you have diabetes?')).toEqual([]);
+    expect(gestures(s, 'What worries you most about this?')).toEqual([]);
+    expect(gestures(s, 'When did it start?')).toEqual([]);
+    expect(gestures(s, 'How far can you walk?')).toEqual([]);
+  });
+});
