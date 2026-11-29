@@ -160,19 +160,19 @@ function HeroArtwork() {
       <circle className="dash-hero-art-tint" cx="240" cy="120" r="100" />
       <circle className="dash-hero-art-blue" cx="240" cy="120" r="100" clipPath="url(#dash-hero-clip)" />
 
-      {/* left: microphone */}
-      <rect className="dash-hero-art-blue" x="58" y="80" width="24" height="46" rx="12" />
-      <path className="dash-hero-art-line" d="M46 110 C46 146 94 146 94 110 M70 138 V156 M56 158 H84" />
+      {/* left: microphone, centred in the left-only part */}
+      <rect className="dash-hero-art-blue" x="48" y="80" width="24" height="46" rx="12" />
+      <path className="dash-hero-art-line" d="M36 110 C36 146 84 146 84 110 M60 138 V156 M46 158 H74" />
 
-      {/* overlap: stethoscope */}
-      <path className="dash-hero-art-line dash-hero-art-line--white" d="M164 74 V92 C164 114 196 114 196 92 V74 M180 108 V132 C180 160 208 160 208 140" />
-      <circle className="dash-hero-art-dot-white" cx="164" cy="72" r="4" />
-      <circle className="dash-hero-art-dot-white" cx="196" cy="72" r="4" />
-      <circle className="dash-hero-art-dot-white" cx="208" cy="134" r="9" />
+      {/* overlap: stethoscope, kept clear of the lens edges */}
+      <path className="dash-hero-art-line dash-hero-art-line--white" d="M168 84 V96 C168 113 192 113 192 96 V84 M180 110 V126 C180 150 200 150 200 136" />
+      <circle className="dash-hero-art-dot-white" cx="168" cy="82" r="3.5" />
+      <circle className="dash-hero-art-dot-white" cx="192" cy="82" r="3.5" />
+      <circle className="dash-hero-art-dot-white" cx="200" cy="131" r="7" />
 
-      {/* right: the patient, as the classic default profile silhouette */}
-      <circle className="dash-hero-art-blue" cx="290" cy="96" r="22" />
-      <path className="dash-hero-art-blue" d="M252 168 C252 142 268 126 290 126 C312 126 328 142 328 168 Z" />
+      {/* right: the patient, as the classic default profile silhouette, inside the right-only part */}
+      <circle className="dash-hero-art-blue" cx="280" cy="94" r="18" />
+      <path className="dash-hero-art-blue" d="M250 156 C250 133 263 120 280 120 C297 120 310 133 310 156 Z" />
     </svg>
   );
 }
