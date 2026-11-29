@@ -1,5 +1,5 @@
 import type { CaseSummaryView, HealthView } from '@vip/shared';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCatalog } from '../../app/useCatalog';
 import { EmptyState, Icon, SectionHeader, Skeleton, StatusBadge } from '../../ui';
@@ -7,6 +7,7 @@ import type { StartOptions } from '../consultation/controller';
 import { formatDuration, splitFirstSentence } from '../progress/format';
 import { CaseMonogram } from './CaseMonogram';
 import { RadioCards } from './RadioCards';
+import { useFitToViewport } from './useFitToViewport';
 
 interface Props {
   /** Fixed by the route: `#/practice` or `#/exam`. */
@@ -48,6 +49,8 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
   const [purpose, setPurpose] = useState<Purpose>(initialPurpose);
   const [candidate, setCandidate] = useState(initialCandidate ?? '');
   const ids = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFitToViewport(rootRef, [catalog.status, purpose, caseId, personaId, startError]);
 
   const exam = purpose === 'exam';
   const cases = catalog.status === 'ready' ? catalog.cases : [];
@@ -58,7 +61,7 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
 
   return (
-    <div className="page page--wide setup" data-purpose={purpose}>
+    <div ref={rootRef} className="page page--wide setup" data-purpose={purpose}>
       <SectionHeader
         eyebrow={exam ? 'Exam mode' : 'Practice'}
         title={exam ? 'Examination briefing' : 'Prepare your consultation'}
