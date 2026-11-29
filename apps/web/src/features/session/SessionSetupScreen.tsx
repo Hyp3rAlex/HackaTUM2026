@@ -29,10 +29,9 @@ const PRACTICE_STEPS = [
 ];
 
 const EXAM_RULES = [
-  'The timer starts as soon as you begin. At zero the consultation is submitted automatically.',
-  'The patient’s mood is not displayed and the consultation cannot be reset.',
-  'You receive no coaching and no summary — only a receipt.',
-  'Your result goes to the instructor.',
+  'The timer starts when you begin. At zero the consultation is submitted.',
+  'No mood display, and no reset.',
+  'No coaching or summary, only a receipt. Your result goes to the instructor.',
 ];
 
 export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, initialCandidate, startError, onStart }: Props) {
@@ -271,9 +270,8 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                   return (
                     <>
                       <p id={ghost ? undefined : `${ids}-start-note`} className="setup-hint">
-                        {(ghost ? isExam : candidateMissing) ? 'Enter your name or candidate number to begin. ' : ''}
-                        {isExam ? 'The timer starts right away. ' : ''}
-                        Starting turns on sound. The microphone is optional — you can type instead.
+                        {(ghost ? isExam : candidateMissing) ? 'Enter your name or candidate number first. ' : ''}
+                        Starting turns on sound. The microphone is optional.
                       </p>
                     </>
                   );
@@ -287,9 +285,8 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                       <p className="setup-disclaimer">
                         <Icon name="info" size={16} />
                         <span>
-                          {isExam
-                            ? 'Sentia is a practice tool. This is a mock examination, not an accredited assessment.'
-                            : 'Sentia is a practice tool, not an accredited examination. The patient is simulated and the case is synthetic.'}
+                          Sentia is a practice tool. The patient is simulated and the case is synthetic.
+                          {isExam ? ' This is a mock examination, not an accredited assessment.' : ''}
                         </span>
                       </p>
                     </>
