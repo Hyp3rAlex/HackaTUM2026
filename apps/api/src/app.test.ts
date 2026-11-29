@@ -55,7 +55,7 @@ describe('api', () => {
   it('hides unlisted cases from students but can still start them by id', async () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const listed = (await app.inject({ url: '/api/cases' })).json().cases.map((c: { caseId: string }) => c.caseId);
-    expect(listed).toEqual(['headache-primock-06']);
+    expect(listed).toEqual(['headache-primock-06', 'headache-primock-06b-daniela']);
     const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
     expect(created.statusCode).toBe(201);
   });
