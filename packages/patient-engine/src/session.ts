@@ -479,7 +479,7 @@ export class PatientSession {
     prepareSpeech?: TurnHelpers['prepareSpeech'],
   ): Promise<TurnRecord> {
     const flags: string[] = [];
-    const snapshot = this.responderFacts();
+    const snapshot = this.responderFacts(ruleBased.topics);
     // Head start for the voice: the first finished sentence is sent for synthesis while the model
     // writes the rest. It is spoken in the mood the patient was in when the student spoke; the
     // mood this turn causes colours the voice from the next reply on.
@@ -518,18 +518,38 @@ export class PatientSession {
         ruleBased,
       );
     }
+    if (result) interpretation = this.reconcileTopics(interpretation, ruleBased, request.text);
     const record = this.recordTurn(request, interpretation, started, flags);
-    // Attempts to break the role always get the scripted in-character reply.
-    if (result && !interpretation.injection) this.applyResponse(record, result, snapshot);
+    // Attempts to break the role always get the scripted in-character reply, red-flag questions the
+    // case's own wording, and a fact the model was not given is told by the template.
+    const templateOnly = interpretation.topics.some((key) => this.loaded.topicByKey.get(key)?.scripted || this.withheld(key, snapshot));
+    if (result && !interpretation.injection && !templateOnly) this.applyResponse(record, result, snapshot);
     return this.finishTurn(record, request, started);
   }
 
+  /** Red-flag topics the rules found always count and come first; ambiguous ones the rules ruled out do not. */
+  private reconcileTopics(interpretation: Interpretation, ruleBased: Interpretation, text: string): Interpretation {
+    const scripted = [...ruleBased.topics, ...interpretation.topics].filter((key) => this.loaded.topicByKey.get(key)?.scripted);
+    const others = interpretation.topics.filter((key) => {
+      const unless = this.loaded.topicByKey.get(key)?.ambiguousCues?.unless ?? [];
+      return ruleBased.topics.includes(key) || !unless.some((term) => containsTerm(text, term));
+    });
+    const topics = [...new Set([...scripted, ...others])];
+    return { ...interpretation, topics, isQuestion: interpretation.isQuestion || topics.length > 0 };
+  }
+
+  /** True if the topic holds a fact that was kept from the model because it was not asked about. */
+  private withheld(topicKey: string, offered: Map<string, ResponderFact>): boolean {
+    return (this.loaded.rulesByTopic.get(topicKey) ?? []).some((rule) => rule.onlyWhenAsked && !offered.has(rule.factId));
+  }
+
   /** The facts the patient may use right now, keyed by id, in the wording the case allows. */
-  private responderFacts(): Map<string, ResponderFact> {
+  private responderFacts(askedTopics: readonly string[]): Map<string, ResponderFact> {
     const facts = new Map<string, ResponderFact>();
     for (const rule of this.loaded.data.interview.rules) {
       const id = rule.factId;
       if (isLocked(rule, this.emotion.trust)) continue;
+      if (rule.onlyWhenAsked && !rule.topics.some((key) => askedTopics.includes(key))) continue;
       const said = this.communicated.has(id);
       const vague = layFor(rule.vague, this.persona.id);
       if (!said && vague !== undefined && !this.hinted.has(id) && this.emotion.openness < this.disclosureConfig.skipVagueAtOpenness) {
@@ -590,12 +610,13 @@ export class PatientSession {
     }
     const usedSet = new Set(used);
     const unearned = this.loaded.data.interview.rules
-      .filter((rule) => !usedSet.has(rule.factId) && !this.communicated.has(rule.factId))
+      .filter((rule) => !usedSet.has(rule.factId) && (!this.communicated.has(rule.factId) || (rule.onlyWhenAsked && !offered.has(rule.factId))))
       .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
+    const guarded = this.loaded.data.interview.topics.flatMap((topic) => (topic.scripted ? [{ factId: `red_flag_${topic.key}`, leakTerms: topic.scripted.guardTerms }] : []));
     const said = this.turns.filter((turn) => turn.seq < record.seq && turn.status !== 'cancelled').map((turn) => turn.patient.text);
     const found = validateReply(text, {
       forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
-      protectedFacts: unearned,
+      protectedFacts: [...unearned, ...guarded],
       authorizedTexts: [...used.map((id) => offered.get(id)?.text ?? ''), ...this.backstoryLines(), ...said],
       maxWords: this.limits.maxReplyWords,
     });

@@ -129,20 +129,28 @@ export function planReply(
     }
   }
 
+  // Red-flag questions always get their own answer, every one of them, before anything else.
+  const scripted = interpretation.topics
+    .filter((topicKey) => loaded.topicByKey.get(topicKey)?.scripted)
+    .flatMap((topicKey) => loaded.biographyByTopic.get(topicKey) ?? [])
+    .map((item) => layFor(item.lay, persona.id) ?? '')
+    .filter((text, index, all) => text !== '' && all.indexOf(text) === index);
+  const maxFacts = scripted.length > 0 ? 1 : maxSegments;
+
   // Take one rule per topic in turn, so a two-topic question gets one answer on each.
   const chosen: DisclosureRule[] = [];
-  for (let depth = 0; chosen.length < maxSegments; depth += 1) {
+  for (let depth = 0; chosen.length < maxFacts; depth += 1) {
     let any = false;
     for (const rules of perTopic) {
       const rule = rules[depth];
       if (!rule) continue;
       any = true;
-      if (chosen.length < maxSegments && !chosen.includes(rule)) chosen.push(rule);
+      if (chosen.length < maxFacts && !chosen.includes(rule)) chosen.push(rule);
     }
     if (!any) break;
   }
 
-  const segments: PlannedSegment[] = [];
+  const segments: PlannedSegment[] = scripted.map((text) => single('biography', text));
   for (const rule of chosen) {
     const segment = segmentFor(rule, loaded, persona, state, config);
     if (segment.text && !segments.some((existing) => existing.text === segment.text)) segments.push(segment);

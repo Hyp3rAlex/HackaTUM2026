@@ -730,11 +730,37 @@
         "label": "Alcohol",
         "cues": [
           "alcohol",
-          "drink",
-          "drinking",
           "wine",
           "beer",
           "units"
+        ],
+        "expands": [],
+        "ambiguousCues": {
+          "cues": [
+            "drink",
+            "drinking"
+          ],
+          "unless": [
+            "water",
+            "fluid",
+            "hydrat",
+            "dehydrat",
+            "coffee",
+            "juice",
+            "sugary",
+            "cup of tea"
+          ]
+        }
+      },
+      {
+        "key": "fluids",
+        "label": "Drinking water",
+        "cues": [
+          "water",
+          "fluids",
+          "hydrated",
+          "dehydrated",
+          "hydration"
         ],
         "expands": []
       },
@@ -815,7 +841,14 @@
           "chills",
           "hot and cold"
         ],
-        "expands": []
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "fever",
+            "temperature",
+            "chills"
+          ]
+        }
       },
       {
         "key": "neck",
@@ -827,17 +860,54 @@
           "chin to",
           "bend your head"
         ],
-        "expands": []
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "neck"
+          ]
+        }
       },
       {
         "key": "rash",
         "label": "Rash",
         "cues": [
           "rash",
-          "spots",
           "skin"
         ],
-        "expands": []
+        "expands": [],
+        "ambiguousCues": {
+          "cues": [
+            "spots"
+          ],
+          "unless": [
+            "vision",
+            "eyes",
+            "see",
+            "eyesight"
+          ]
+        },
+        "scripted": {
+          "guardTerms": [
+            "rash"
+          ]
+        }
+      },
+      {
+        "key": "warning",
+        "label": "Warning signs beforehand",
+        "cues": [
+          "warning",
+          "before the headache",
+          "before the pain",
+          "which came first",
+          "what came first"
+        ],
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "warning"
+          ]
+        }
       },
       {
         "key": "wellbeing",
@@ -1238,7 +1308,8 @@
         "leakTerms": [],
         "repeat": {
           "default": "No. I don't smoke."
-        }
+        },
+        "onlyWhenAsked": true
       },
       {
         "factId": "sh_alcohol",
@@ -1254,7 +1325,8 @@
         ],
         "repeat": {
           "default": "A glass of wine at the weekend. Not more."
-        }
+        },
+        "onlyWhenAsked": true
       },
       {
         "factId": "sh_drugs",
@@ -1268,7 +1340,8 @@
         "leakTerms": [],
         "repeat": {
           "default": "No. None."
-        }
+        },
+        "onlyWhenAsked": true
       }
     ],
     "biography": [
@@ -1370,6 +1443,24 @@
         "lay": {
           "default": "It hurts. A lot. I don't know how else to describe it."
         }
+      },
+      {
+        "id": "bio_fluids",
+        "topics": [
+          "fluids"
+        ],
+        "lay": {
+          "default": "Water? I don't keep track of that, honestly. Why, do you think that matters?"
+        }
+      },
+      {
+        "id": "bio_warning",
+        "topics": [
+          "warning"
+        ],
+        "lay": {
+          "default": "I couldn't tell you what came first. Is that important?"
+        }
       }
     ],
     "personas": [
@@ -1434,7 +1525,7 @@
           "Okay. That actually makes sense. Thanks.",
           "Sorry. I'm not usually this snappy."
         ],
-        "openingLine": "Hi. Yes, I can hear you. I've got a really bad headache, and honestly, I'd like some answers today.",
+        "openingLine": "Hi. I've got a really bad headache, and honestly, I'd like some answers today.",
         "unknownReplies": [
           "No idea. Nobody's ever asked me that.",
           "I don't know. Is that relevant?",
@@ -1462,7 +1553,7 @@
           "Okay, go on."
         ],
         "greetingReplies": [
-          "Hi. Yes, I can hear you.",
+          "Hi.",
           "Hello. Okay, let's start."
         ],
         "asides": [

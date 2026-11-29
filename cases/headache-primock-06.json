@@ -729,11 +729,37 @@
         "label": "Alcohol",
         "cues": [
           "alcohol",
-          "drink",
-          "drinking",
           "wine",
           "beer",
           "units"
+        ],
+        "expands": [],
+        "ambiguousCues": {
+          "cues": [
+            "drink",
+            "drinking"
+          ],
+          "unless": [
+            "water",
+            "fluid",
+            "hydrat",
+            "dehydrat",
+            "coffee",
+            "juice",
+            "sugary",
+            "cup of tea"
+          ]
+        }
+      },
+      {
+        "key": "fluids",
+        "label": "Drinking water",
+        "cues": [
+          "water",
+          "fluids",
+          "hydrated",
+          "dehydrated",
+          "hydration"
         ],
         "expands": []
       },
@@ -814,7 +840,14 @@
           "chills",
           "hot and cold"
         ],
-        "expands": []
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "fever",
+            "temperature",
+            "chills"
+          ]
+        }
       },
       {
         "key": "neck",
@@ -826,17 +859,54 @@
           "chin to",
           "bend your head"
         ],
-        "expands": []
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "neck"
+          ]
+        }
       },
       {
         "key": "rash",
         "label": "Rash",
         "cues": [
           "rash",
-          "spots",
           "skin"
         ],
-        "expands": []
+        "expands": [],
+        "ambiguousCues": {
+          "cues": [
+            "spots"
+          ],
+          "unless": [
+            "vision",
+            "eyes",
+            "see",
+            "eyesight"
+          ]
+        },
+        "scripted": {
+          "guardTerms": [
+            "rash"
+          ]
+        }
+      },
+      {
+        "key": "warning",
+        "label": "Warning signs beforehand",
+        "cues": [
+          "warning",
+          "before the headache",
+          "before the pain",
+          "which came first",
+          "what came first"
+        ],
+        "expands": [],
+        "scripted": {
+          "guardTerms": [
+            "warning"
+          ]
+        }
       },
       {
         "key": "wellbeing",
@@ -1270,7 +1340,8 @@
         "leakTerms": [],
         "repeat": {
           "default": "No, I don't smoke."
-        }
+        },
+        "onlyWhenAsked": true
       },
       {
         "factId": "sh_alcohol",
@@ -1287,7 +1358,8 @@
         ],
         "repeat": {
           "default": "Just a glass of wine at the weekend."
-        }
+        },
+        "onlyWhenAsked": true
       },
       {
         "factId": "sh_drugs",
@@ -1302,7 +1374,8 @@
         "leakTerms": [],
         "repeat": {
           "default": "No, nothing."
-        }
+        },
+        "onlyWhenAsked": true
       }
     ],
     "biography": [
@@ -1407,6 +1480,26 @@
         "lay": {
           "default": "I don't know how to describe it properly. It's just really painful.",
           "minimizer": "It hurts. I don't really know how else to put it."
+        }
+      },
+      {
+        "id": "bio_fluids",
+        "topics": [
+          "fluids"
+        ],
+        "lay": {
+          "default": "Water? I'm not sure, I don't really count. Does that matter?",
+          "minimizer": "I don't know. I don't count."
+        }
+      },
+      {
+        "id": "bio_warning",
+        "topics": [
+          "warning"
+        ],
+        "lay": {
+          "default": "I'm not sure what came first, to be honest.",
+          "minimizer": "I don't know what came first."
         }
       }
     ],

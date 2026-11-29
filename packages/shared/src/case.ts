@@ -123,6 +123,14 @@ export const Topic = z.object({
    * "tell me more" brings out the next detail instead of a repeat. Never trust-gated facts.
    */
   expands: z.array(z.string()).default([]),
+  /** Cues that mean this topic unless one of the `unless` terms is also there ("drink" ... "water"). */
+  ambiguousCues: z.object({ cues: z.array(z.string().min(2)).min(1), unless: z.array(z.string().min(2)).min(1) }).optional(),
+  /**
+   * Red-flag topic the case has no finding for: always answered with the case's own wording
+   * ("I haven't checked"). A model reply is never used when it is asked about, nor when the reply
+   * mentions one of `guardTerms`, so a model cannot invent a reassuring "no".
+   */
+  scripted: z.object({ guardTerms: z.array(z.string().min(2)).min(1) }).optional(),
 });
 export type Topic = z.infer<typeof Topic>;
 
@@ -143,6 +151,8 @@ export const DisclosureRule = z.object({
   repeat: Lay.optional(),
   /** Required for `needs_trust`. Must be evasive, never a false statement about the fact. */
   deflection: Lay.optional(),
+  /** Offered to a reply-writing model only when the student asks about its topic (lifestyle facts). */
+  onlyWhenAsked: z.boolean().default(false),
   /** Words that give the fact away. Used to prove a locked fact did not leak into a reply. */
   leakTerms: z.array(z.string()).default([]),
 });

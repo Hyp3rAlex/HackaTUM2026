@@ -178,6 +178,23 @@ describe('Daniela: the challenger behaves differently', () => {
     }
   });
 
+  it('talking about water is not a question about alcohol', () => {
+    for (const line of ['You should drink more water.', 'Have you been drinking enough water?', 'take a pill, drink water and breathe some nice clean air idk']) {
+      const turn = ask(open(daniela, CHALLENGER), line);
+      expect(turn.disclosure.communicatedFactIds, line).not.toContain('sh_alcohol');
+      expect(containsTerm(turn.patient.text, 'wine'), line).toBe(false);
+    }
+    for (const line of ['Do you drink?', 'Do you drink alcohol?', 'How much do you drink?']) {
+      expect(ask(open(daniela, CHALLENGER), line).disclosure.communicatedFactIds, line).toContain('sh_alcohol');
+    }
+  });
+
+  it('does not claim to hear a student who has not spoken yet', () => {
+    const persona = daniela.personaById.get(CHALLENGER)!;
+    for (const line of [persona.openingLine, ...persona.greetingReplies]) expect(containsTerm(line, 'hear you'), line).toBe(false);
+    expect(ask(open(daniela, CHALLENGER), 'Can you hear me?').patient.text).toContain('hear you');
+  });
+
   it('a dismissive student never hears her fear, and nothing locked leaks', () => {
     const s = open(daniela, CHALLENGER);
     const script = [
