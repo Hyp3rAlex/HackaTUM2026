@@ -325,23 +325,20 @@
   fill: var(--brand);
 }
 
-.dash-hero-art-white {
-  fill: var(--surface);
-  stroke: var(--brand);
-  stroke-width: 4;
-}
-
-.dash-hero-art-shine {
-  fill: var(--surface);
-  fill-opacity: 0.35;
-}
-
 .dash-hero-art-line {
   fill: none;
   stroke: var(--brand);
-  stroke-width: 4;
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.dash-hero-art-line--white {
+  stroke: var(--surface);
+}
+
+.dash-hero-art-dot-white {
+  fill: var(--surface);
 }
 
 .dash-hero .section-header {
