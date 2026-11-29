@@ -310,14 +310,20 @@
   pointer-events: none;
 }
 
-.dash-hero-art-a {
+.dash-hero-art-field {
   fill: var(--brand-tint);
-  fill-opacity: 0.55;
 }
 
-.dash-hero-art-b {
-  fill: var(--brand-accent);
-  fill-opacity: 0.32;
+.dash-hero-art-trace {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  stroke-linecap: square;
+}
+
+.dash-hero-art-dot {
+  fill: var(--brand);
 }
 
 .dash-hero .section-header {
