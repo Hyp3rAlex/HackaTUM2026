@@ -12,6 +12,7 @@ const PATIENTS = [
   ['headache-primock-06.json', 'elena'],
   ['headache-primock-06.json', 'minimizer'],
   ['headache-primock-06b-daniela.json', 'challenger'],
+  ['headache-primock-06c-lucia.json', 'rambler'],
 ] as const;
 let n = 0;
 const request = (text: string) => ({ clientEventId: `rf-${n++}-xxxxxxxx`, text, input: 'typed' as const, interruptedPatient: false, delivery: 'text' as const });

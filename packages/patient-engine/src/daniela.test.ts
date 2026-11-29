@@ -49,12 +49,13 @@ describe('Daniela: same medical history as Elena', () => {
 
   it('discloses the same facts under the same conditions (topics, modes, trust gates, leak terms)', () => {
     const shape = (loaded: typeof elena) =>
-      loaded.data.interview.rules.map(({ factId, topics, mode, minTrust, leakTerms }) => ({
+      loaded.data.interview.rules.map(({ factId, topics, mode, minTrust, leakTerms, onlyWhenAsked }) => ({
         factId,
         topics,
         mode,
         minTrust,
         leakTerms,
+        onlyWhenAsked,
       }));
     expect(shape(daniela)).toEqual(shape(elena));
     expect(daniela.data.interview.topics).toEqual(elena.data.interview.topics);
