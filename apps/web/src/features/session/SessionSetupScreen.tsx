@@ -206,35 +206,44 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
               </div>
 
               <aside className="setup-brief card" aria-labelledby={`${ids}-brief`}>
-                <div className="setup-step-head">
-                  <span className="setup-step-number" aria-hidden="true">
-                    {exam ? 4 : 3}
-                  </span>
-                  <h2 id={`${ids}-brief`}>{exam ? 'Examination instructions' : 'How it works'}</h2>
-                </div>
+                {/* Practice and exam share one box size: each part is stacked over invisible copies of both
+                    modes, so the box, the button and the footer sit in the same place on both pages. */}
+                <Stacked render={(mode, ghost) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
+                      <div className="setup-step-head">
+                        <span className="setup-step-number" aria-hidden="true">
+                          {isExam ? 4 : 3}
+                        </span>
+                        <h2 id={ghost ? undefined : `${ids}-brief`}>{isExam ? 'Examination instructions' : 'How it works'}</h2>
+                      </div>
 
-                <dl className="setup-facts">
-                  <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
-                  <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
-                  {exam ? (
-                    <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
-                  ) : (
-                    <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
-                  )}
-                  {exam ? (
-                    <Fact
-                      label="Time allowed"
-                      value={health?.exam ? formatDuration(health.exam.durationSec) : 'The timer is shown once the exam starts'}
-                      testId="exam-duration"
-                    />
-                  ) : null}
-                </dl>
+                      <dl className="setup-facts">
+                        <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
+                        <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
+                        {isExam ? (
+                          <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
+                        ) : (
+                          <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
+                        )}
+                        {isExam ? (
+                          <Fact
+                            label="Time allowed"
+                            value={health?.exam ? formatDuration(health.exam.durationSec) : 'The timer is shown once the exam starts'}
+                            testId={ghost ? undefined : 'exam-duration'}
+                          />
+                        ) : null}
+                      </dl>
 
-                <ol className="setup-rules">
-                  {(exam ? EXAM_RULES : PRACTICE_STEPS).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
+                      <ol className="setup-rules">
+                        {(isExam ? EXAM_RULES : PRACTICE_STEPS).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ol>
+                    </>
+                  );
+                }} mode={purpose} />
 
                 {startError ? (
                   <p className="notice notice--error" role="alert" data-testid="start-error">
@@ -256,19 +265,27 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                   {exam ? 'Begin examination' : 'Start consultation'}
                   <Icon name="arrowRight" size={18} />
                 </button>
-                <p id={`${ids}-start-note`} className="setup-hint">
-                  {candidateMissing ? 'Enter your name or candidate number to begin. ' : ''}
-                  {exam ? 'The timer starts right away. ' : ''}
-                  Starting turns on sound. The microphone is optional — you can type instead.
-                </p>
-                <p className="setup-disclaimer">
-                  <Icon name="info" size={16} />
-                  <span>
-                    {exam
-                      ? 'Sentia is a practice tool. This is a mock examination, not an accredited assessment.'
-                      : 'Sentia is a practice tool, not an accredited examination. The patient is simulated and the case is synthetic.'}
-                  </span>
-                </p>
+
+                <Stacked render={(mode, ghost) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
+                      <p id={ghost ? undefined : `${ids}-start-note`} className="setup-hint">
+                        {(ghost ? isExam : candidateMissing) ? 'Enter your name or candidate number to begin. ' : ''}
+                        {isExam ? 'The timer starts right away. ' : ''}
+                        Starting turns on sound. The microphone is optional — you can type instead.
+                      </p>
+                      <p className="setup-disclaimer">
+                        <Icon name="info" size={16} />
+                        <span>
+                          {isExam
+                            ? 'Sentia is a practice tool. This is a mock examination, not an accredited assessment.'
+                            : 'Sentia is a practice tool, not an accredited examination. The patient is simulated and the case is synthetic.'}
+                        </span>
+                      </p>
+                    </>
+                  );
+                }} mode={purpose} />
               </aside>
             </div>
           )}
@@ -294,6 +311,21 @@ function Step({ number, id, title, hint, children }: { number: number; id: strin
       {hint ? <p className="setup-hint">{hint}</p> : null}
       {children}
     </section>
+  );
+}
+
+/** Renders `render(mode)` for real, with invisible copies of both modes in the same grid cell, so the
+ * cell is as tall as the longest of them and the layout below never moves between practice and exam. */
+function Stacked({ mode, render }: { mode: StartOptions['purpose']; render: (mode: StartOptions['purpose'], ghost: boolean) => ReactNode }) {
+  return (
+    <div className="setup-stack">
+      <div className="setup-stack-layer">{render(mode, false)}</div>
+      {(['practice', 'exam'] as const).map((other) => (
+        <div key={other} className="setup-stack-layer setup-stack-layer--ghost" aria-hidden="true" inert>
+          {render(other, true)}
+        </div>
+      ))}
+    </div>
   );
 }
 
