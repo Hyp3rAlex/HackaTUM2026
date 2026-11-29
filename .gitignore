@@ -27,6 +27,9 @@ apps/web/public/avatars/*
 !apps/web/public/avatars/elena-v3.glb
 !apps/web/public/avatars/daniela.glb
 !apps/web/public/avatars/lucia.glb
+!apps/web/public/avatars/ben.glb
+!apps/web/public/avatars/paulo.glb
+!apps/web/public/avatars/viktor.glb
 apps/api/.cache/
 
 # harness raw data (the Markdown reports are committed)

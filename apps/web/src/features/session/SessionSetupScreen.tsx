@@ -36,17 +36,36 @@ const DIFFICULTY = {
 } as const;
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 
-/** Every patient and personality. Practice goes from easy to hard; an exam keeps the server's order, so the letter gives nothing away. */
+const rankOf = (persona: Persona): number => (persona.difficulty ? DIFFICULTY_ORDER.indexOf(persona.difficulty) : DIFFICULTY_ORDER.length);
+
+/**
+ * Every patient and personality. In practice the cards form three columns, Easy, Medium and Hard,
+ * each filled from the top, so a row reads from easy to hard. An exam keeps the server's order, so
+ * the letter gives nothing away.
+ */
 function choicesFor(cases: readonly CaseSummaryView[], exam: boolean): Choice[] {
   const choices = cases.flatMap((item) => item.personas.map((persona) => ({ id: persona.id, item, persona })));
-  const rank = ({ persona }: Choice) => (persona.difficulty ? DIFFICULTY_ORDER.indexOf(persona.difficulty) : DIFFICULTY_ORDER.length);
-  return exam ? choices : choices.sort((a, b) => rank(a) - rank(b));
+  if (exam) return choices;
+  // Within a column, patients with a medical history of their own come before those who share one,
+  // so the people of one history stay on one row.
+  const sharing = (choice: Choice) => cases.filter((item) => historyOf(item) === historyOf(choice.item)).length;
+  const columns: Choice[][] = [[], [], [], []];
+  for (const choice of [...choices].sort((a, b) => sharing(a) - sharing(b))) columns[rankOf(choice.persona)]?.push(choice);
+  const rows = Math.max(0, ...columns.map((column) => column.length));
+  const ordered: Choice[] = [];
+  for (let row = 0; row < rows; row += 1) for (const column of columns) if (column[row]) ordered.push(column[row] as Choice);
+  return ordered;
 }
 
-/** True when several different people on the screen share one medical history. */
-function sharedHistory(cases: readonly CaseSummaryView[]): boolean {
-  const [first] = cases;
-  return cases.length > 1 && first?.historyId !== undefined && cases.every((item) => item.historyId === first.historyId);
+function historyOf(item: CaseSummaryView): string {
+  return item.historyId ?? item.caseId;
+}
+
+/** The note above the cards. */
+function patientsNote(cases: readonly CaseSummaryView[]): string | undefined {
+  if (cases.length < 2) return undefined;
+  const histories = new Set(cases.map(historyOf));
+  return histories.size === 1 ? 'Same medical history, different people.' : 'From left to right: easy, medium, hard.';
 }
 
 const PRACTICE_STEPS = [
@@ -145,9 +164,7 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                   hint={
                     exam
                       ? 'The patient’s manner is part of the assessment, so the scenarios are not described.'
-                      : sharedHistory(cases)
-                        ? 'Same medical history, different people.'
-                        : undefined
+                      : patientsNote(cases)
                   }
                 >
                   <RadioCards<Choice>
@@ -162,6 +179,7 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                     testIdPrefix="persona-card"
                     className="setup-cards setup-cards--columns setup-cards--patients"
                     cardClassName="setup-card--persona"
+                    getCardClassName={exam ? undefined : (choice) => (choice.persona.difficulty ? `setup-card--column-${rankOf(choice.persona) + 1}` : undefined)}
                   >
                     {({ item, persona }) => {
                       const index = choices.findIndex((choice) => choice.id === persona.id);

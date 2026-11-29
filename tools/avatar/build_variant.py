@@ -117,10 +117,40 @@ def build():
                 for i in idx: per[i] = mean
         shift(obj, per)
 
+    # --- torso proportions, by position, on the skin and the garment alike (there is no skin under
+    # the garment to carry it along): girth scales around the spine within a height band, chest pulls
+    # the front of the chest back towards a flat line.
+    def reshape_torso(obj):
+        me = obj.data; cnt = len(me.vertices)
+        co = [0.0] * (3 * cnt); me.vertices.foreach_get("co", co)
+        d = [0.0] * (3 * cnt)
+        for op in CFG.get("torso", []):
+            lo, peak, hi = op["z"]
+            for i in range(cnt):
+                x, y, z = co[3 * i], co[3 * i + 1], co[3 * i + 2]
+                if z <= lo or z >= hi: continue
+                w = smooth(lo, peak, z) if z < peak else 1.0 - smooth(peak, hi, z)
+                if "xmax" in op: w *= 1.0 - smooth(op["xmax"] * 0.75, op["xmax"], abs(x))
+                if op["type"] == "girth":
+                    d[3 * i] += x * op["amount"] * w; d[3 * i + 1] += (y - op.get("centre_y", -0.02)) * op["amount"] * w
+                elif op["type"] == "chest" and y < op["line"]:
+                    d[3 * i + 1] += (op["line"] - y) * op["amount"] * w
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks:
+                c = [0.0] * (3 * cnt); kb.data.foreach_get("co", c)
+                kb.data.foreach_set("co", [c[i] + d[i] for i in range(3 * cnt)])
+        me.vertices.foreach_set("co", [co[i] + d[i] for i in range(3 * cnt)]); me.update()
+    if CFG.get("torso"):
+        reshape_torso(parts["body"]); reshape_torso(parts["female_casualsuit02"])
+
     # --- hair length: everything below ear level is drawn up towards it
     hair = parts["long01"]; hf = CFG.get("hair_length", 1.0); zc = 1.70
     cut = CFG.get("hair_cut")
-    if cut:
+    if CFG.get("bald"):
+        me = hair.data
+        bpy.data.objects.remove(hair, do_unlink=True); bpy.data.meshes.remove(me)
+        del parts["long01"]
+    elif cut:
         # A bob: everything below the cut height is removed and the ends turn in slightly.
         import bmesh
         bm = bmesh.new(); bm.from_mesh(hair.data)
@@ -157,7 +187,8 @@ def build():
     tint(mats["body"], CFG["skin_tint"])
     swap(mats["body"], ["elena_skin_color"], img(NAME + "_skin_color.png", "sRGB"))
     swap(mats["eyelashes01"], ["eyelashes01"], img(NAME + "_lash_color.png", "sRGB"))
-    swap(mats["long01"], ["elena_hair"], img(NAME + "_hair_color.png", "sRGB")); tint(mats["long01"], (0.92, 0.92, 0.92))
+    if "long01" in mats:
+        swap(mats["long01"], ["elena_hair"], img(NAME + "_hair_color.png", "sRGB")); tint(mats["long01"], (0.92, 0.92, 0.92))
     swap(mats["high-poly"], ["elena_eye"], img(NAME + "_eye_color.png", "sRGB"))
     swap(mats["eyebrow001"], ["elena_brow"], img(NAME + "_brow_color.png", "sRGB"))
     swap(mats["female_casualsuit02"], ["elena_top_color"], img(NAME + "_top_color.png", "sRGB"))

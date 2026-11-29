@@ -45,6 +45,18 @@ order and facial shape keys, so lip-sync, expressions and gestures work unchange
 | Daniela Weber | heart-shaped: narrower jaw and nose, arched brows, pink lips | dark blonde bob | blue-grey | slate blue |
 | Lucia Ferri | rounder: fuller cheeks and lips, deeper lip colour | auburn, long | hazel-green | burgundy |
 
+Three experimental male characters (branch `male-test`) are the same female rig reshaped by
+position, because the source file has no male shape targets: wider jaw and nose, lower brows,
+thicker neck, flat chest and straighter waist, the "old" macro shapes for age, a beard shadow in
+the skin texture. Arms, hands, legs and the garment mesh are unchanged, so this is an
+approximation, not a male base mesh.
+
+| Patient | Model | Hair | Build and face | Top |
+|---------|-------|------|----------------|-----|
+| Ben Hartmann, 29 | `ben.glb` (variant `ben`: the `marek` build without the age shapes) | dark brown, cut above the ears | medium build | petrol blue |
+| Paulo Mendes, 48 | `paulo.glb` (variant `stefan`) | bald | stocky, broad jaw and nose, blue eyes | navy with pale stripes, dark sleeves |
+| Viktor Hartmann, 63 | `viktor.glb` | grey, cropped | lean, long chin | ochre with brown sleeves |
+
 The three share one body and one garment mesh; Daniela's bob is the same hair mesh cut at the jaw.
 
 ## What was deliberately not done

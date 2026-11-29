@@ -55,7 +55,7 @@ describe('api', () => {
   it('hides unlisted cases from students but can still start them by id', async () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const listed = (await app.inject({ url: '/api/cases' })).json().cases.map((c: { caseId: string }) => c.caseId);
-    expect(listed).toEqual(['headache-primock-06', 'headache-primock-06b-daniela', 'headache-primock-06c-lucia']);
+    expect(listed).toEqual(['breathless-primock-01', 'fatigue-primock-09', 'headache-primock-06', 'headache-primock-06b-daniela', 'headache-primock-06c-lucia', 'tummy-primock-05']);
     const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
     expect(created.statusCode).toBe(201);
   });
@@ -65,11 +65,14 @@ describe('api', () => {
     const listed: CaseSummaryView[] = (await app.inject({ url: '/api/cases' })).json().cases;
     const choices = listed.flatMap((item) => item.personas.map((persona) => [item.patient.name, persona.id, persona.difficulty]));
     expect(choices).toEqual([
+      ['Viktor Hartmann', 'stoic', 'hard'],
+      ['Ben Hartmann', 'fixer', 'easy'],
       ['Elena Ruiz', 'elena', 'easy'],
       ['Daniela Weber', 'challenger', 'hard'],
       ['Lucia Ferri', 'rambler', 'medium'],
+      ['Paulo Mendes', 'embarrassed', 'medium'],
     ]);
-    expect(new Set(listed.map((item) => item.historyId))).toEqual(new Set(['headache-primock-06']));
+    expect(new Set(listed.map((item) => item.historyId))).toEqual(new Set(['breathless-primock-01', 'fatigue-primock-09', 'headache-primock-06', 'tummy-primock-05']));
     // The setup screen tells its cards apart by personality id.
     const ids = [...cases.values()].flatMap((item) => item.data.interview.personas.map((persona) => persona.id));
     expect(new Set(ids).size).toBe(ids.length);

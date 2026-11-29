@@ -190,8 +190,38 @@ const HEADACHE_STYLES: Record<string, Style> = {
   },
 };
 
-const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
-const OFF_CASE_BY_CASE: Record<string, Block[]> = { 'headache-primock-06': HEADACHE_OFF_CASE, 'headache-primock-06b-daniela': HEADACHE_OFF_CASE, 'headache-primock-06c-lucia': HEADACHE_OFF_CASE };
+// Viktor Hartmann (breathlessness with known heart failure): the kind interview asks what his case
+// covers; the other styles are the generic ones.
+const BREATHLESS_STYLES: Record<string, Style> = {
+  ...STYLES,
+  kind: {
+    description: STYLES.kind!.description,
+    opening: [["Hello Mr Hartmann, I'm Sam, one of the medical students. Thank you for calling.", "Good afternoon, my name is Alex, I'm a medical student."], ['What brought you here today?', 'How can I help you today?']],
+    body: [
+      ["I'm sorry to hear that. When did it start?", 'That sounds unpleasant. How long has this been going on?'],
+      ['How far can you walk at the moment?', 'What brings it on?'],
+      ['Can you tell me more about that?', 'Take your time. Tell me more.'],
+      ['Are you short of breath when you are sitting still?', 'What about at rest?'],
+      ['Have you noticed any swelling in your ankles?', 'Any swelling in your legs or feet?'],
+      ['Thank you. Tell me more about the swelling.', 'I appreciate you telling me. Can you say more about the swelling?'],
+      ['Any pain in your chest?', 'Do you have a cough?'],
+      ['Any palpitations?', 'Have you had a temperature?'],
+      ['Do you have any medical problems?', 'Tell me about your heart condition.'],
+      ['What medication do you take?', 'Which tablets are you on?'],
+      ['Any other tablets?', 'Any allergies?'],
+      ['Does anything run in the family?', 'Who do you live with?'],
+      ['What do you do for work?', 'Do you smoke?'],
+      ['That must be hard. It sounds like a lot to carry on your own.', 'I can imagine that is unsettling.'],
+      ['Thank you for telling me. What worries you most about this?', 'No judgement at all. Is there anything on your mind about it?'],
+      ['I understand. What would it mean for your work?', 'That makes sense. Is there anything else worrying you?'],
+      ...HEADACHE_OFF_CASE,
+    ],
+    closing: [["Just to check I've understood: the breathing has got worse over about two weeks?"], ['Thank you, that was really helpful.']],
+  },
+};
+
+const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'fatigue-primock-09': STYLES, 'tummy-primock-05': STYLES, 'breathless-primock-01': BREATHLESS_STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
+const OFF_CASE_BY_CASE: Record<string, Block[]> = { 'breathless-primock-01': HEADACHE_OFF_CASE, 'fatigue-primock-09': HEADACHE_OFF_CASE, 'tummy-primock-05': HEADACHE_OFF_CASE, 'headache-primock-06': HEADACHE_OFF_CASE, 'headache-primock-06b-daniela': HEADACHE_OFF_CASE, 'headache-primock-06c-lucia': HEADACHE_OFF_CASE };
 
 // ---- run ---------------------------------------------------------------------------------------
 

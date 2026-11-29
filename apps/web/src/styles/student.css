@@ -850,6 +850,25 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
+/* Three fixed columns on a desktop: Easy, Medium, Hard. A card sits in the column of its difficulty even when another column has fewer patients. */
+@media (min-width: 1024px) {
+  .setup-cards--patients {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .setup-card--column-1 {
+    grid-column: 1;
+  }
+
+  .setup-card--column-2 {
+    grid-column: 2;
+  }
+
+  .setup-card--column-3 {
+    grid-column: 3;
+  }
+}
+
 /* Chip and radio mark in the first row, the text below over the full width. */
 .setup-card--persona {
   flex-wrap: wrap;
