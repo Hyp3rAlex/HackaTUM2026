@@ -170,8 +170,13 @@
   outline: none;
 }
 
+/* Every page starts at the same x position next to the sidebar, whatever its max width. */
+.app-main > .disclosure {
+  text-align: left;
+}
+
 .app-main > .page {
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
 }
 
