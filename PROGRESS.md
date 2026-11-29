@@ -15,8 +15,9 @@ exam mode, coaching, LLM helpers and harness.
 | A model per case | `MODEL_FOR_CASE`; falls back to the default model if a file is missing | Unit tests for mapping and fallback. Not looked at inside the consultation room |
 | Gates | typecheck 0, 415 unit tests, build 0, validate:case 0, validate:avatar 0, 37 e2e | Run on the merged tree, mock mode |
 
-Limits: the three patients share body, hairstyle mesh and garment mesh; Daniela's shortened hair
-bunches at the shoulders; the new voices (OpenAI nova and coral, Kokoro af_kore and bf_emma) were
+Limits: the three patients share one body and one garment mesh (Daniela's bob is the same hair
+mesh cut at the jaw; her and Lucia's faces were reshaped a second time to differ more and read
+as women's faces, checked by screenshot); the new voices (OpenAI nova and coral, Kokoro af_kore and bf_emma) were
 not listened to; live mode was not run for the new cases.
 
 ## Elena v3, Clinical Lens, Symptom Atlas (2026-11-29, early morning)

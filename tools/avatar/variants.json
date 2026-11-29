@@ -4,13 +4,58 @@
     "face": {
       "$md-$as-$fe-$yn": -0.33,
       "$md-$as-$fe-old": -0.016,
-      "$md-$ca-$fe-$yn": 0.24,
-      "$md-$ca-$fe-old": 0.17,
+      "$md-$ca-$fe-$yn": 0.33,
+      "$md-$ca-$fe-old": -0.084,
       "$md-$af-$fe-$yn": -0.044,
-      "$md-universal-$fe-$yn-$av$mu-$av$wg": -0.14,
-      "$md-universal-$fe-old-$av$mu-$av$wg": 0.14
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": 0.105,
+      "$md-universal-$fe-old-$av$mu-$av$wg": -0.105
     },
-    "hair_length": 0.3,
+    "bake": {
+      "browOuterUpLeft": 0.3,
+      "browOuterUpRight": 0.3,
+      "mouthSmileLeft": 0.1,
+      "mouthSmileRight": 0.1
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.625,
+          1.685
+        ],
+        "amount": -0.12
+      },
+      {
+        "type": "width",
+        "z": [
+          1.68,
+          1.712,
+          1.745
+        ],
+        "amount": 0.035
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": -0.16,
+        "xmax": 0.032
+      },
+      {
+        "type": "up",
+        "z": [
+          1.585,
+          1.597,
+          1.63
+        ],
+        "amount": 0.004
+      }
+    ],
+    "hair_cut": 1.595,
     "skin_tint": [
       0.92,
       0.81,
@@ -20,14 +65,42 @@
   "lucia": {
     "name": "lucia",
     "face": {
-      "$md-$as-$fe-$yn": 0.12,
-      "$md-$ca-$fe-$yn": -0.31,
+      "$md-$as-$fe-$yn": 0.17,
+      "$md-$ca-$fe-$yn": -0.41,
       "$md-$ca-$fe-old": -0.084,
-      "$md-$af-$fe-$yn": 0.31,
+      "$md-$af-$fe-$yn": 0.26,
       "$md-universal-$fe-$yn-$av$mu-$av$wg": 0.105,
       "$md-universal-$fe-old-$av$mu-$av$wg": -0.105
     },
-    "hair_length": 0.72,
+    "bake": {
+      "cheekPuff": 0.1,
+      "mouthPucker": 0.12,
+      "mouthSmileLeft": 0.12,
+      "mouthSmileRight": 0.12,
+      "browOuterUpLeft": 0.2,
+      "browOuterUpRight": 0.2
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.63,
+          1.67,
+          1.725
+        ],
+        "amount": 0.025
+      },
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.61,
+          1.65
+        ],
+        "amount": -0.05
+      }
+    ],
+    "hair_length": 0.8,
     "skin_tint": [
       0.7,
       0.56,

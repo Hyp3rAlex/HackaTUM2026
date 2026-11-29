@@ -61,6 +61,22 @@ def build():
         f = smooth(NECK_LO, NECK_HI, mixed_z[i]) * SCALE
         bdelta[3 * j] = delta[3 * i] * f; bdelta[3 * j + 1] = delta[3 * i + 1] * f; bdelta[3 * j + 2] = delta[3 * i + 2] * f
     old = [0.0] * (3 * m); bme.shape_keys.key_blocks["Basis"].data.foreach_get("co", old)
+    # A little of some expression shapes becomes part of the resting face (rounder cheeks, arched brows).
+    for kname, w in CFG.get("bake", {}).items():
+        c = [0.0] * (3 * m); bme.shape_keys.key_blocks[kname].data.foreach_get("co", c)
+        for i in range(3 * m): bdelta[i] += w * (c[i] - old[i])
+    # Proportion changes in the export character's own space: x scaled within a height band, on the
+    # front of the head only. z = [from, strongest, to]; xmax limits it to the middle (nose).
+    for op in CFG.get("shape", []):
+        lo, peak, hi = op["z"]; xmax = op.get("xmax")
+        for j in range(m):
+            x, y, z = old[3 * j], old[3 * j + 1], old[3 * j + 2]
+            if z <= lo or z >= hi: continue
+            w = (smooth(lo, peak, z) if z < peak else 1.0 - smooth(peak, hi, z)) * smooth(0.0, -0.05, y)
+            if xmax is not None: w *= 1.0 - smooth(xmax * 0.6, xmax, abs(x))
+            if op["type"] == "width": bdelta[3 * j] += x * op["amount"] * w
+            elif op["type"] == "forward": bdelta[3 * j + 1] -= op["amount"] * w
+            elif op["type"] == "up": bdelta[3 * j + 2] += op["amount"] * w
     for kb in bme.shape_keys.key_blocks:
         c = [0.0] * (3 * m); kb.data.foreach_get("co", c)
         kb.data.foreach_set("co", [c[i] + bdelta[i] for i in range(3 * m)])
@@ -102,17 +118,32 @@ def build():
         shift(obj, per)
 
     # --- hair length: everything below ear level is drawn up towards it
-    hair = parts["long01"]; hf = CFG["hair_length"]; zc = 1.70
-    if hf < 1.0:
+    hair = parts["long01"]; hf = CFG.get("hair_length", 1.0); zc = 1.70
+    cut = CFG.get("hair_cut")
+    if cut:
+        # A bob: everything below the cut height is removed and the ends turn in slightly.
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(hair.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < cut], context="VERTS")
+        for v in bm.verts:
+            t = 1.0 - smooth(cut, cut + 0.07, v.co.z)
+            v.co.x *= 1.0 - 0.10 * t; v.co.y = -0.03 + (v.co.y + 0.03) * (1.0 - 0.08 * t)
+        bm.to_mesh(hair.data); bm.free(); hair.data.update()
+    elif hf < 1.0:
         for v in hair.data.vertices:
             if v.co.z < zc: v.co.z = zc - (zc - v.co.z) * hf
         hair.data.update()
 
     # --- materials
     def img(name, cs):
-        im = bpy.data.images.get(name) or bpy.data.images.load(TEX + name)
-        im.name = name; im.colorspace_settings.name = cs
-        if not im.packed_file: im.pack()
+        im = bpy.data.images.get(name)
+        if im is None:
+            im = bpy.data.images.load(TEX + name); im.name = name
+        else:
+            # built before: read the file again, the colours may have changed
+            if im.packed_file: im.unpack(method="REMOVE")
+            im.filepath = TEX + name; im.reload()
+        im.colorspace_settings.name = cs; im.pack()
         return im
     def swap(mat, prefixes, image):
         for nd in mat.node_tree.nodes:
@@ -124,6 +155,8 @@ def build():
                     if i.enabled and i.type == "RGBA" and not i.is_linked: i.default_value = (rgb[0], rgb[1], rgb[2], 1.0)
     mats = {key: obj.material_slots[0].material for key, obj in parts.items()}
     tint(mats["body"], CFG["skin_tint"])
+    swap(mats["body"], ["elena_skin_color"], img(NAME + "_skin_color.png", "sRGB"))
+    swap(mats["eyelashes01"], ["eyelashes01"], img(NAME + "_lash_color.png", "sRGB"))
     swap(mats["long01"], ["elena_hair"], img(NAME + "_hair_color.png", "sRGB")); tint(mats["long01"], (0.92, 0.92, 0.92))
     swap(mats["high-poly"], ["elena_eye"], img(NAME + "_eye_color.png", "sRGB"))
     swap(mats["eyebrow001"], ["elena_brow"], img(NAME + "_brow_color.png", "sRGB"))

@@ -31,9 +31,10 @@ order and facial shape keys, so lip-sync, expressions and gestures work unchange
 
 1. `node tools/avatar/make_variant_textures.cjs <dir> <out>` — hair, eye, brow and top colours.
 2. `build_variant.py` with a config from `variants.json` (replace `__CFG__`) — copies the character,
-   changes the face by re-mixing the MakeHuman macro shapes of the source character (head only,
-   faded in above the neck), moves eyes, teeth, brows, lashes and hair with the skin, shortens the
-   hair, sets skin tone and textures.
+   changes the face (re-mixed MakeHuman macro shapes of the source character, a little of some
+   expression shapes baked into the resting face, width changes in height bands), moves eyes,
+   teeth, brows, lashes and hair with the skin, cuts or shortens the hair, sets skin tone and
+   textures. `remove_variant.py` deletes a variant so it can be built again.
 3. `retint_variant.py` — re-reads textures and skin tone after a colour change.
 4. `export_glb.py` with `__ARM__` = `Armature.daniela` / `Armature.lucia`, then the same optimise
    and validate steps as above.
@@ -41,11 +42,10 @@ order and facial shape keys, so lip-sync, expressions and gestures work unchange
 | Patient | Face | Hair | Eyes | Top |
 |---------|------|------|------|-----|
 | Elena Ruiz | as built by the team | dark brown, long | brown | charcoal |
-| Daniela Weber | narrower, more angular | dark blonde, shoulder length | blue-grey | slate blue |
-| Lucia Ferri | broader, fuller | auburn, long | hazel-green | burgundy |
+| Daniela Weber | heart-shaped: narrower jaw and nose, arched brows, pink lips | dark blonde bob | blue-grey | slate blue |
+| Lucia Ferri | rounder: fuller cheeks and lips, deeper lip colour | auburn, long | hazel-green | burgundy |
 
-The three share one body, one hairstyle mesh and one garment mesh; only face shape, hair length
-and colours differ.
+The three share one body and one garment mesh; Daniela's bob is the same hair mesh cut at the jaw.
 
 ## What was deliberately not done
 
