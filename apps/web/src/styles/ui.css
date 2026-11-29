@@ -103,8 +103,8 @@ html::-webkit-scrollbar {
   margin: calc(var(--space-5) * -1) calc(var(--space-3) * -1) calc(var(--space-2) * -1);
   padding: var(--space-5) calc(var(--space-3) + 0.625rem) var(--space-4);
   border-radius: 0;
-  border-bottom: 1px solid var(--glass-edge);
-  background: rgb(20 35 65 / 4.5%);
+  /* Same blue as the overlap of the two circles in the overview hero art. */
+  background: color-mix(in srgb, var(--brand-accent) 32%, var(--brand-tint));
 }
 
 .sidebar-nav {
