@@ -5,7 +5,7 @@
  * The provider holds every piece of audio before it is played, so the loudness of each moment is
  * known ahead of time. The viseme detector says WHICH mouth shape fits a sound, but it needs a few
  * dozen milliseconds of audio to decide and then eases the shape in. Loudness has no such delay: the
- * jaw opens with the syllable and closes in the pause, on the audio clock.
+ * jaw opens when a phrase starts and closes when the voice pauses, on the audio clock.
  */
 
 const HOP_S = 0.01;
@@ -34,11 +34,14 @@ export class MouthEnvelope {
       let sum = 0;
       for (let index = offset; index < end; index += 1) sum += (samples[index] ?? 0) ** 2;
       const rms = Math.sqrt(sum / (end - offset));
-      // Opens fast, closes a little slower: follows syllables without flutter.
-      this.smoothed += (rms - this.smoothed) * (rms > this.smoothed ? 0.7 : 0.3);
-      this.peak = Math.max(MIN_PEAK, this.peak * 0.9995, this.smoothed);
-      const relative = 20 * Math.log10(Math.max(this.smoothed / this.peak, 1e-4));
-      const level = Math.min(1, Math.max(0, (relative - FLOOR_DB) / (FULL_DB - FLOOR_DB)));
+      this.peak = Math.max(MIN_PEAK, this.peak * 0.9995, rms);
+      const relative = 20 * Math.log10(Math.max(rms / this.peak, 1e-4));
+      const raw = Math.min(1, Math.max(0, (relative - FLOOR_DB) / (FULL_DB - FLOOR_DB)));
+      // Opens with the first syllable and stays open across the short dips between syllables;
+      // closes over roughly 150 ms when the voice really pauses. Following every syllable made the
+      // whole lower face pump up and down.
+      this.smoothed += (raw - this.smoothed) * (raw > this.smoothed ? 0.5 : 0.12);
+      const level = this.smoothed;
       this.points.push({ time: startTime + (offset + (end - offset) / 2) / sampleRate, level });
     }
   }

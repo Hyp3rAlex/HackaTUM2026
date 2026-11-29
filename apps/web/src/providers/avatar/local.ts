@@ -129,12 +129,12 @@ const DEFAULT_LIP_SYNC_LEAD_MS = 100;
  */
 const MOUTH_ANTICIPATION_S = 0.03;
 /** Jaw opening at full loudness, on top of the mouth shape. */
-const JAW_OPEN_MAX = 0.11;
+const JAW_OPEN_MAX = 0.06;
 /**
  * Strength of the detector's mouth shapes. Together with the jaw, 1.15 looked exaggerated in a
  * consultation; conversational speech moves the mouth less than the shapes' full range.
  */
-const VISEME_GAIN = 0.85;
+const VISEME_GAIN = 0.8;
 /** Streamed speech is scheduled in pieces of about this length. */
 const PCM_PIECE_S = 0.06;
 const PCM_START_SLACK_S = 0.03;
@@ -343,9 +343,9 @@ export class LocalAvatarProvider implements AvatarProvider {
     let headAudio: HeadAudio;
     try {
       await head.audioCtx.audioWorklet.addModule(headAudioWorkletUrl);
-      // Shorter hold and ramp than the defaults (120 / 100 ms): shapes change with the syllables
-      // instead of trailing them. The loudness gate below removes the flutter this would add in pauses.
-      headAudio = new HeadAudioClass(head.audioCtx, { visemeMinMs: 70, visemeRampMs: 50 });
+      // A little quicker than the defaults (120 / 100 ms), but still blended: with 70 / 50 the
+      // mouth snapped from shape to shape.
+      headAudio = new HeadAudioClass(head.audioCtx, { visemeMinMs: 100, visemeRampMs: 90 });
       await headAudio.loadModel(headAudioModelUrl);
       // Tap after the speech gain: HeadAudio has no output, so this adds no audible path.
       const tap = head.audioCtx.createGain();
@@ -1071,7 +1071,9 @@ export class LocalAvatarProvider implements AvatarProvider {
       const held = performance.now() < this.mouthHoldUntil;
       // While the audio is known ahead of time, a pause in it closes the mouth at once, whatever
       // shape the detector is still easing out of.
-      const gate = this.mouthKnown ? Math.min(1, Math.max(0, (this.mouthLevel - 0.03) / 0.17)) : 1;
+      // The level stays up between syllables, so this only acts in real pauses and does not make
+      // the shapes pulse with the loudness.
+      const gate = this.mouthKnown ? Math.min(1, this.mouthLevel / 0.12) : 1;
       const next = held || key === 'viseme_sil' ? (held ? 0 : value) : Math.min(1, value * VISEME_GAIN) * gate;
       this.visemeValues.set(key, next);
       target.newvalue = next;

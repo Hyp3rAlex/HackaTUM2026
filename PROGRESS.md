@@ -23,6 +23,11 @@ second against the clip's loudness, two fixture clips, headless Chromium):
 | Jaw against loudness (correlation) | no jaw movement from audio | 0.91 and 0.94 |
 | Largest mouth shape | 0.65 to 0.75 | 0.86 |
 
+After watching it, the first version looked exaggerated (the jaw pumped with every syllable and
+the shapes snapped). Now the jaw opens per phrase and closes in pauses (at most 0.06), shapes are
+blended over 90 ms and held 100 ms, at 0.8 strength; the mouth still opens about 10 ms before the
+sound and the largest shape is 0.6.
+
 Not verified: how it looks on a real screen at 30 frames a second, the OpenAI voice (the fixtures
 are the local voice), and a live WebRTC voice stream, which cannot be analysed ahead and is unchanged.
 Not done: phoneme-exact lip-sync. That needs timing from the speech engine; for the local Kokoro

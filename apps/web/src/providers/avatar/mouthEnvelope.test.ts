@@ -20,13 +20,13 @@ function join(...parts: Float32Array[]): Float32Array {
 describe('mouth envelope', () => {
   it('opens with the sound and closes in the pause, on the audio clock', () => {
     const envelope = new MouthEnvelope();
-    // 200 ms of speech, 200 ms of silence, 200 ms of speech, audible from t = 10 s.
-    envelope.add(10, join(tone(0.2, 0.3), new Float32Array(RATE * 0.2), tone(0.2, 0.3)), RATE);
+    // 200 ms of speech, 400 ms of silence, 200 ms of speech, audible from t = 10 s.
+    envelope.add(10, join(tone(0.2, 0.3), new Float32Array(RATE * 0.4), tone(0.2, 0.3)), RATE);
     expect(envelope.level(9.9)).toBe(0);
     expect(envelope.level(10.1)).toBeGreaterThan(0.8);
-    expect(envelope.level(10.33)).toBeLessThan(0.1);
-    expect(envelope.level(10.5)).toBeGreaterThan(0.8);
-    expect(envelope.level(10.7)).toBe(0);
+    expect(envelope.level(10.55)).toBeLessThan(0.1);
+    expect(envelope.level(10.7)).toBeGreaterThan(0.8);
+    expect(envelope.level(10.9)).toBe(0);
   });
 
   it('reaches an open mouth within 30 ms of a syllable starting', () => {
@@ -55,6 +55,12 @@ describe('mouth envelope', () => {
     expect(envelope.level(0.53)).toBeGreaterThan(0.5);
     expect(envelope.activeAt(0.55)).toBe(true);
     expect(envelope.activeAt(0.7)).toBe(false);
+  });
+
+  it('stays open across the short dip between two syllables', () => {
+    const envelope = new MouthEnvelope();
+    envelope.add(0, join(tone(0.15, 0.3), new Float32Array(RATE * 0.04), tone(0.15, 0.3)), RATE);
+    expect(envelope.level(0.17)).toBeGreaterThan(0.6);
   });
 
   it('forgets queued audio when cleared', () => {
