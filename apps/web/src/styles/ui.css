@@ -80,6 +80,16 @@
   text-decoration: none;
 }
 
+/* The brand strip runs edge to edge in a slightly darker tone, from the corner down to the nav. */
+.sidebar > .sidebar-brand {
+  display: flex;
+  margin: calc(var(--space-5) * -1) calc(var(--space-3) * -1) calc(var(--space-2) * -1);
+  padding: var(--space-5) calc(var(--space-3) + 0.625rem) var(--space-4);
+  border-radius: 0;
+  border-bottom: 1px solid var(--glass-edge);
+  background: rgb(20 35 65 / 4.5%);
+}
+
 .sidebar-nav {
   display: flex;
   flex-direction: column;
