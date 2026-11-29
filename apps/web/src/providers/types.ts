@@ -1,3 +1,4 @@
+import type { BodyGesture } from './avatar/gestures';
 import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 
 /**
@@ -142,6 +143,9 @@ export interface AvatarProvider {
 
   /** Return to the resting pose. Safe to call at any time. */
   stopClinicalGesture(): void;
+
+  /** Optional body gesture (e.g. 'hand_temple'). Returns false when the provider cannot show it. */
+  playBodyGesture?(gesture: BodyGesture): boolean;
 
   /** Back to neutral, idle, nothing queued, default view, no gesture. Keeps loaded assets. */
   reset(): void;

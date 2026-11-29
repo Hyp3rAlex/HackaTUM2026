@@ -1,3 +1,4 @@
+import { modelForCase } from '../../providers/avatar/tuning';
 import type {
   CameraTarget,
   CaseSummaryView,
@@ -385,7 +386,8 @@ export class ConsultationController {
     try {
       primary = this.deps.createAvatar();
       this.adoptAvatar(primary);
-      pending = primary.init({ container });
+      // Each patient has her own model; the provider falls back to the default one if the file is missing.
+      pending = primary.init({ container, settings: { preferredModel: modelForCase(this.state.caseSummary?.caseId) } });
     } catch (error) {
       pending = Promise.reject(error);
       primary = this.avatar as AvatarProvider;

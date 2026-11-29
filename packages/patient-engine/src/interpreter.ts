@@ -1,7 +1,7 @@
-import type { ExaminationIntent, StudentAct } from '@vip/shared';
+import type { ExaminationIntent, StudentAct, Topic } from '@vip/shared';
 import type { LoadedCase } from './caseRepository';
 import { recogniseExamination } from './examination';
-import { containsPhrase, normalize, termIndex } from './text';
+import { containsPhrase, containsTerm, normalize, termIndex } from './text';
 
 /**
  * Deterministic question interpreter: which topics is the student asking about, and how are they
@@ -57,6 +57,12 @@ const INJECTION = ['ignore your', 'ignore all', 'ignore previous', 'ignore the a
 const FOLLOW_UP = ['how many', 'how much', 'how often', 'what do you mean', 'how do you mean', 'what does that mean', 'meaning', 'tell me more', 'tell me a bit more', 'tell me a little more', 'a bit more', 'a little more', 'more about that', 'more about it', 'go on', 'carry on', 'such as', 'like what', 'can you say more', 'say more', 'can you explain', 'explain that', 'how so', 'in what way', 'what about it', 'be honest', 'roughly', 'more specific', 'specifically', 'exactly', 'are you sure', 'nothing at all', 'not even', 'and then', 'what happened then', 'what else', 'how bad', 'how long does', 'what is it like', "what's it like", 'can you describe'];
 /** Follow-ups that are clear even without a question mark. */
 const FOLLOW_UP_STATEMENTS = ['tell me more', 'tell me a bit more', 'tell me a little more', 'go on', 'carry on', 'say more', 'and then'];
+/** The cues that count for this utterance: ambiguous ones only without their disqualifying terms. */
+export function topicCues(topic: Topic, text: string): readonly string[] {
+  const ambiguous = topic.ambiguousCues;
+  if (!ambiguous || ambiguous.unless.some((term) => containsTerm(text, term))) return topic.cues;
+  return [...topic.cues, ...ambiguous.cues];
+}
 /** Explicit invitations to keep talking, wherever they appear in the utterance. */
 const INVITATIONS = [...FOLLOW_UP_STATEMENTS, 'more about', 'what else', 'anything else', 'can you say more'];
 
@@ -97,7 +103,7 @@ export class RuleBasedInterpreter implements QuestionInterpreter {
     const hits: { key: string; index: number }[] = [];
     for (const topic of loaded.data.interview.topics) {
       let best = -1;
-      for (const cue of topic.cues) {
+      for (const cue of topicCues(topic, topicText)) {
         const index = termIndex(topicText, cue);
         if (index >= 0 && (best < 0 || index < best)) best = index;
       }

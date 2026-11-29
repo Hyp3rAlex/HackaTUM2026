@@ -36,7 +36,21 @@ const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   // this export; -0.15 tipped it back (checked with screenshots at 0, -0.05 and -0.15).
   'elena-v3.glb': ELENA_V3,
   'elena-v3-reference.glb': ELENA_V3,
+  // Daniela and Lucia are variants of Elena v3: the same rig and shape keys, another face and look.
+  'daniela.glb': ELENA_V3,
+  'lucia.glb': ELENA_V3,
 };
+
+/** The model built for a case's patient. Cases without an entry use the default model. */
+const MODEL_FOR_CASE: Readonly<Record<string, string>> = {
+  'headache-primock-06': 'elena-v3.glb',
+  'headache-primock-06b-daniela': 'daniela.glb',
+  'headache-primock-06c-lucia': 'lucia.glb',
+};
+
+export function modelForCase(caseId: string | null | undefined): string | null {
+  return (caseId && MODEL_FOR_CASE[caseId]) || null;
+}
 
 export function modelTuning(modelUrl: string | null): ModelTuning {
   const file = (modelUrl ?? '').split(/[?#]/)[0]?.split('/').pop() ?? '';

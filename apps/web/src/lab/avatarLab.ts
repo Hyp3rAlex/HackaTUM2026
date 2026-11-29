@@ -44,6 +44,7 @@ const buttons = {
   interrupt: element<HTMLButtonElement>('interrupt'),
   emotion: element<HTMLButtonElement>('emotion'),
   activity: element<HTMLButtonElement>('activity'),
+  temple: element<HTMLButtonElement>('temple'),
   reset: element<HTMLButtonElement>('reset'),
   dispose: element<HTMLButtonElement>('dispose'),
 };
@@ -65,7 +66,7 @@ function log(line: string): void {
 function setReady(ready: boolean): void {
   record.ready = ready;
   buttons.init.disabled = ready;
-  for (const key of ['play1', 'play12', 'interrupt', 'emotion', 'activity', 'reset', 'dispose'] as const) {
+  for (const key of ['play1', 'play12', 'interrupt', 'emotion', 'activity', 'temple', 'reset', 'dispose'] as const) {
     buttons[key].disabled = !ready;
   }
 }
@@ -145,6 +146,9 @@ buttons.activity.addEventListener('click', () => {
   const activity = ACTIVITIES[activityIndex] ?? 'idle';
   provider?.setActivity(activity);
   log(`setActivity(${activity})`);
+});
+buttons.temple.addEventListener('click', () => {
+  log(`playBodyGesture(hand_temple) -> ${String(provider?.playBodyGesture?.('hand_temple'))}`);
 });
 buttons.reset.addEventListener('click', () => {
   provider?.reset();

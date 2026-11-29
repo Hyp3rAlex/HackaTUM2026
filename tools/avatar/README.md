@@ -1,9 +1,9 @@
 # Elena v3 — how the avatar is built
 
 The avatar is the team's own Blender character (MPFB / MakeHuman base). The `.blend` file and the
-exported models are not in this repository; `apps/web/public/avatars/` is ignored by git. Put
-`elena-v3.glb` there and Sentia picks it up automatically (see `AVATAR_CANDIDATES` in
-`apps/web/src/providers/avatar/local.ts`).
+uncompressed reference exports are not in this repository. The optimised models (`elena-v3.glb`,
+`daniela.glb`, `lucia.glb`, about 2 MB each) are in `apps/web/public/avatars/`. Which case uses
+which model is set in `MODEL_FOR_CASE` in `apps/web/src/providers/avatar/tuning.ts`.
 
 ## Pipeline
 
@@ -24,6 +24,29 @@ need adjusting on another machine.
    `npx @gltf-transform/cli@4 optimize ref.glb elena-v3.glb --compress meshopt --texture-compress webp --texture-size 2048 --simplify false --join false --flatten false --instance false --palette false --prune false`
 7. `npm run validate:avatar -- <file.glb>` — skeleton, 15 visemes, 52 expression shapes, budgets.
 
+## Daniela and Lucia (variants of Elena)
+
+Both are copies of Elena's export character inside the same `.blend`, with the same rig, vertex
+order and facial shape keys, so lip-sync, expressions and gestures work unchanged.
+
+1. `node tools/avatar/make_variant_textures.cjs <dir> <out>` — hair, eye, brow and top colours.
+2. `build_variant.py` with a config from `variants.json` (replace `__CFG__`) — copies the character,
+   changes the face by re-mixing the MakeHuman macro shapes of the source character (head only,
+   faded in above the neck), moves eyes, teeth, brows, lashes and hair with the skin, shortens the
+   hair, sets skin tone and textures.
+3. `retint_variant.py` — re-reads textures and skin tone after a colour change.
+4. `export_glb.py` with `__ARM__` = `Armature.daniela` / `Armature.lucia`, then the same optimise
+   and validate steps as above.
+
+| Patient | Face | Hair | Eyes | Top |
+|---------|------|------|------|-----|
+| Elena Ruiz | as built by the team | dark brown, long | brown | charcoal |
+| Daniela Weber | narrower, more angular | dark blonde, shoulder length | blue-grey | slate blue |
+| Lucia Ferri | broader, fuller | auburn, long | hazel-green | burgundy |
+
+The three share one body, one hairstyle mesh and one garment mesh; only face shape, hair length
+and colours differ.
+
 ## What was deliberately not done
 
 - No skin normal map. The photographed skin texture has row noise at pore scale; a normal map
@@ -35,7 +58,7 @@ need adjusting on another machine.
 
 | Asset | Source | Licence | Status |
 |-------|--------|---------|--------|
-| Body mesh, rig, eyes, teeth, tongue, brows, lashes, hair `long01`, clothes `female_casualsuit02`, skin `toigo_light_skin_female_bronze` | MakeHuman / MPFB asset library, as used by the teammate who built the character | MakeHuman core assets are CC0; the licence of each community asset has NOT been re-checked for this release | to confirm before any public distribution of the model file |
+| Body mesh, rig, eyes, teeth, tongue, brows, lashes, hair `long01`, clothes `female_casualsuit02`, skin `toigo_light_skin_female_bronze` | MakeHuman / MPFB asset library, as used by the teammate who built the character | CC0 1.0 for every asset used, as recorded by the teammate who built the character in `THIRD_PARTY_NOTICES.md` | not re-checked independently for v3 |
 | Top colour texture `elena_top_diffuse` | made by the team | team's own | — |
 | All `elena_*` textures | derived from the textures above by `make_textures.cjs` | same as their source | — |
 | Facial shape keys (ARKit set, Oculus visemes) | created in the teammate's export pipeline (TalkingHead MPFB workflow) | — | unchanged |

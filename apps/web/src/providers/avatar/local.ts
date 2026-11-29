@@ -6,6 +6,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
 import { ClinicalLens, LOCAL_CAMERA_TARGETS, LOCAL_GESTURES } from './clinicalLens';
+import { BODY_GESTURES, registerGestures, type BodyGesture } from './gestures';
 import { modelTuning, scaleEyelids } from './tuning';
 import type {
   PcmStream,
@@ -169,18 +170,22 @@ export function defaultAvatarModelUrl(): string {
 }
 
 /** Models looked for in `public/avatars/`, best first, when no model is configured explicitly. */
-export const AVATAR_CANDIDATES = ['elena-v3.glb', 'elena-v2.glb', 'elena.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
+export const AVATAR_CANDIDATES = ['elena-v3.glb', 'elena.glb', 'elena-v2.glb', 'mpfb.opt.glb', 'mpfb.glb'] as const;
 
 /**
  * The team's own Elena model is not in the repository (binary, delivered separately). Dropping it
  * into `apps/web/public/avatars/` is enough: the first candidate that is really there is used.
  * A missing file is answered with the app's HTML page by the dev server, so the type is checked.
  */
-export async function resolveAvatarModelUrl(fetchHead: (url: string) => Promise<Response> = (url) => fetch(url, { method: 'HEAD' })): Promise<string> {
+export async function resolveAvatarModelUrl(
+  fetchHead: (url: string) => Promise<Response> = (url) => fetch(url, { method: 'HEAD' }),
+  preferred: string | null = null,
+): Promise<string> {
   const configured = import.meta.env?.VITE_AVATAR_MODEL_URL as string | undefined;
   if (configured && configured.trim() !== '') return configured;
   const base = `${import.meta.env?.BASE_URL ?? '/'}avatars/`;
-  for (const name of AVATAR_CANDIDATES) {
+  // A case's own model comes first; if the file is not there, the usual order applies.
+  for (const name of preferred ? [preferred, ...AVATAR_CANDIDATES] : AVATAR_CANDIDATES) {
     try {
       const response = await fetchHead(base + name);
       const type = response.headers.get('content-type') ?? '';
@@ -244,7 +249,7 @@ export class LocalAvatarProvider implements AvatarProvider {
       throw new Error('WebGL 2 is not available in this browser, so the 3D avatar cannot render.');
     }
 
-    const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : await resolveAvatarModelUrl();
+    const modelUrl = typeof settings.modelUrl === 'string' && settings.modelUrl !== '' ? settings.modelUrl : await resolveAvatarModelUrl(undefined, typeof settings.preferredModel === 'string' ? settings.preferredModel : null);
     const maxPixelRatio = typeof settings.maxPixelRatio === 'number' ? settings.maxPixelRatio : 2;
     const devicePixelRatio = window.devicePixelRatio || 1;
     const view = settings.cameraView;
@@ -344,6 +349,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     this.canvas?.addEventListener('webglcontextlost', this.onContextLost);
 
     this.registerMoods(head);
+    registerGestures(head.gestureTemplates);
     this.wireLipSync(head, headAudio);
 
     // init() runs inside a user gesture, so the context may start. A context that stays suspended
@@ -689,6 +695,19 @@ export class LocalAvatarProvider implements AvatarProvider {
       case 'idle':
         head.opt.avatarIdleEyeContact = 0.3;
         break;
+    }
+  }
+
+  /** Body gesture such as a hand to the temple. Cosmetic: returns false instead of throwing. */
+  playBodyGesture(gesture: BodyGesture): boolean {
+    const head = this.head;
+    const spec = BODY_GESTURES[gesture];
+    if (!head || !spec) return false;
+    try {
+      head.playGesture(gesture, spec.seconds, false, spec.transitionMs);
+      return true;
+    } catch {
+      return false;
     }
   }
 

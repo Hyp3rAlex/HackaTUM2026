@@ -4,7 +4,22 @@ Last updated: 2026-11-29 early morning (Elena v3, Clinical Lens, Symptom Atlas).
 `max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
 exam mode, coaching, LLM helpers and harness.
 
-"Verified" means it was run and ## Elena v3, Clinical Lens, Symptom Atlas (2026-11-29, early morning)
+"Verified" means it was run and ## Daniela and Lucia: cases merged, a model each (2026-11-29, morning)
+
+| Area | State | How it was verified |
+|------|-------|---------------------|
+| Petra's `petra-on-alex` merged | Two new cases (Daniela Weber "the challenger", Lucia Ferri "the rambler"), lifestyle-fact fix, her hand-to-temple lab gesture | Four conflicts resolved by keeping both sides; 415 unit tests, including her 3 new test files |
+| Case content | Both carry Elena's 25 facts word for word; one personality each | Compared fact ids, statements and polarity by script; `npm run validate:case`; harness 100 interviews per case, 0 violations (`reports/harness-headache-primock-06b-daniela-*`, `-06c-lucia-*`) |
+| Examinations for both | "Show me where it hurts" and "look at your eyes", same finding as Elena, own words | Case validation; not played in the room |
+| `daniela.glb`, `lucia.glb` (2.2 and 2.1 MB) | Variants of Elena v3 with another face, hair, eyes, skin tone and top | `npm run validate:avatar` (76 bones, 67 morph targets each); screenshots viewed: face, upper body, open mouth, blink with smile |
+| A model per case | `MODEL_FOR_CASE`; falls back to the default model if a file is missing | Unit tests for mapping and fallback. Not looked at inside the consultation room |
+| Gates | typecheck 0, 415 unit tests, build 0, validate:case 0, validate:avatar 0, 37 e2e | Run on the merged tree, mock mode |
+
+Limits: the three patients share body, hairstyle mesh and garment mesh; Daniela's shortened hair
+bunches at the shoulders; the new voices (OpenAI nova and coral, Kokoro af_kore and bf_emma) were
+not listened to; live mode was not run for the new cases.
+
+## Elena v3, Clinical Lens, Symptom Atlas (2026-11-29, early morning)
 
 All checks below ran in mock mode (`VIP_LLM=off`). Browser checks of the 3D avatar used headless
 Chromium with software rendering: they show what a frame looks like, not how smoothly it moves.

@@ -1,0 +1,37 @@
+{
+  "daniela": {
+    "name": "daniela",
+    "face": {
+      "$md-$as-$fe-$yn": -0.33,
+      "$md-$as-$fe-old": -0.016,
+      "$md-$ca-$fe-$yn": 0.24,
+      "$md-$ca-$fe-old": 0.17,
+      "$md-$af-$fe-$yn": -0.044,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": -0.14,
+      "$md-universal-$fe-old-$av$mu-$av$wg": 0.14
+    },
+    "hair_length": 0.3,
+    "skin_tint": [
+      0.92,
+      0.81,
+      0.77
+    ]
+  },
+  "lucia": {
+    "name": "lucia",
+    "face": {
+      "$md-$as-$fe-$yn": 0.12,
+      "$md-$ca-$fe-$yn": -0.31,
+      "$md-$ca-$fe-old": -0.084,
+      "$md-$af-$fe-$yn": 0.31,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": 0.105,
+      "$md-universal-$fe-old-$av$mu-$av$wg": -0.105
+    },
+    "hair_length": 0.72,
+    "skin_tint": [
+      0.7,
+      0.56,
+      0.47
+    ]
+  }
+}

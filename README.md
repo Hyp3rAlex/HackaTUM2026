@@ -46,8 +46,8 @@ git clone https://github.com/Hyp3rAlex/HackaTUM2026.git
 cd HackaTUM2026
 npm install
 npm run setup:assets   # downloads the 3D avatar model (about 37 MB, CC0) — once
-# optional: copy the team's Elena model to apps/web/public/avatars/elena-v3.glb (picked up automatically;
-# how it is built: tools/avatar/README.md; check it with `npm run validate:avatar`)
+# the patients' own models (Elena, Daniela, Lucia) are in apps/web/public/avatars/;
+# how they are built: tools/avatar/README.md; check them with `npm run validate:avatar`
 npm run tts:warm       # optional, about 5–10 min: pre-renders the patient's voice so replies are instant
 npm run dev            # API on http://127.0.0.1:3001, web on http://localhost:5173
 ```
