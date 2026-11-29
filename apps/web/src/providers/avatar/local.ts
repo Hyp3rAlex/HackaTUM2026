@@ -6,6 +6,7 @@ import type { TalkingHead, TalkingHeadMood } from '@met4citizen/talkinghead';
 import headAudioModelUrl from '@met4citizen/headaudio/dist/model-en-mixed.bin?url';
 import headAudioWorkletUrl from '@met4citizen/headaudio/dist/headworklet.min.mjs?url';
 import { ClinicalLens, LOCAL_CAMERA_TARGETS, LOCAL_GESTURES } from './clinicalLens';
+import { MouthEnvelope } from './mouthEnvelope';
 import { BODY_GESTURES, registerGestures, type BodyGesture } from './gestures';
 import { modelTuning, scaleEyelids } from './tuning';
 import type {
@@ -120,7 +121,17 @@ export interface LocalAvatarDebugStats {
  * 90 ms -41 ms, 120 ms -68 ms. Rendering adds up to a frame (33 ms at 30 fps), so 90 ms puts the
  * mouth on the sound or a touch ahead of it, as in real speech. Override: VITE_LIPSYNC_LEAD_MS.
  */
-const DEFAULT_LIP_SYNC_LEAD_MS = 90;
+const DEFAULT_LIP_SYNC_LEAD_MS = 100;
+/**
+ * The jaw follows the loudness of the audio that is about to be heard (see mouthEnvelope.ts). It is
+ * read this far ahead of the audio clock: about one rendered frame, so the frame on screen when a
+ * syllable sounds already shows the open mouth.
+ */
+const MOUTH_ANTICIPATION_S = 0.03;
+/** Jaw opening at full loudness, on top of the mouth shape. */
+const JAW_OPEN_MAX = 0.2;
+/** The detector's mouth shapes read a little small on these models. */
+const VISEME_GAIN = 1.15;
 /** Streamed speech is scheduled in pieces of about this length. */
 const PCM_PIECE_S = 0.06;
 const PCM_START_SLACK_S = 0.03;
@@ -231,6 +242,11 @@ export class LocalAvatarProvider implements AvatarProvider {
   private stream: AttachedStream | null = null;
   private streamVoiceActive = false;
   private mouthHoldUntil = 0;
+  /** Loudness of the audio that is scheduled to play, for the jaw and for closing the mouth in pauses. */
+  private readonly mouth = new MouthEnvelope();
+  private mouthLevel = 0;
+  private mouthKnown = false;
+  private jawDriven = false;
   private emotion: EmotionLabel = 'neutral';
   private activity: AvatarActivity = 'idle';
   private modelUrl: string | null = null;
@@ -324,7 +340,9 @@ export class LocalAvatarProvider implements AvatarProvider {
     let headAudio: HeadAudio;
     try {
       await head.audioCtx.audioWorklet.addModule(headAudioWorkletUrl);
-      headAudio = new HeadAudioClass(head.audioCtx, { visemeMinMs: 120 });
+      // Shorter hold and ramp than the defaults (120 / 100 ms): shapes change with the syllables
+      // instead of trailing them. The loudness gate below removes the flutter this would add in pauses.
+      headAudio = new HeadAudioClass(head.audioCtx, { visemeMinMs: 70, visemeRampMs: 50 });
       await headAudio.loadModel(headAudioModelUrl);
       // Tap after the speech gain: HeadAudio has no output, so this adds no audible path.
       const tap = head.audioCtx.createGain();
@@ -406,12 +424,15 @@ export class LocalAvatarProvider implements AvatarProvider {
         }
 
         const startedAtCtx = ctx.currentTime + lead;
+        this.mouth.clear();
+        this.mouth.add(startedAtCtx, buffer.getChannelData(0), buffer.sampleRate);
         const heardMs = () => Math.max(0, Math.min(durationMs, (ctx.currentTime - startedAtCtx) * 1000));
         let settled = false;
         const finish = (completed: boolean) => {
           if (settled) return;
           settled = true;
           const result: PlaybackResult = { completed, heardMs: completed ? durationMs : heardMs(), durationMs };
+          if (!completed) this.mouth.clear();
           source.onended = null;
           try {
             source.stop();
@@ -493,6 +514,7 @@ export class LocalAvatarProvider implements AvatarProvider {
         settled = true;
         clearTimeout(announce);
         const result: PlaybackResult = { completed, heardMs: completed ? scheduledMs : heardMs(), durationMs: scheduledMs };
+        if (!completed) this.mouth.clear();
         for (const source of sources) {
           source.onended = null;
           try {
@@ -534,6 +556,7 @@ export class LocalAvatarProvider implements AvatarProvider {
           // The network fell behind the playback: carry on from now rather than overlap pieces.
           cursor = now + lead + PCM_START_SLACK_S;
         }
+        this.mouth.add(cursor, channel, pcm.sampleRate);
         const audible = ctx.createBufferSource();
         audible.buffer = buffer;
         audible.connect(head.audioAnalyzerNode);
@@ -1043,7 +1066,10 @@ export class LocalAvatarProvider implements AvatarProvider {
       const target = head.mtAvatar[key];
       if (!target) return;
       const held = performance.now() < this.mouthHoldUntil;
-      const next = held ? 0 : value;
+      // While the audio is known ahead of time, a pause in it closes the mouth at once, whatever
+      // shape the detector is still easing out of.
+      const gate = this.mouthKnown ? Math.min(1, Math.max(0, (this.mouthLevel - 0.03) / 0.17)) : 1;
+      const next = held || key === 'viseme_sil' ? (held ? 0 : value) : Math.min(1, value * VISEME_GAIN) * gate;
       this.visemeValues.set(key, next);
       target.newvalue = next;
       target.needsUpdate = true;
@@ -1064,7 +1090,22 @@ export class LocalAvatarProvider implements AvatarProvider {
     head.opt.update = (dtMs: number) => {
       this.frames += 1;
       this.lens?.update(dtMs);
-      if (performance.now() < this.mouthHoldUntil) headAudio.visemeActive = -1;
+      const held = performance.now() < this.mouthHoldUntil;
+      const at = head.audioCtx.currentTime + MOUTH_ANTICIPATION_S;
+      this.mouthKnown = !held && this.mouth.activeAt(at);
+      this.mouthLevel = this.mouthKnown ? this.mouth.level(at) : 0;
+      const jaw = head.mtAvatar.jawOpen;
+      if (jaw && this.mouthKnown) {
+        jaw.realtime = this.mouthLevel * JAW_OPEN_MAX;
+        jaw.needsUpdate = true;
+        this.jawDriven = true;
+      } else if (jaw && this.jawDriven) {
+        // Hand the jaw back to TalkingHead (moods, the open-mouth examination).
+        jaw.realtime = null;
+        jaw.needsUpdate = true;
+        this.jawDriven = false;
+      }
+      if (held) headAudio.visemeActive = -1;
       headAudio.update(dtMs);
       const applied = this.readAppliedViseme();
       if (applied > this.visemePeak) this.visemePeak = applied;
@@ -1090,6 +1131,7 @@ export class LocalAvatarProvider implements AvatarProvider {
     const headAudio = this.headAudio;
     if (!head || !headAudio) return;
     this.mouthHoldUntil = performance.now() + MOUTH_HOLD_MS;
+    this.mouth.clear();
     headAudio.visemeActive = -1;
     headAudio.visemeAlphas.fill(0);
     for (const name of headAudio.visemeNames) {

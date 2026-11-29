@@ -4,7 +4,32 @@ Last updated: 2026-11-29 early morning (Elena v3, Clinical Lens, Symptom Atlas).
 `max`), plus the Sentia redesign. Earlier sections below are Petra's and still describe the engine,
 exam mode, coaching, LLM helpers and harness.
 
-"Verified" means it was run and ## Daniela and Lucia: cases merged, a model each (2026-11-29, morning)
+"Verified" means it was run and ## Lip-sync timing (2026-11-29, morning)
+
+OpenAI's speech endpoint returns audio only, no word or mouth-shape timing, so the timing has to
+come from the audio. The avatar holds each piece of audio before it plays, which is now used twice:
+the viseme detector hears it 100 ms early (before: 90), and a loudness track computed from the same
+samples drives the jaw and closes the mouth in pauses on the audio clock
+(`apps/web/src/providers/avatar/mouthEnvelope.ts`). The detector's hold and ramp are shorter
+(70 / 50 ms instead of 120 / 100).
+
+Measured with `tools/avatar/measure-lipsync.mjs` (the mouth control signal sampled 100 times a
+second against the clip's loudness, two fixture clips, headless Chromium):
+
+| | Before | After |
+|---|---|---|
+| First mouth opening relative to the first sound | 30 and 79 ms late | 30 and 32 ms early (about one frame) |
+| Mouth movement relative to loudness overall | 5 to 20 ms early | 25 to 30 ms early |
+| Jaw against loudness (correlation) | no jaw movement from audio | 0.91 and 0.94 |
+| Largest mouth shape | 0.65 to 0.75 | 0.86 |
+
+Not verified: how it looks on a real screen at 30 frames a second, the OpenAI voice (the fixtures
+are the local voice), and a live WebRTC voice stream, which cannot be analysed ahead and is unchanged.
+Not done: phoneme-exact lip-sync. That needs timing from the speech engine; for the local Kokoro
+voice it exists (HeadTTS by the TalkingHead author returns visemes with timestamps), for the OpenAI
+voice it does not.
+
+## Daniela and Lucia: cases merged, a model each (2026-11-29, morning)
 
 | Area | State | How it was verified |
 |------|-------|---------------------|
