@@ -1,5 +1,11 @@
 # Sentia
 
+try me out:
+Sentia live demo (Chrome or Edge, with sound): https://compilation-quarters-receipt-accept.trycloudflare.com. Choose a patient under Practice and talk by voice or text. Please don't enter real patient data.
+
+youtube demo:
+
+
 **Where medicine meets human connection.** *Practise medicine. Understand people.*
 
 Sentia is a learning platform on which medical students practise taking a history. They talk, by
