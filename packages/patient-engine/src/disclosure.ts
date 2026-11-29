@@ -1,5 +1,6 @@
-import type { DisclosureRule, EmotionState, Persona, SegmentKind } from '@vip/shared';
+import type { DisclosureRule, EmotionState, Persona, SegmentKind, SegmentVisual } from '@vip/shared';
 import { type LoadedCase, layFor } from './caseRepository';
+import { planExamination } from './examination';
 import type { Interpretation } from './interpreter';
 
 /**
@@ -25,6 +26,8 @@ export interface PlannedSegment {
   factIds: string[];
   vagueFactIds: string[];
   lockedFactIds: string[];
+  /** What the avatar shows with this segment (doctor-requested examination). */
+  visual?: SegmentVisual;
 }
 
 export interface ReplyPlan {
@@ -93,6 +96,24 @@ export function planReply(
 
   if (interpretation.injection) {
     return { segments: [single('in_character', pick(persona.injectionReplies, state.seq))], ...empty };
+  }
+
+  if (interpretation.examination) {
+    const shown = planExamination(
+      interpretation.examination,
+      loaded,
+      persona,
+      { trust: state.emotion.trust, openness: state.emotion.openness, communicated: state.communicated, hinted: state.hinted, seq: state.seq },
+      config.skipVagueAtOpenness,
+    );
+    if (shown && shown.segments.every((segment) => segment.text)) {
+      return {
+        segments: shown.segments,
+        requestedFactIds: shown.requestedFactIds,
+        eligibleFactIds: shown.requestedFactIds.filter((id) => !shown.lockedFactIds.includes(id)),
+        lockedFactIds: shown.lockedFactIds,
+      };
+    }
   }
 
   const maxSegments = state.emotion.openness < config.terseBelowOpenness ? 1 : 2;

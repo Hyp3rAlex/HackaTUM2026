@@ -5,7 +5,7 @@
  * The active provider is exposed as `window.__vipAvatar`, a record of events and speak results as
  * `window.__vipLab`, for manual poking and automated checks.
  */
-import type { EmotionLabel } from '@vip/shared';
+import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 import { LocalAvatarProvider } from '../providers/avatar/local';
 import type { AvatarActivity, AvatarEvent, PlaybackResult } from '../providers/types';
 
@@ -44,6 +44,7 @@ const buttons = {
   interrupt: element<HTMLButtonElement>('interrupt'),
   emotion: element<HTMLButtonElement>('emotion'),
   activity: element<HTMLButtonElement>('activity'),
+  temple: element<HTMLButtonElement>('temple'),
   reset: element<HTMLButtonElement>('reset'),
   dispose: element<HTMLButtonElement>('dispose'),
 };
@@ -65,7 +66,7 @@ function log(line: string): void {
 function setReady(ready: boolean): void {
   record.ready = ready;
   buttons.init.disabled = ready;
-  for (const key of ['play1', 'play12', 'interrupt', 'emotion', 'activity', 'reset', 'dispose'] as const) {
+  for (const key of ['play1', 'play12', 'interrupt', 'emotion', 'activity', 'temple', 'reset', 'dispose'] as const) {
     buttons[key].disabled = !ready;
   }
 }
@@ -146,6 +147,9 @@ buttons.activity.addEventListener('click', () => {
   provider?.setActivity(activity);
   log(`setActivity(${activity})`);
 });
+buttons.temple.addEventListener('click', () => {
+  log(`playBodyGesture(hand_temple) -> ${String(provider?.playBodyGesture?.('hand_temple'))}`);
+});
 buttons.reset.addEventListener('click', () => {
   provider?.reset();
   emotionIndex = 0;
@@ -160,6 +164,23 @@ buttons.dispose.addEventListener('click', () => {
   statusBox.textContent = 'Disposed. Click Init to start again.';
   log('dispose()');
 });
+
+// Clinical Lens: one button per camera view and gesture the provider says it supports.
+function lensButtons(containerId: string, labels: readonly string[], run: (label: string) => boolean | undefined): void {
+  const container = element<HTMLDivElement>(containerId);
+  container.replaceChildren(
+    ...labels.map((label) => {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.dataset.lens = label;
+      button.addEventListener('click', () => log(`${containerId === 'lens-cameras' ? 'setCameraTarget' : 'playClinicalGesture'}(${label}) -> ${String(run(label))}`));
+      return button;
+    }),
+  );
+}
+const lensProbe = new LocalAvatarProvider();
+lensButtons('lens-cameras', lensProbe.capabilities.cameraTargets, (label) => provider?.setCameraTarget(label as CameraTarget));
+lensButtons('lens-gestures', lensProbe.capabilities.clinicalGestures, (label) => provider?.playClinicalGesture(label as ClinicalGesture));
 
 setInterval(() => {
   statsBox.textContent = provider ? JSON.stringify(provider.getDebugStats(), null, 2) : '—';

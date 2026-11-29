@@ -92,16 +92,36 @@ export interface RespondResult {
   isQuestion: boolean;
   injection: boolean;
   jargonTerms: string[];
+  /** Optional label: the student asked the patient to show or do something. Allowlisted by the session. */
+  examination?: string | null;
+}
+
+/**
+ * Optional callbacks while the model is still writing, so speech can be prepared early. Everything
+ * reported here is provisional: the session still checks the finished reply before it is used.
+ */
+export interface ReplyStream {
+  /** The labels are known (they precede the reply in the output). */
+  onLabels?(labels: { topics: string[]; acts: string[] }): void;
+  /** A leading sentence of the reply is complete and will not change. `index` counts from 0. */
+  onSentence?(text: string, index: number): void;
 }
 
 export interface PatientResponder {
-  respond(request: RespondRequest): Promise<RespondResult>;
+  respond(request: RespondRequest, stream?: ReplyStream): Promise<RespondResult>;
 }
 
 /** Optional model helpers for one turn. Absent members mean "use the deterministic path". */
 export interface TurnHelpers {
   /** Preferred: one call per turn. When present, `interpreter` and `phraser` are not used. */
   responder?: PatientResponder;
+  /**
+   * Called as soon as the first sentence of a reply is known, with the mood to speak it in (the
+   * patient's mood when the student spoke), so the voice can be synthesised while the rest of the
+   * turn is still being worked out.
+   * Purely a head start: if the reply is rejected afterwards, the prepared audio is never served.
+   */
+  prepareSpeech?(text: string, mood: EmotionLabel): void;
   interpreter?: AsyncQuestionInterpreter;
   phraser?: ReplyPhraser;
 }
@@ -140,5 +160,8 @@ export function sanitizeInterpretation(candidate: Interpretation, loaded: Loaded
     followUp: candidate.followUp,
     // A model's topic guess must not unlock the next detail; only a clear "go on" from the student.
     invitation: ruleBased.invitation ?? false,
+    // What the student asked to be shown: the rules when they are sure, else the model's label.
+    // Whether anything is shown is decided afterwards by the case (see examination.ts).
+    ...(ruleBased.examination ?? candidate.examination ? { examination: ruleBased.examination ?? candidate.examination } : {}),
   };
 }

@@ -21,7 +21,12 @@ references/
 *.private.md
 
 # downloaded third-party assets and generated audio (see scripts/fetch-assets.mjs)
-apps/web/public/avatars/
+apps/web/public/avatars/*
+# The team's own optimised patient models are small and part of the app.
+!apps/web/public/avatars/elena.glb
+!apps/web/public/avatars/elena-v3.glb
+!apps/web/public/avatars/daniela.glb
+!apps/web/public/avatars/lucia.glb
 apps/api/.cache/
 
 # harness raw data (the Markdown reports are committed)
@@ -29,4 +34,8 @@ reports/*.json
 
 # stored exam results (apps/api/src/examArchive.ts)
 apps/api/.data/
+
+# local screenshots for design review
+design-review/
+tests/e2e/.tmp/
 apps/web/public/voice-samples/

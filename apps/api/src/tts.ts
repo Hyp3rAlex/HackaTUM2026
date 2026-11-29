@@ -20,6 +20,50 @@ export interface SpeechSynthesizer {
   synthesize(text: string, voice: string, speed: number, urgent?: boolean, context?: SpeechContext): Promise<Buffer>;
   /** Synthesize in the background so later requests are served from cache. */
   warm(lines: readonly string[], voice: string, speed: number, context?: SpeechContext): void;
+  /**
+   * Optional: the same audio as raw 16-bit mono PCM, delivered piece by piece while it is still
+   * being produced, so playback can begin on the first piece. Absent when a voice cannot stream.
+   */
+  stream?(text: string, voice: string, speed: number, context?: SpeechContext): SpeechStream;
+}
+
+export interface SpeechStream {
+  sampleRate: number;
+  /** Throws if the voice fails; a failure before the first piece lets the caller fall back. */
+  chunks: AsyncIterable<Buffer>;
+}
+
+/** 16-bit mono PCM out of a WAV file (16-bit PCM or 32-bit float, as the local voice writes). */
+export function pcm16FromWav(wav: Buffer): { sampleRate: number; pcm: Buffer } {
+  let offset = 12;
+  let format = 1;
+  let channels = 1;
+  let sampleRate = 24_000;
+  let bits = 16;
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    if (id === 'fmt ') {
+      format = wav.readUInt16LE(start);
+      channels = wav.readUInt16LE(start + 2);
+      sampleRate = wav.readUInt32LE(start + 4);
+      bits = wav.readUInt16LE(start + 14);
+    } else if (id === 'data') {
+      const data = wav.subarray(start, Math.min(wav.length, start + size));
+      const frame = (bits / 8) * channels;
+      const frames = Math.floor(data.length / frame);
+      const pcm = Buffer.alloc(frames * 2);
+      for (let index = 0; index < frames; index += 1) {
+        const at = index * frame; // first channel only
+        const sample = format === 3 && bits === 32 ? Math.round(Math.max(-1, Math.min(1, data.readFloatLE(at))) * 32767) : bits === 16 ? data.readInt16LE(at) : 0;
+        pcm.writeInt16LE(sample, index * 2);
+      }
+      return { sampleRate, pcm };
+    }
+    offset = start + size + (size % 2);
+  }
+  throw new Error('Not a WAV file with audio data.');
 }
 
 export class NoSpeech implements SpeechSynthesizer {

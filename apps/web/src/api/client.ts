@@ -4,14 +4,18 @@ import {
   EndSessionResponse,
   ExamList,
   HealthView,
+  InstructorRunDetail,
+  InstructorRunList,
   InstructorView,
   PlaybackAck,
+  RunList,
   SessionView,
   SummaryView,
   TurnView,
 } from '@vip/shared';
-import type { CreateSessionBody, PlaybackReport, SubmitTurnRequest } from '@vip/shared';
+import type { CreateSessionBody, PlaybackReport, StickyNote, SubmitTurnRequest } from '@vip/shared';
 import { z } from 'zod';
+import { learnerId } from '../features/progress/learner';
 
 export type ApiErrorKind = 'network' | 'http' | 'invalid_response' | 'aborted';
 
@@ -43,6 +47,8 @@ export interface ApiClientOptions {
   baseUrl?: string;
   fetch?: typeof fetch;
   instructorKey?: string;
+  /** Anonymous browser id; when given, finished runs are kept in the server-side history. */
+  learnerId?: () => string;
 }
 
 const CasesResponse = z.object({ cases: z.array(CaseSummaryView) });
@@ -62,8 +68,20 @@ export interface ApiClient {
   ): Promise<ArrayBuffer>;
   /** A persona's short "thinking" sound (WAV). */
   fetchFillerAudio(sessionId: string, index: number, signal?: AbortSignal): Promise<ArrayBuffer>;
+  /**
+   * The same audio as raw PCM while it is still being synthesised, so playback can start on the
+   * first piece. Optional: only used when the server says its voice can stream.
+   */
+  streamSegmentAudio?(sessionId: string, turnId: string, segmentIndex: number, signal?: AbortSignal): Promise<{ sampleRate: number; stream: ReadableStream<Uint8Array> }>;
   resetSession(sessionId: string): Promise<SessionView>;
-  endSession(sessionId: string): Promise<EndSessionResponse>;
+  /** Ends the consultation and hands in the student's notes with it. */
+  endSession(sessionId: string, notes?: readonly StickyNote[]): Promise<EndSessionResponse>;
+  /** This learner's finished runs, newest first. */
+  listRuns(signal?: AbortSignal): Promise<RunList>;
+  /** Removes this learner's practice runs on the server. */
+  clearRuns(): Promise<void>;
+  listInstructorRuns(signal?: AbortSignal): Promise<InstructorRunList>;
+  getInstructorRun(runId: string, signal?: AbortSignal): Promise<InstructorRunDetail>;
   getSummary(sessionId: string): Promise<SummaryView>;
   getInstructorView(sessionId: string, signal?: AbortSignal): Promise<InstructorView>;
   listExams(signal?: AbortSignal): Promise<ExamList>;
@@ -137,11 +155,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   }
 
   const session = (id: string) => `/sessions/${enc(id)}`;
+  const learner = options.learnerId;
+  const learnerHeaders = (): Record<string, string> => (learner ? { 'x-learner-id': learner() } : {});
 
   return {
     health: (signal) => json(HealthView, '/health', { signal }),
     listCases: async (signal) => (await json(CasesResponse, '/cases', { signal })).cases,
-    createSession: (body) => json(SessionView, '/sessions', { method: 'POST', body }),
+    createSession: (body) => json(SessionView, '/sessions', { method: 'POST', body: learner ? { ...body, learnerId: learner() } : body }),
     getSession: (id) => json(SessionView, session(id)),
     submitTurn: (id, body) => json(TurnView, `${session(id)}/turns`, { method: 'POST', body }),
     reportPlayback: (id, turnId, body) =>
@@ -167,8 +187,34 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The patient audio could not be read.');
       }
     },
+    async streamSegmentAudio(id, turnId, segmentIndex, signal) {
+      const response = await send(`${session(id)}/turns/${enc(turnId)}/audio/${segmentIndex}?format=pcm`, {
+        method: 'GET',
+        headers: { accept: 'audio/pcm' },
+        signal,
+      });
+      const sampleRate = Number(response.headers.get('x-sample-rate'));
+      if (!response.body || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+        throw new ApiClientError('invalid_response', response.status, 'invalid_response', 'The patient audio could not be read.');
+      }
+      return { sampleRate, stream: response.body };
+    },
     resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
-    endSession: (id) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: {} }),
+    endSession: (id, notes = []) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: { notes } }),
+    listRuns: (signal) => json(RunList, '/history', { signal, headers: learnerHeaders() }),
+    clearRuns: async () => {
+      await json(z.object({ removed: z.number() }), '/history', { method: 'DELETE', headers: learnerHeaders() });
+    },
+    getInstructorRun: (runId, signal) =>
+      json(InstructorRunDetail, `/instructor/runs/${enc(runId)}`, {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
+    listInstructorRuns: (signal) =>
+      json(InstructorRunList, '/instructor/runs', {
+        signal,
+        headers: options.instructorKey ? { 'x-instructor-key': options.instructorKey } : {},
+      }),
     getSummary: (id) => json(SummaryView, `${session(id)}/summary`),
     getInstructorView: (id, signal) =>
       json(InstructorView, `/instructor/sessions/${enc(id)}`, {
@@ -185,5 +231,6 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
 /** Shared client for the app. Tests build their own with a fake `fetch`. */
 export const api: ApiClient = createApiClient({
+  learnerId,
   instructorKey: (import.meta.env?.VITE_INSTRUCTOR_KEY as string | undefined) || undefined,
 });

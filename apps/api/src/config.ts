@@ -27,11 +27,17 @@ const Env = z.object({
   /** Hard cap on model calls per server run, to protect a capped key. */
   VIP_LLM_MAX_CALLS: z.coerce.number().int().min(0).default(400),
   /**
-   * Patient voice. local (default): Kokoro on this machine, no network. openai: OpenAI speech with
-   * the local voice as fallback. auto: OpenAI in live mode, local otherwise.
+   * Patient voice. auto (default): OpenAI speech in live mode (streamed, so it starts on the first
+   * piece), local otherwise. local: Kokoro on this machine, no network. openai: OpenAI speech with
+   * the local voice as fallback.
    */
-  VIP_TTS: z.enum(['auto', 'local', 'openai']).default('local'),
+  VIP_TTS: z.enum(['auto', 'local', 'openai']).default('auto'),
   OPENAI_TTS_MODEL: z.string().min(1).default('gpt-4o-mini-tts'),
+  /**
+   * on (default): the model's reply is streamed and its first sentence is sent to the voice while
+   * the rest is still being written. off: wait for the whole reply first (the earlier behaviour).
+   */
+  VIP_SPEECH_HEADSTART: z.enum(['on', 'off']).default('on'),
   VIP_TTS_TIMEOUT_MS: z.coerce.number().int().min(500).default(10000),
   /** Hard cap on OpenAI speech calls per server run (one per spoken sentence; cached lines are free). */
   VIP_TTS_MAX_CALLS: z.coerce.number().int().min(0).default(600),
@@ -55,6 +61,7 @@ export interface LlmConfig {
   interpreter: boolean;
   phraser: boolean;
   singleCall: boolean;
+  speechHeadStart: boolean;
 }
 
 export interface Config {
@@ -99,6 +106,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
             interpreter: parsed.VIP_LLM_INTERPRETER === 'on',
             phraser: parsed.VIP_LLM_PHRASER === 'on',
             singleCall: parsed.VIP_LLM_CALLS === 'single',
+            speechHeadStart: parsed.VIP_SPEECH_HEADSTART === 'on',
           }
         : null,
     maxSessions: parsed.VIP_MAX_SESSIONS,

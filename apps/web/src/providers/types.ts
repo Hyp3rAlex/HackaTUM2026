@@ -1,4 +1,5 @@
-import type { EmotionLabel } from '@vip/shared';
+import type { BodyGesture } from './avatar/gestures';
+import type { CameraTarget, ClinicalGesture, EmotionLabel } from '@vip/shared';
 
 /**
  * Provider contracts. Three concerns are kept apart:
@@ -17,16 +18,26 @@ import type { EmotionLabel } from '@vip/shared';
 /**
  * How patient audio can reach an avatar:
  *  - `clip`        a complete utterance fetched by the browser (mock/local TTS). Text is known.
+ *  - `pcm-stream`  one utterance as raw PCM that is still arriving; playback starts on the first
+ *                  piece instead of after the whole sentence. Text is known.
  *  - `mediastream` a live browser MediaStream (OpenAI Realtime over WebRTC). No text timing.
  *  - `server-pcm`  PCM pushed from OUR SERVER to the avatar vendor; the browser never holds the
  *                  audio. Required by server-driven photoreal vendors. Needs a server-side voice
  *                  transport, so it cannot be combined with a browser-held WebRTC call.
  */
-export type AudioInputKind = 'clip' | 'mediastream' | 'server-pcm';
+export type AudioInputKind = 'clip' | 'pcm-stream' | 'mediastream' | 'server-pcm';
+
+/** Raw 16-bit little-endian mono PCM, delivered while it is still being produced. */
+export interface PcmStream {
+  sampleRate: number;
+  stream: ReadableStream<Uint8Array>;
+}
 
 export interface AudioClip {
-  /** Encoded audio (WAV). The avatar decodes it. */
-  data: ArrayBuffer;
+  /** Encoded audio (WAV). The avatar decodes it. Absent when `pcm` is given. */
+  data?: ArrayBuffer;
+  /** Alternative to `data`, only for providers whose `audioInputs` include `pcm-stream`. */
+  pcm?: PcmStream;
   /** The words being spoken, for subtitles and text-timed lip-sync where supported. */
   text: string;
   segmentIndex: number;
@@ -57,6 +68,20 @@ export interface AvatarCapabilities {
   playbackProgress: boolean;
   /** Whether the avatar renders anything at all. */
   visual: boolean;
+  /** Camera views `setCameraTarget` can show. Empty = the camera cannot be moved. */
+  cameraTargets: readonly CameraTarget[];
+  /** Gestures `playClinicalGesture` can perform. Empty = none. */
+  clinicalGestures: readonly ClinicalGesture[];
+}
+
+export interface CameraOptions {
+  /** Length of the eased move in ms. 0 jumps. */
+  durationMs?: number;
+}
+
+export interface GestureOptions {
+  /** How long the gesture is held before the avatar returns to rest by itself. */
+  durationMs?: number;
 }
 
 export type AvatarEvent =
@@ -104,7 +129,25 @@ export interface AvatarProvider {
   /** Returns false when the provider cannot express this emotion (caller shows the UI indicator). */
   setEmotion(emotion: EmotionLabel): boolean;
 
-  /** Back to neutral, idle, nothing queued. Keeps loaded assets. */
+  /**
+   * Move the camera to one of the allowlisted views. Never restarts audio or reloads the avatar.
+   * `patient` is the default consultation view. Returns false when the view is not supported.
+   */
+  setCameraTarget(target: CameraTarget, options?: CameraOptions): boolean;
+
+  /**
+   * Perform one allowlisted gesture, blended in from and back out to the resting pose. A new
+   * gesture replaces the current one. Returns false when the gesture is not supported.
+   */
+  playClinicalGesture(gesture: ClinicalGesture, options?: GestureOptions): boolean;
+
+  /** Return to the resting pose. Safe to call at any time. */
+  stopClinicalGesture(): void;
+
+  /** Optional body gesture (e.g. 'hand_temple'). Returns false when the provider cannot show it. */
+  playBodyGesture?(gesture: BodyGesture): boolean;
+
+  /** Back to neutral, idle, nothing queued, default view, no gesture. Keeps loaded assets. */
   reset(): void;
 
   /** Release everything: WebGL context, AudioContext, DOM nodes, network sessions. */

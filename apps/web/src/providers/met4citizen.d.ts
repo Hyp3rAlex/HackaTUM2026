@@ -100,6 +100,8 @@ declare module '@met4citizen/talkinghead' {
     /** Hand gesture ('shrug', 'side', ...) or animated emoji ('😒', 'yes', ...). Unknown names do nothing. */
     playGesture(name: string, durationSec?: number, mirror?: boolean, transitionMs?: number): void;
     stopGesture(transitionMs?: number): void;
+    /** Hand gestures by name; custom ones can be added at runtime. */
+    gestureTemplates: Record<string, Record<string, { x: number; y: number; z: number }>>;
     start(): void;
     stop(): void;
     dispose(): void;

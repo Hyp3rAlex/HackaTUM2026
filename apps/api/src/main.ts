@@ -8,6 +8,7 @@ import { type AppDeps, buildApp, fillerSpeed } from './app';
 import { loadCases } from './cases';
 import { loadConfig } from './config';
 import { ExamArchive } from './examArchive';
+import { RunArchive } from './runArchive';
 import { LlmComposer, LlmInterpreter, LlmResponder } from './llm/helpers';
 import { warmConnection } from './llm/transport';
 import { CallBudget, type OpenAiOptions } from './llm/openai';
@@ -74,11 +75,13 @@ const app = buildApp({
   listHiddenCases: config.listHiddenCases,
   speech,
   llm,
+  speechHeadStart: config.llm?.speechHeadStart,
   instructorKey: config.instructorKey,
   maxSessions: config.maxSessions,
   sessionTtlMs: config.sessionTtlMs,
   examDurationMs: config.examDurationMs,
   examArchive: new ExamArchive(join(config.dataDir, 'exams'), (message) => console.warn(`[exams] ${message}`)),
+  runArchive: new RunArchive(join(config.dataDir, 'runs'), (message) => console.warn(`[runs] ${message}`)),
 });
 
 // Fixed lines (opening and thinking sounds) are synthesised once at start and cached on disk, so a

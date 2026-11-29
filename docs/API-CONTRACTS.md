@@ -29,6 +29,31 @@ Error codes: `invalid_request` (400), `unknown_persona` (400), `utterance_too_lo
 (404), `session_ended` / `session_not_ended` / `turn_limit` / `event_conflict` (409; the last means a `clientEventId` was reused with different text), `not_implemented` (501), `speech_unavailable` /
 `speech_failed` (503), `internal_error` (500).
 
+### Run history (server-side, file store)
+
+Finished practice and exam runs are written to `VIP_DATA_DIR/runs/<learnerId>/<sessionId>.json`
+(default `apps/api/.data`, gitignored), so they survive reloads and server restarts. There is no
+database service: `apps/api/src/runArchive.ts` is the only code that touches storage, and replacing
+it with a database means reimplementing its four methods.
+
+| Method | Path | Body → Response | Notes |
+|--------|------|-----------------|-------|
+| POST | `/api/sessions` | `learnerId` (optional) in the body | Without it the run is not kept |
+| POST | `/api/sessions/:id/end` | `{ notes?: StickyNote[] }` → summary or receipt | Notes are stored with the run (max 50) |
+| GET | `/api/history` | header `x-learner-id` → `RunList` | This learner's runs, newest first |
+| DELETE | `/api/history` | header `x-learner-id` → `{ removed }` | Removes practice runs; exam records are kept |
+| GET | `/api/instructor/runs` | → `InstructorRunList` | All learners; `x-instructor-key` if configured |
+
+- **Learner id**: a random id the browser makes up and keeps in `localStorage`
+  (`sentia.learner-id`). It groups runs on a shared demo server. It is not an account and not a
+  secret: anyone who knows an id can read that history. Clearing site data creates a new id.
+- **Practice run** (`PracticeRun`): the `SummaryView` the student was shown, their sticky notes, and
+  the transcript limited to what was heard.
+- **Exam run** (`ExamRun`): the receipt and the notes only. Results, coverage and transcript are
+  never returned to the learner; the instructor sees coverage in `InstructorRunItem`.
+- The browser keeps a fallback copy (`sentia.practice-history.v1`, `sentia.exam-history.v1`) without
+  transcripts, used only when the server cannot be reached.
+
 ### Turn lifecycle
 
 ```
@@ -56,6 +81,15 @@ During a consultation, `SessionView`, `TurnView` and `CaseSummaryView` contain n
 clinical wording, no trust/anxiety/openness numbers (the label only: `neutral`, `guarded`,
 `worried`, `scared`, `relieved`) and nothing from `instructorOnly`. The case title shown to
 students is `displayTitle` (default: name and age), because the clinical title names the problem.
+
+`TurnView.visuals` (Clinical Lens) lists what the avatar shows with a reply: `ClinicalVisualEvent`
+= `{ turnId, segmentIndex, trigger: 'segment-start' | 'segment-end', camera?, gesture?, offsetMs?,
+durationMs?, returnToPreviousView }`. `camera` and `gesture` are ids from closed lists
+(`CameraTarget`, `ClinicalGesture` in `packages/shared/src/visual.ts`); there are no coordinates,
+bone names or fact ids. Only segments that passed validation carry one, and a gesture that expresses
+a fact (a hand on one side of the head) is sent only when that fact has been heard or is told in
+that same segment. The browser fires an event on the avatar's real `speaking_started` /
+`speaking_ended` for that segment. Choosing a camera view by hand sends no request at all.
 
 `SummaryView` is feedback and exists only after the consultation has ended. It does include the
 emotion timeline as numbers, and lists missed items by topic label only — never the answer.
@@ -113,6 +147,16 @@ Cross-checks run by `npm run validate:case` (and at API start, which refuses to 
 - nothing the patient can say contains a `forbiddenTerms` entry;
 - topic keys, persona ids and fact ids resolve; cues are lower-case.
 
+`interview.examinations` (optional) lists what the patient can show when asked ("show me where it
+hurts", "a closer look at your eyes"): `{ intent, factId?, gesture?, camera?, holdMs, lay }`. It
+belongs to the case, so every persona shows the same thing; only `lay` (the words said while
+showing) may differ. A gesture that shows a location needs the `factId` of that location and is
+planned only when the fact is disclosed, or told in the same answer; a locked fact gets its
+deflection and no gesture. A request the case does not list gets an in-character "I can't show you
+that on the camera", never a finding. Intents are recognised by rules in mock mode
+(`packages/patient-engine/src/examination.ts`); in live mode the one per-turn model call also
+returns an allowlisted `examination` label, and the reply stays the engine's scripted one.
+
 Cue matching is a prefix match at a word start: `allerg` matches "allergies", `smok` matches
 "smoke" and "smoking". Keep cues specific; a cue shared by two topics makes both fire.
 
@@ -162,7 +206,10 @@ The output is combined with a hand-written `interview` half and checked with
 
 `AvatarProvider`: `init`, `speak(clip)`, `attachStream(stream)`, `interrupt`, `setActivity`,
 `setEmotion`, `reset`, `dispose`, `on(listener)`, plus `capabilities`
-(`audioInputs`, `ownsPlayback`, `lipSync`, `emotions`, `playbackProgress`, `visual`).
+(`audioInputs`, `ownsPlayback`, `lipSync`, `emotions`, `playbackProgress`, `visual`,
+`cameraTargets`, `clinicalGestures`). Clinical Lens: `setCameraTarget(target, { durationMs })`,
+`playClinicalGesture(gesture, { durationMs })`, `stopClinicalGesture()`; each returns `false` (or
+does nothing) on a provider that lists nothing in `cameraTargets` / `clinicalGestures`.
 
 `VoiceProvider`: `start`, `stop`, `setMuted`, `on(listener)`, `state`, plus `capabilities`
 (`microphone`, `output`, `turnDetection`). Events: `state`, `partial`, `utterance`,

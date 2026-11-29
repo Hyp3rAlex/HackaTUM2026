@@ -59,6 +59,53 @@ export const keepAliveFetch: typeof fetch = (input, init = {}) =>
   });
 
 /**
+ * Like `keepAliveFetch`, but hands each piece of the response body to `onChunk` as it arrives, so
+ * a streamed model reply can be acted on before it is complete. Resolves with the status and the
+ * whole body once the response has ended.
+ */
+export function keepAliveStream(
+  input: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal },
+  onChunk: (chunk: Buffer) => void,
+): Promise<{ status: number; body: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const signal = init.signal;
+    if (signal?.aborted) {
+      reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const headers: Record<string, string> = { ...init.headers };
+    if (init.body !== undefined) headers['content-length'] = String(Buffer.byteLength(init.body));
+    const req = request(new URL(input), { method: init.method ?? 'GET', headers, agent }, (res) => {
+      const status = res.statusCode ?? 0;
+      const parts: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => {
+        parts.push(chunk);
+        // Error responses are a single JSON document; only successful streams are passed on.
+        if (status >= 200 && status < 300) onChunk(chunk);
+      });
+      res.on('end', () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve({ status, body: Buffer.concat(parts) });
+      });
+      res.on('error', fail);
+    });
+    function fail(error: unknown) {
+      signal?.removeEventListener('abort', onAbort);
+      reject(error);
+    }
+    function onAbort() {
+      req.destroy();
+      reject(signal?.reason ?? new DOMException('Aborted', 'AbortError'));
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+    req.on('error', fail);
+    if (init.body !== undefined) req.write(init.body);
+    req.end();
+  });
+}
+
+/**
  * Open (or refresh) a kept-alive connection to OpenAI without using the model: a GET on the model
  * list is free. Called at server start, when a consultation starts, and periodically while the
  * server runs, so the first student question does not pay for the connection setup.

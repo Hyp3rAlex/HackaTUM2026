@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Avatar lab</title>
+    <title>Sentia — avatar lab</title>
     <style>
       :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
       body { margin: 0; padding: 16px; display: grid; grid-template-columns: minmax(280px, 480px) 1fr; gap: 16px; }
@@ -27,9 +27,12 @@
         <button id="interrupt" disabled>Interrupt</button>
         <button id="emotion" disabled>Cycle emotion</button>
         <button id="activity" disabled>Cycle activity</button>
+        <button id="temple" disabled>Hand to temple</button>
         <button id="reset" disabled>Reset</button>
         <button id="dispose" disabled>Dispose</button>
       </div>
+      <div class="controls" id="lens-cameras" aria-label="Camera views"></div>
+      <div class="controls" id="lens-gestures" aria-label="Clinical gestures"></div>
       <pre id="status">Not initialised. Click Init (audio needs a user gesture).</pre>
       <pre id="stats">—</pre>
       <pre id="log"></pre>

@@ -1,8 +1,8 @@
 import { type Page, expect, test } from '@playwright/test';
 
 async function start(page: Page, persona: string): Promise<void> {
-  await page.goto('/');
-  await expect(page.getByTestId('mode-badge')).toContainText(/mock/i);
+  await page.goto('/#/practice');
+  await expect(page.getByTestId('mode-badge').first()).toContainText(/mock/i);
   await page.getByTestId(`persona-card-${persona}`).click();
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
@@ -46,6 +46,8 @@ test('a student can run a complete consultation in mock mode', async ({ page }) 
   await expect(page.getByTestId('summary')).toContainText('Family history');
   await expect(page.getByTestId('summary')).not.toContainText(/sixty-one|my dad/i);
 
+  // The finished consultation is now a stored summary with an address of its own.
+  await expect(page).toHaveURL(/#\/progress\//);
   await page.getByTestId('start-new').click();
   await expect(page.getByTestId('start-consultation')).toBeVisible();
   expect(errors).toEqual([]);
@@ -75,17 +77,18 @@ test('the instructor view shows state and disclosure that the student view hides
 
   const [instructor] = await Promise.all([context.waitForEvent('page'), page.getByTestId('open-instructor').click()]);
   await expect(instructor.getByTestId('instructor-view')).toBeVisible();
+  await expect(instructor.getByTestId('instructor-trust')).toContainText('0.2');
+  await instructor.getByTestId('instructor-tab-facts').click();
   await expect(instructor.getByTestId('fact-row-pc_onset')).toHaveAttribute('data-status', 'disclosed');
   await expect(instructor.getByTestId('fact-row-fh_father_mi')).toHaveAttribute('data-status', 'locked');
   await expect(instructor.getByTestId('fact-row-lab_cholesterol')).toHaveAttribute('data-status', 'not_disclosable');
-  await expect(instructor.getByTestId('instructor-trust')).toContainText('0.2');
-  await expect(instructor.getByTestId('turn-log')).toContainText('dismissive');
+  await instructor.getByTestId('instructor-tab-conversation').click();
+  await expect(instructor.getByTestId('turn-log')).toContainText(/dismissive/i);
 });
 
 test('an exam hides the mood and the summary from the candidate and lists the result for the instructor', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/exam');
   await page.getByTestId('persona-card-anxious').click();
-  await page.getByTestId('purpose-exam').click();
   await expect(page.getByTestId('start-consultation')).toBeDisabled();
   await page.getByTestId('candidate-input').fill('E2E-7');
   await page.getByTestId('start-consultation').click();

@@ -22,6 +22,8 @@ const ELENA_MPFB: ModelTuning = {
   gentleReactions: true,
 };
 
+const ELENA_V3: ModelTuning = { ...ELENA_MPFB, baseline: { ...ELENA_MPFB.baseline, headRotateX: -0.05 } };
+
 const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   // eyeBlink* in a TalkingHead avatar baseline is both the resting lid value and the factor with
   // which lowered brows and gaze pull the lids down (default 1: "guarded" brows closed her eyes).
@@ -30,7 +32,25 @@ const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   // Elena v2 is built with the same MPFB base and export pipeline, so the same tuning applies.
   'elena-v2.glb': ELENA_MPFB,
   'elena-v2-reference.glb': ELENA_MPFB,
+  // Elena v3: the same rig and shape keys with reworked materials. Her head sits more upright in
+  // this export; -0.15 tipped it back (checked with screenshots at 0, -0.05 and -0.15).
+  'elena-v3.glb': ELENA_V3,
+  'elena-v3-reference.glb': ELENA_V3,
+  // Daniela and Lucia are variants of Elena v3: the same rig and shape keys, another face and look.
+  'daniela.glb': ELENA_V3,
+  'lucia.glb': ELENA_V3,
 };
+
+/** The model built for a case's patient. Cases without an entry use the default model. */
+const MODEL_FOR_CASE: Readonly<Record<string, string>> = {
+  'headache-primock-06': 'elena-v3.glb',
+  'headache-primock-06b-daniela': 'daniela.glb',
+  'headache-primock-06c-lucia': 'lucia.glb',
+};
+
+export function modelForCase(caseId: string | null | undefined): string | null {
+  return (caseId && MODEL_FOR_CASE[caseId]) || null;
+}
 
 export function modelTuning(modelUrl: string | null): ModelTuning {
   const file = (modelUrl ?? '').split(/[?#]/)[0]?.split('/').pop() ?? '';

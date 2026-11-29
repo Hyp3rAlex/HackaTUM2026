@@ -1,17 +1,29 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { type LoadedCase, PatientSession, SessionError, type TurnHelpers, layFor, toCaseSummaryView } from '@vip/patient-engine';
 import {
   type ApiError,
   CreateSessionRequest,
+  type EmotionLabel,
+  EndSessionRequest,
   type EndSessionResponse,
   type ExamList,
   type HealthView,
+  type InstructorRunDetail,
+  type InstructorRunItem,
+  type InstructorRunList,
+  LearnerId,
   PlaybackReport,
+  type RunList,
+  type RunRecord,
+  type StickyNote,
   SubmitTurnRequest,
+  type TranscriptLine,
 } from '@vip/shared';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { ZodError } from 'zod';
 import type { ExamArchive } from './examArchive';
+import type { RunArchive, StoredRun } from './runArchive';
 import { SessionStore } from './sessionStore';
 import type { SpeechContext, SpeechSynthesizer } from './tts';
 
@@ -31,6 +43,10 @@ export interface AppDeps {
   examDurationMs?: number;
   /** Where finished exams are kept across restarts. Without it, results live in memory only. */
   examArchive?: ExamArchive;
+  /** False keeps the voice from starting on a reply's first sentence before the reply is complete. */
+  speechHeadStart?: boolean;
+  /** Finished practice and exam runs per learner. Without it there is no server-side history. */
+  runArchive?: RunArchive;
   logger?: boolean;
 }
 
@@ -92,12 +108,68 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   /** Store a finished exam. A failing disk must never break the consultation itself. */
   const archive = (session: PatientSession) => {
-    if (!deps.examArchive || !session.isExam || !session.isEnded) return;
+    if (!session.isEnded) return;
+    saveRun(session);
+    if (!deps.examArchive || !session.isExam) return;
     try {
       deps.examArchive.save(session.toExamListItem(), session.toInstructorView());
     } catch (error) {
       app.log.error(error);
     }
+  };
+
+  /** Which anonymous learner started a session, and the notes they handed in when it ended. */
+  const learners = new Map<string, string>();
+  const notesBySession = new Map<string, StickyNote[]>();
+  const endedAtBySession = new Map<string, string>();
+  /** The mood a reply's first sentence was sent to the voice in, keyed by session and sentence. */
+  const headStartMood = new Map<string, EmotionLabel>();
+  /** These maps only ever hold a few strings per session, but a long-running server still bounds them. */
+  const remember = <V>(map: Map<string, V>, key: string, value: V) => {
+    if (map.size >= 2000) map.delete(map.keys().next().value as string);
+    map.set(key, value);
+  };
+
+  /** Keep the finished run for the learner's history. Safe to call again: it rewrites the same file. */
+  const saveRun = (session: PatientSession) => {
+    const learnerId = learners.get(session.sessionId);
+    if (!deps.runArchive || !learnerId) return;
+    try {
+      const view = session.toInstructorView();
+      const notes = notesBySession.get(session.sessionId) ?? [];
+      // Fixed at the first save, so saving the same run again does not move it in the history.
+      const endedAt = endedAtBySession.get(session.sessionId) ?? new Date().toISOString();
+      remember(endedAtBySession, session.sessionId, endedAt);
+      const disclosable = view.facts.filter((fact) => fact.status !== 'not_disclosable');
+      const base = {
+        id: session.sessionId,
+        endedAt: view.exam?.submittedAt ?? endedAt,
+        caseId: view.caseId,
+        personaId: view.persona.id,
+        patientName: session.toSessionView().case.patient.name,
+        notes,
+      };
+      const record: RunRecord = session.isExam
+        ? { kind: 'exam', ...base, persona: view.persona.label, receipt: session.toExamReceipt() }
+        : { kind: 'practice', ...base, summary: session.toSummaryView(), transcript: transcriptOf(view.turns) };
+      deps.runArchive.save({
+        learnerId,
+        record,
+        instructor: {
+          persona: view.persona.label,
+          turns: view.turns.filter((turn) => turn.student).length,
+          coverage: { found: disclosable.filter((fact) => fact.status === 'disclosed').length, total: disclosable.length },
+        },
+      });
+    } catch (error) {
+      app.log.error(error);
+    }
+  };
+
+  const learnerOf = (headers: Record<string, unknown>): string => {
+    const parsed = LearnerId.safeParse(headers['x-learner-id']);
+    if (!parsed.success) throw new HttpError(400, 'learner_id_required', 'A learner id is required for the history.');
+    return parsed.data;
   };
 
   const sessionOf = (id: string): PatientSession => {
@@ -134,7 +206,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     version: VERSION,
     // Live = a language model reads the questions and words the replies. Facts are still decided by the engine.
     mode: live ? 'live' : 'mock',
-    capabilities: { localTts: deps.speech.available, realtimeVoice: false },
+    capabilities: { localTts: deps.speech.available, realtimeVoice: false, streamingVoice: deps.speech.available && typeof deps.speech.stream === 'function' },
+    exam: { durationSec: Math.round((deps.examDurationMs ?? 10 * 60_000) / 1000) },
   }));
 
   app.get('/api/cases', async () => ({
@@ -155,6 +228,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
           : undefined,
     });
     store.add(session);
+    if (body.learnerId) remember(learners, session.sessionId, body.learnerId);
     if (deps.speech.available) {
       // Mock mode speaks the case's own lines, so pre-synthesise them. Live mode words every reply
       // fresh; pre-synthesising would only keep the voice busy while real replies wait.
@@ -177,7 +251,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const session = sessionOf(request.params.id);
     const body = SubmitTurnRequest.parse(request.body);
     try {
-      return session.toTurnView(await session.submitTurnAsync(body, helpers));
+      // Head start for the voice: the first sentence goes to synthesis while the model is still
+      // writing, so its audio is ready (or nearly) when the browser asks for it.
+      const turnHelpers: TurnHelpers =
+        helpers.responder && deps.speech.available && body.delivery === 'audio' && deps.speechHeadStart !== false
+          ? {
+              ...helpers,
+              prepareSpeech: (text, mood) => {
+                remember(headStartMood, `${session.sessionId}|${text}`, mood);
+                deps.speech.warm([text], session.voice.local, session.voice.speed, speechContext(session.voice, mood));
+              },
+            }
+          : helpers;
+      return session.toTurnView(await session.submitTurnAsync(body, turnHelpers));
     } finally {
       // The deadline may have ended the exam during this request.
       archive(session);
@@ -212,8 +298,34 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const segment = session.findTurn(request.params.turnId)?.patient.segments[Number(request.params.index)];
       if (!segment) throw new HttpError(404, 'segment_not_found', 'No such reply segment.');
       if (!deps.speech.available) throw new HttpError(503, 'speech_unavailable', 'Local speech synthesis is not available.');
+      // The whole reply is spoken in one mood: the one its first sentence was prepared in, if it was.
+      const turn = session.findTurn(request.params.turnId);
+      const mood = headStartMood.get(`${session.sessionId}|${turn?.patient.segments[0]?.text ?? ''}`) ?? turn?.emotion.label;
+      // `?format=pcm`: raw 16-bit mono PCM sent as it is produced, so the browser can start playing
+      // on the first piece instead of waiting for the whole sentence.
+      if ((request.query as { format?: string }).format === 'pcm' && deps.speech.stream) {
+        const stream = deps.speech.stream(segment.text, session.voice.local, session.voice.speed, speechContext(session.voice, mood));
+        const pieces = stream.chunks[Symbol.asyncIterator]();
+        let first: IteratorResult<Buffer>;
+        try {
+          // Wait for the first piece before committing to a 200: a voice that fails outright must
+          // still be reported as an error the client can fall back from.
+          first = await pieces.next();
+        } catch (error) {
+          app.log.error(error);
+          throw new HttpError(503, 'speech_failed', 'Speech synthesis failed.');
+        }
+        async function* rest(): AsyncGenerator<Buffer> {
+          if (!first.done) yield first.value;
+          for (let next = await pieces.next(); !next.done; next = await pieces.next()) yield next.value;
+        }
+        return reply
+          .header('content-type', 'audio/pcm')
+          .header('x-sample-rate', String(stream.sampleRate))
+          .header('cache-control', 'no-store')
+          .send(Readable.from(rest()));
+      }
       try {
-        const mood = session.findTurn(request.params.turnId)?.emotion.label;
         const wav = await deps.speech.synthesize(segment.text, session.voice.local, session.voice.speed, true, speechContext(session.voice, mood));
         return reply.header('content-type', 'audio/wav').header('cache-control', 'private, max-age=3600').send(wav);
       } catch (error) {
@@ -231,6 +343,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request): Promise<EndSessionResponse> => {
     const session = sessionOf(request.params.id);
+    // The notes arrive with the request that ends the consultation; a missing body means none.
+    const { notes } = EndSessionRequest.parse(request.body ?? {});
+    if (notes.length > 0) remember(notesBySession, session.sessionId, notes);
     const summary = session.end();
     archive(session);
     // Exam results go to the instructor; the candidate only gets a receipt.
@@ -281,10 +396,64 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return { exams };
   });
 
+  // ---- run history ---------------------------------------------------------------------------
+
+  // A learner's own finished runs. The id is an anonymous browser id: it separates learners on a
+  // shared demo server, it does not authenticate anyone.
+  app.get('/api/history', async (request): Promise<RunList> => ({
+    runs: (deps.runArchive?.list(learnerOf(request.headers)) ?? []).map((run) => run.record),
+  }));
+
+  app.delete('/api/history', async (request) => ({
+    removed: deps.runArchive?.clearPractice(learnerOf(request.headers)) ?? 0,
+  }));
+
+  const runItem = ({ learnerId, record, instructor }: StoredRun): InstructorRunItem => ({
+    id: record.id,
+    kind: record.kind,
+    endedAt: record.endedAt,
+    learner: learnerId.slice(0, 8),
+    caseId: record.caseId,
+    personaId: record.personaId,
+    candidate: record.kind === 'exam' ? record.receipt.candidate : null,
+    patientName: record.patientName,
+    persona: instructor.persona,
+    turns: instructor.turns,
+    coverage: instructor.coverage,
+    notes: record.notes.length,
+    timedOut: record.kind === 'exam' ? record.receipt.timedOut : false,
+  });
+
+  app.get('/api/instructor/runs', async (request): Promise<InstructorRunList> => {
+    requireInstructor(request.headers);
+    return { runs: (deps.runArchive?.listAll() ?? []).map(runItem) };
+  });
+
+  // One stored run in full (summary, notes, transcript), for comparing two consultations.
+  app.get<{ Params: { id: string } }>('/api/instructor/runs/:id', async (request): Promise<InstructorRunDetail> => {
+    requireInstructor(request.headers);
+    const stored = (deps.runArchive?.listAll() ?? []).find((run) => run.record.id === request.params.id);
+    if (!stored) throw new HttpError(404, 'run_not_found', 'No such stored run.');
+    return { item: runItem(stored), run: stored.record };
+  });
+
   // Contract placeholder for live voice (OpenAI Realtime, server-mediated WebRTC). See docs/API-CONTRACTS.md.
   app.post('/api/sessions/:id/realtime/offer', async () => {
     throw new HttpError(501, 'not_implemented', 'Live Realtime voice is not implemented yet.');
   });
 
   return app;
+}
+
+/** What was said, limited to what the student actually heard of each reply. */
+export function transcriptOf(turns: { student: { text: string } | null; patient: { text: string; segments: { text: string; heard: string }[] }; status: string }[]): TranscriptLine[] {
+  const lines: TranscriptLine[] = [];
+  for (const turn of turns) {
+    if (turn.student) lines.push({ role: 'student', text: turn.student.text, interrupted: false });
+    const heard = turn.patient.segments.filter((segment) => segment.heard === 'full').map((segment) => segment.text).join(' ');
+    const interrupted = turn.status === 'interrupted' || turn.status === 'cancelled';
+    if (heard || !interrupted) lines.push({ role: 'patient', text: heard || turn.patient.text, interrupted });
+    else lines.push({ role: 'patient', text: '', interrupted: true });
+  }
+  return lines;
 }

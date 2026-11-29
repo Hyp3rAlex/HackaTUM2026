@@ -1,8 +1,12 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExamList, HealthView, InstructorView, SessionView, SummaryView, TurnView } from '@vip/shared';
+import { ExamList, HealthView, InstructorRunList, InstructorView, RunList, SessionView, SummaryView, TurnView } from '@vip/shared';
 import { describe, expect, it } from 'vitest';
 import { buildApp, personaLines } from './app';
 import { loadCases } from './cases';
+import { RunArchive } from './runArchive';
 import { NoSpeech, type SpeechSynthesizer } from './tts';
 
 const cases = loadCases(fileURLToPath(new URL('../../../cases', import.meta.url)));
@@ -38,6 +42,7 @@ describe('api', () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const health = HealthView.parse((await app.inject({ url: '/api/health' })).json());
     expect(health).toMatchObject({ mode: 'mock', capabilities: { localTts: false, realtimeVoice: false } });
+    expect(health.exam).toEqual({ durationSec: 600 });
   });
 
   it('lists cases without instructor data', async () => {
@@ -50,7 +55,7 @@ describe('api', () => {
   it('hides unlisted cases from students but can still start them by id', async () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const listed = (await app.inject({ url: '/api/cases' })).json().cases.map((c: { caseId: string }) => c.caseId);
-    expect(listed).toEqual(['headache-primock-06']);
+    expect(listed).toEqual(['headache-primock-06', 'headache-primock-06b-daniela', 'headache-primock-06c-lucia']);
     const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
     expect(created.statusCode).toBe(201);
   });
@@ -265,5 +270,140 @@ describe('exam archive', () => {
     const view = InstructorView.parse((await restarted.inject({ url: `/api/instructor/sessions/${id}` })).json());
     expect(view.exam?.candidate).toBe('B-7');
     expect((await restarted.inject({ url: '/api/instructor/sessions/..%2F..%2Fetc' })).statusCode).toBe(404);
+  });
+
+  describe('run history', () => {
+    const LEARNER = 'learner-aaaa-1111';
+    const OTHER = 'learner-bbbb-2222';
+    const note = { id: 'n1', title: 'Smoking', text: 'says now and then', color: 'yellow', x: 10, y: 12 };
+
+    async function setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'vip-runs-'));
+      const runArchive = new RunArchive(dir);
+      const app = buildApp({ cases, speech: new NoSpeech(), runArchive, examDurationMs: 60_000 });
+      const create = async (learnerId: string | undefined, extra: object = {}) =>
+        (await app.inject({ method: 'POST', url: '/api/sessions', ...json({ caseId: 'chest-pain-01', personaId: 'anxious', learnerId, ...extra }) })).json().sessionId as string;
+      const history = async (learnerId: string) => RunList.parse((await app.inject({ url: '/api/history', headers: { 'x-learner-id': learnerId } })).json()).runs;
+      return { app, dir, runArchive, create, history };
+    }
+
+    it('keeps a finished practice run with notes and the heard transcript, per learner', async () => {
+      const { app, dir, create, history } = await setup();
+      const id = await create(LEARNER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?') });
+      expect(await history(LEARNER)).toEqual([]);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({ notes: [note] }) });
+
+      const [run] = await history(LEARNER);
+      expect(run).toMatchObject({ kind: 'practice', id, caseId: 'chest-pain-01', personaId: 'anxious', patientName: 'Klaus Becker', notes: [note] });
+      if (run?.kind !== 'practice') throw new Error('expected a practice run');
+      expect(run.summary.coverage.found).toBe(1);
+      expect(run.transcript.map((line) => line.role)).toEqual(['patient', 'student', 'patient']);
+      expect(run.transcript[1]?.text).toBe('Do you smoke?');
+      // Another learner sees nothing, and the learner view carries no instructor data.
+      expect(await history(OTHER)).toEqual([]);
+      expect(JSON.stringify(run)).not.toMatch(/expectedDiagnosis|minTrust|"statement"|factId/);
+
+      // A new server instance on the same directory still has it.
+      const restarted = buildApp({ cases, speech: new NoSpeech(), runArchive: new RunArchive(dir) });
+      const again = RunList.parse((await restarted.inject({ url: '/api/history', headers: { 'x-learner-id': LEARNER } })).json()).runs;
+      expect(again.map((item) => item.id)).toEqual([id]);
+    });
+
+    it('stores an exam as a receipt only, and never its results', async () => {
+      const { app, create, history } = await setup();
+      const id = await create(LEARNER, { purpose: 'exam', candidate: 'A-1042' });
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?') });
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({}) });
+      const [run] = await history(LEARNER);
+      expect(run).toMatchObject({ kind: 'exam', id, receipt: { candidate: 'A-1042', turns: 1 } });
+      expect(JSON.stringify(run)).not.toMatch(/coverage|summary|transcript|Twenty a day/);
+
+      const list = InstructorRunList.parse((await app.inject({ url: '/api/instructor/runs' })).json()).runs;
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ kind: 'exam', candidate: 'A-1042', learner: LEARNER.slice(0, 8), turns: 1, coverage: { found: 1 } });
+      expect(list[0]).toMatchObject({ caseId: 'chest-pain-01', personaId: 'anxious' });
+      // The full record is for the instructor only, and an unknown id is a plain 404.
+      const detail = await app.inject({ url: `/api/instructor/runs/${id}` });
+      expect(detail.json().run).toMatchObject({ kind: 'exam', id });
+      expect((await app.inject({ url: '/api/instructor/runs/nope' })).statusCode).toBe(404);
+    });
+
+    it('does not store runs without a learner id, and rejects bad ids and oversized notes', async () => {
+      const { app, runArchive, create } = await setup();
+      const id = await create(undefined);
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end` });
+      expect(runArchive.listAll()).toEqual([]);
+
+      expect((await app.inject({ url: '/api/history' })).statusCode).toBe(400);
+      expect((await app.inject({ url: '/api/history', headers: { 'x-learner-id': '../../etc' } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url: '/api/sessions', ...json({ caseId: 'chest-pain-01', personaId: 'anxious', learnerId: '../x' }) })).statusCode).toBe(400);
+      const second = await create(LEARNER);
+      const tooMany = Array.from({ length: 51 }, (_, index) => ({ ...note, id: `n${index}` }));
+      expect((await app.inject({ method: 'POST', url: `/api/sessions/${second}/end`, ...json({ notes: tooMany }) })).statusCode).toBe(400);
+    });
+
+    it('clears practice runs for one learner but keeps exam records', async () => {
+      const { app, create, history } = await setup();
+      const practice = await create(LEARNER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${practice}/end`, ...json({}) });
+      const exam = await create(LEARNER, { purpose: 'exam', candidate: 'A-1' });
+      await app.inject({ method: 'POST', url: `/api/sessions/${exam}/end`, ...json({}) });
+      const others = await create(OTHER);
+      await app.inject({ method: 'POST', url: `/api/sessions/${others}/end`, ...json({}) });
+
+      const cleared = await app.inject({ method: 'DELETE', url: '/api/history', headers: { 'x-learner-id': LEARNER } });
+      expect(cleared.json()).toEqual({ removed: 1 });
+      expect((await history(LEARNER)).map((run) => run.kind)).toEqual(['exam']);
+      expect(await history(OTHER)).toHaveLength(1);
+    });
+
+    it('requires the instructor key for the list of all runs', async () => {
+      const app = buildApp({ cases, speech: new NoSpeech(), instructorKey: 'secret-key', runArchive: new RunArchive(mkdtempSync(join(tmpdir(), 'vip-runs-'))) });
+      expect((await app.inject({ url: '/api/instructor/runs' })).statusCode).toBe(401);
+      expect((await app.inject({ url: '/api/instructor/runs', headers: { 'x-instructor-key': 'secret-key' } })).statusCode).toBe(200);
+      expect((await app.inject({ url: '/api/instructor/runs/anything' })).statusCode).toBe(401);
+    });
+  });
+
+  it('streams a reply segment as raw PCM when the voice can stream', async () => {
+    class StreamingSpeech extends FakeSpeech {
+      streamed: string[] = [];
+      stream(text: string) {
+        this.streamed.push(text);
+        const fail = this.fail;
+        async function* chunks() {
+          if (fail) throw new Error('boom');
+          yield Buffer.from([1, 0, 2, 0]);
+          yield Buffer.from([3, 0]);
+        }
+        return { sampleRate: 24000, chunks: chunks() };
+      }
+    }
+    const speech = new StreamingSpeech();
+    const { app, id } = await start(speech, 'anxious');
+    const health = HealthView.parse((await app.inject({ url: '/api/health' })).json());
+    expect(health.capabilities.streamingVoice).toBe(true);
+
+    const reply = TurnView.parse((await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?', { delivery: 'audio' }) })).json());
+    const audio = await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0?format=pcm` });
+    expect(audio.statusCode).toBe(200);
+    expect(audio.headers['content-type']).toBe('audio/pcm');
+    expect(audio.headers['x-sample-rate']).toBe('24000');
+    expect([...audio.rawPayload]).toEqual([1, 0, 2, 0, 3, 0]);
+    expect(speech.streamed).toEqual([reply.patient.segments[0]?.text]);
+    // Without the query the same endpoint still serves a complete WAV file.
+    expect((await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0` })).headers['content-type']).toBe('audio/wav');
+
+    // A voice that fails before any sound is an error the client can fall back from.
+    speech.fail = true;
+    const failed = await app.inject({ url: `/api/sessions/${id}/turns/${reply.turnId}/audio/0?format=pcm` });
+    expect(failed.statusCode).toBe(503);
+    expect(failed.json().error.code).toBe('speech_failed');
+  });
+
+  it('does not advertise streaming for a voice that cannot stream', async () => {
+    const app = buildApp({ cases, speech: new FakeSpeech() });
+    expect(HealthView.parse((await app.inject({ url: '/api/health' })).json()).capabilities.streamingVoice).toBe(false);
   });
 });

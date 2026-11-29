@@ -1,4 +1,5 @@
 import type {
+  EmotionLabel,
   EmotionState,
   ExamListItem,
   ExamReceipt,
@@ -16,14 +17,17 @@ import type {
   SummaryView,
   TurnRecord,
   TurnView,
+  ClinicalVisualEvent,
 } from '@vip/shared';
 import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './caseRepository';
 import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
 import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
+import { allowlistedExamination } from './examination';
 import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
-import { type ConversationLine, type RespondRequest, type RespondResult, type ResponderFact, type TurnHelpers, sanitizeInterpretation } from './llm';
+import { type ConversationLine, type ReplyStream, type RespondRequest, type RespondResult, type ResponderFact, type TurnHelpers, sanitizeInterpretation } from './llm';
 import { containsTerm, median, normalize, percentile } from './text';
 import { coachingTips } from './coaching';
+import { splitSentences } from './sentences';
 import { type ValidationContext, validateReply } from './validator';
 
 export class SessionError extends Error {
@@ -294,7 +298,12 @@ export class PatientSession {
 
     const context = this.interpretationContext();
     const ruleBased = this.interpreter.interpret(request.text, this.loaded, context);
-    if (helpers.responder) return this.runSingleCallTurn(request, helpers.responder, ruleBased, started, epoch);
+    // A bare acknowledgement ("okay", "I see", "thanks") needs no model: the patient's own short
+    // reply is ready at once, costs no API call, and its audio is already cached.
+    if (helpers.responder && isBackchannel(request.text, ruleBased)) {
+      return this.finishTurn(this.recordTurn(request, ruleBased, started, ['fast_path:backchannel']), request, started);
+    }
+    if (helpers.responder) return this.runSingleCallTurn(request, helpers.responder, ruleBased, started, epoch, helpers.prepareSpeech);
     let interpretation = ruleBased;
     const flags: string[] = [];
     if (helpers.interpreter) {
@@ -308,7 +317,8 @@ export class PatientSession {
     }
 
     const record = this.recordTurn(request, interpretation, started, flags);
-    if (helpers.phraser) {
+    // An examination reply stays as planned: its words have to match what the avatar shows.
+    if (helpers.phraser && !interpretation.examination) {
       const recent = this.recentLines(record.seq);
       const phraseRequest = {
         patientName: this.loaded.data.clinical.patient.name,
@@ -427,6 +437,7 @@ export class PatientSession {
         isQuestion: interpretation.isQuestion,
         injection: interpretation.injection,
         jargonTerms: interpretation.jargonTerms,
+        ...(interpretation.examination ? { examination: interpretation.examination } : {}),
       },
       emotion: { before, after: { ...update.after }, label: update.label, reasons: update.reasons },
       disclosure: {
@@ -469,12 +480,27 @@ export class PatientSession {
     ruleBased: Interpretation,
     started: number,
     epoch: number,
+    prepareSpeech?: TurnHelpers['prepareSpeech'],
   ): Promise<TurnRecord> {
     const flags: string[] = [];
-    const snapshot = this.responderFacts();
+    const snapshot = this.responderFacts(ruleBased.topics);
+    // Head start for the voice: the first finished sentence is sent for synthesis while the model
+    // writes the rest. It is spoken in the mood the patient was in when the student spoke; the
+    // mood this turn causes colours the voice from the next reply on.
+    const moodBefore = labelFor(this.emotion);
+    const stream: ReplyStream | undefined =
+      prepareSpeech && request.delivery === 'audio'
+        ? {
+            onSentence: (text, index) => {
+              // Only the first sentence: later ones are fetched while earlier ones are spoken, so
+              // preparing them here would waste a call whenever the student interrupts.
+              if (index === 0 && epoch === this.epoch) prepareSpeech(text, moodBefore);
+            },
+          }
+        : undefined;
     let result: RespondResult | undefined;
     try {
-      result = await responder.respond(this.respondRequest(request.text, snapshot));
+      result = await responder.respond(this.respondRequest(request.text, snapshot), stream);
     } catch {
       flags.push('llm_responder_failed');
     }
@@ -491,23 +517,45 @@ export class PatientSession {
           injection: Boolean(result.injection),
           jargonTerms: Array.isArray(result.jargonTerms) ? result.jargonTerms : [],
           followUp: false,
+          examination: allowlistedExamination(result.examination),
         },
         this.loaded,
         ruleBased,
       );
     }
+    if (result) interpretation = this.reconcileTopics(interpretation, ruleBased, request.text);
     const record = this.recordTurn(request, interpretation, started, flags);
-    // Attempts to break the role always get the scripted in-character reply.
-    if (result && !interpretation.injection) this.applyResponse(record, result, snapshot);
+    // Attempts to break the role always get the scripted in-character reply, and a fact the model
+    // was not given is told by the template.
+    // An examination reply is the engine's own: its words have to match what the avatar shows, and
+    // what is shown was authorised against the case, not against the model's wording.
+    const templateOnly = interpretation.topics.some((key) => this.withheld(key, snapshot));
+    if (interpretation.examination) record.validation.flags.push('examination:scripted_reply');
+    else if (result && !interpretation.injection && !templateOnly) this.applyResponse(record, result, snapshot);
     return this.finishTurn(record, request, started);
   }
 
+  /** Drops a topic the model guessed although its ambiguous wording rules it out ("drink" ... "water"). */
+  private reconcileTopics(interpretation: Interpretation, ruleBased: Interpretation, text: string): Interpretation {
+    const topics = interpretation.topics.filter((key) => {
+      const unless = this.loaded.topicByKey.get(key)?.ambiguousCues?.unless ?? [];
+      return ruleBased.topics.includes(key) || !unless.some((term) => containsTerm(text, term));
+    });
+    return { ...interpretation, topics };
+  }
+
+  /** True if the topic holds a fact that was kept from the model because it was not asked about. */
+  private withheld(topicKey: string, offered: Map<string, ResponderFact>): boolean {
+    return (this.loaded.rulesByTopic.get(topicKey) ?? []).some((rule) => rule.onlyWhenAsked && !offered.has(rule.factId));
+  }
+
   /** The facts the patient may use right now, keyed by id, in the wording the case allows. */
-  private responderFacts(): Map<string, ResponderFact> {
+  private responderFacts(askedTopics: readonly string[]): Map<string, ResponderFact> {
     const facts = new Map<string, ResponderFact>();
     for (const rule of this.loaded.data.interview.rules) {
       const id = rule.factId;
       if (isLocked(rule, this.emotion.trust)) continue;
+      if (rule.onlyWhenAsked && !rule.topics.some((key) => askedTopics.includes(key))) continue;
       const said = this.communicated.has(id);
       const vague = layFor(rule.vague, this.persona.id);
       if (!said && vague !== undefined && !this.hinted.has(id) && this.emotion.openness < this.disclosureConfig.skipVagueAtOpenness) {
@@ -568,7 +616,7 @@ export class PatientSession {
     }
     const usedSet = new Set(used);
     const unearned = this.loaded.data.interview.rules
-      .filter((rule) => !usedSet.has(rule.factId) && !this.communicated.has(rule.factId))
+      .filter((rule) => !usedSet.has(rule.factId) && (!this.communicated.has(rule.factId) || (rule.onlyWhenAsked && !offered.has(rule.factId))))
       .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
     const said = this.turns.filter((turn) => turn.seq < record.seq && turn.status !== 'cancelled').map((turn) => turn.patient.text);
     const found = validateReply(text, {
@@ -616,21 +664,7 @@ export class PatientSession {
       fallbackKind: LedgerSegment['kind'];
     },
   ): LedgerSegment[] {
-    const raw = text.split(/(?<=[.!?…])\s+/).map((sentence) => sentence.trim()).filter(Boolean);
-    const sentences: string[] = [];
-    let carry = '';
-    for (const sentence of raw) {
-      const joined = carry ? `${carry} ${sentence}` : sentence;
-      if (joined.split(/\s+/).length <= 2) carry = joined;
-      else {
-        sentences.push(joined);
-        carry = '';
-      }
-    }
-    if (carry) {
-      if (sentences.length > 0) sentences[sentences.length - 1] += ` ${carry}`;
-      else sentences.push(carry);
-    }
+    const sentences = splitSentences(text);
     const home = (id: string): number => {
       const terms = this.loaded.ruleByFactId.get(id)?.leakTerms ?? [];
       const found = sentences.findIndex((sentence) => terms.some((term) => containsTerm(sentence, term)));
@@ -862,7 +896,33 @@ export class PatientSession {
       emotion: turn.emotion.label,
       status: turn.status,
       audioAvailable: this.audioAvailable,
+      visuals: this.visualEvents(turn),
     };
+  }
+
+  /**
+   * What the avatar shows with a reply. Built only from segments that passed validation, and a
+   * gesture that expresses a fact is dropped unless that fact has been heard or is in that segment.
+   */
+  private visualEvents(turn: TurnRecord): ClinicalVisualEvent[] {
+    const events: ClinicalVisualEvent[] = [];
+    for (const segment of turn.patient.segments) {
+      const visual = segment.visual;
+      if (!visual || turn.status === 'cancelled') continue;
+      const needs = this.loaded.data.interview.examinations.find((item) => item.gesture !== undefined && item.gesture === visual.gesture)?.factId;
+      if (needs && !segment.factIds.includes(needs) && !this.communicated.has(needs)) continue;
+      events.push({
+        turnId: turn.turnId,
+        segmentIndex: segment.index,
+        trigger: 'segment-start',
+        ...(visual.camera ? { camera: visual.camera } : {}),
+        ...(visual.gesture ? { gesture: visual.gesture } : {}),
+        offsetMs: visual.gesture && visual.gesture !== 'rest' ? 150 : 0,
+        ...(visual.durationMs !== undefined ? { durationMs: visual.durationMs } : {}),
+        returnToPreviousView: visual.returnToPreviousView,
+      });
+    }
+    return events;
   }
 
   toSessionView(): SessionView {
@@ -1005,4 +1065,13 @@ export class PatientSession {
       tips,
     };
   }
+}
+
+const BACKCHANNELS = new Set(['ok', 'okay', 'alright', 'all right', 'i see', 'right', 'mm', 'mhm', 'mm hm', 'mm-hm', 'uh huh', 'uh-huh', 'got it', 'thanks', 'thank you', 'thank you very much', 'sure', 'understood', 'ok thanks', 'okay thanks', 'ok thank you', 'okay thank you', 'i understand']);
+
+/** A short listening noise that asks nothing and carries no content the patient must react to. */
+export function isBackchannel(text: string, ruleBased: Interpretation): boolean {
+  // "Okay?" or "Right?" asks something: that goes to the normal path.
+  if (text.includes('?') || ruleBased.topics.length > 0 || ruleBased.injection || ruleBased.invitation || ruleBased.followUp) return false;
+  return BACKCHANNELS.has(normalize(text).replace(/[.!,]+$/g, '').trim());
 }

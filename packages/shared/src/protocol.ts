@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DisclosureMode, EmotionLabel, EmotionState, FactCategory, StudentAct } from './case';
+import { ClinicalVisualEvent, ExaminationIntent, SegmentVisual } from './visual';
 
 /**
  * HTTP contract between apps/web and apps/api, plus the turn ledger.
@@ -44,7 +45,11 @@ export const HealthView = z.object({
     localTts: z.boolean(),
     /** Live Realtime voice is configured (requires OPENAI_API_KEY). */
     realtimeVoice: z.boolean(),
+    /** The patient's voice can be played while it is still being synthesised (`?format=pcm`). */
+    streamingVoice: z.boolean().default(false),
   }),
+  /** Length of an exam consultation, so the preparation screen can state it before the start. */
+  exam: z.object({ durationSec: z.number().int() }).optional(),
 });
 export type HealthView = z.infer<typeof HealthView>;
 
@@ -72,6 +77,8 @@ export const TurnView = z.object({
   status: TurnStatus,
   /** True when local speech audio can be fetched per segment for this turn. */
   audioAvailable: z.boolean(),
+  /** What the avatar shows with this reply (allowlisted ids only). Only validated segments carry any. */
+  visuals: z.array(ClinicalVisualEvent).default([]),
 });
 export type TurnView = z.infer<typeof TurnView>;
 
@@ -113,6 +120,8 @@ export const CreateSessionRequest = z
     purpose: Purpose.default('practice'),
     /** Name or candidate number, shown to the instructor. Required for exams. No account behind it. */
     candidate: z.string().trim().min(1).max(60).optional(),
+    /** Anonymous browser id. When present, the finished run is kept in the server-side history. */
+    learnerId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/).optional(),
   })
   .refine((body) => body.purpose !== 'exam' || body.candidate !== undefined, {
     message: 'A name or candidate number is required for an exam.',
@@ -180,6 +189,8 @@ export const LedgerSegment = z.object({
   /** Facts the student asked for but that were withheld (trust too low). */
   lockedFactIds: z.array(z.string()),
   heard: Heard,
+  /** What the avatar shows with this segment. Never present on a segment that failed validation. */
+  visual: SegmentVisual.optional(),
 });
 export type LedgerSegment = z.infer<typeof LedgerSegment>;
 
@@ -205,6 +216,8 @@ export const TurnRecord = z.object({
     isQuestion: z.boolean(),
     injection: z.boolean(),
     jargonTerms: z.array(z.string()),
+    /** The student asked the patient to show or do something. */
+    examination: ExaminationIntent.optional(),
   }),
   emotion: z.object({
     before: EmotionState,
@@ -360,3 +373,98 @@ export type ExamListItem = z.infer<typeof ExamListItem>;
 
 export const ExamList = z.object({ exams: z.array(ExamListItem) });
 export type ExamList = z.infer<typeof ExamList>;
+
+// ---- notes and run history -------------------------------------------------------------------
+
+/** A sticky note the student wrote during a consultation. Their own words, nothing clinical. */
+export const StickyNote = z.object({
+  id: z.string().min(1).max(64),
+  title: z.string().max(200).optional(),
+  text: z.string().max(4000),
+  color: z.enum(['yellow', 'pink', 'blue', 'green', 'orange']),
+  w: z.number().min(0).max(4000).optional(),
+  h: z.number().min(0).max(4000).optional(),
+  /** Top-left corner as a percentage of the board. */
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+});
+export type StickyNote = z.infer<typeof StickyNote>;
+
+export const MAX_STICKY_NOTES = 50;
+
+/** Optional body of `POST /sessions/:id/end`. */
+export const EndSessionRequest = z.object({ notes: z.array(StickyNote).max(MAX_STICKY_NOTES).default([]) });
+export type EndSessionRequest = z.infer<typeof EndSessionRequest>;
+
+/** One line of what was said, as far as the student heard it. */
+export const TranscriptLine = z.object({
+  role: z.enum(['student', 'patient']),
+  text: z.string(),
+  interrupted: z.boolean().default(false),
+});
+export type TranscriptLine = z.infer<typeof TranscriptLine>;
+
+/** Anonymous id a browser makes up for itself. It groups runs; it is not an account or a secret. */
+export const LearnerId = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+
+const runBase = {
+  /** The session id. */
+  id: z.string(),
+  endedAt: z.string(),
+  caseId: z.string(),
+  personaId: z.string(),
+  patientName: z.string(),
+  notes: z.array(StickyNote).default([]),
+};
+
+/** A finished practice consultation, as the student may see it again. */
+export const PracticeRun = z.object({
+  kind: z.literal('practice'),
+  ...runBase,
+  summary: SummaryView,
+  transcript: z.array(TranscriptLine).default([]),
+});
+export type PracticeRun = z.infer<typeof PracticeRun>;
+
+/** A finished exam, as the candidate may see it: the receipt only. Results stay with the instructor. */
+export const ExamRun = z.object({
+  kind: z.literal('exam'),
+  ...runBase,
+  persona: z.string(),
+  receipt: ExamReceipt,
+});
+export type ExamRun = z.infer<typeof ExamRun>;
+
+export const RunRecord = z.discriminatedUnion('kind', [PracticeRun, ExamRun]);
+export type RunRecord = z.infer<typeof RunRecord>;
+
+/** `GET /history`: this learner's runs, newest first. */
+export const RunList = z.object({ runs: z.array(RunRecord) });
+export type RunList = z.infer<typeof RunList>;
+
+/** One row of the instructor's history of all runs. */
+export const InstructorRunItem = z.object({
+  id: z.string(),
+  kind: z.enum(['practice', 'exam']),
+  endedAt: z.string(),
+  /** Shortened learner id, enough to tell learners apart. */
+  learner: z.string(),
+  caseId: z.string().default(''),
+  personaId: z.string().default(''),
+  /** Exams only. */
+  candidate: z.string().nullable(),
+  patientName: z.string(),
+  persona: z.string(),
+  turns: z.number().int(),
+  coverage: z.object({ found: z.number().int(), total: z.number().int() }),
+  notes: z.number().int(),
+  timedOut: z.boolean(),
+});
+export type InstructorRunItem = z.infer<typeof InstructorRunItem>;
+
+/** One stored run in full, for the instructor's side-by-side comparison. */
+export const InstructorRunDetail = z.object({ item: InstructorRunItem, run: RunRecord });
+export type InstructorRunDetail = z.infer<typeof InstructorRunDetail>;
+
+export const InstructorRunList = z.object({ runs: z.array(InstructorRunItem) });
+export type InstructorRunList = z.infer<typeof InstructorRunList>;
