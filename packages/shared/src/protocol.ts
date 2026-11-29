@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DisclosureMode, EmotionLabel, EmotionState, FactCategory, StudentAct } from './case';
+import { Difficulty, DisclosureMode, EmotionLabel, EmotionState, FactCategory, StudentAct } from './case';
 import { ClinicalVisualEvent, ExaminationIntent, SegmentVisual } from './visual';
 
 /**
@@ -58,7 +58,9 @@ export const CaseSummaryView = z.object({
   title: z.string(),
   setting: z.string(),
   patient: z.object({ name: z.string(), age: z.number(), sex: z.string() }),
-  personas: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })),
+  personas: z.array(z.object({ id: z.string(), label: z.string(), description: z.string(), difficulty: Difficulty.optional() })),
+  /** Same id: different people with the same medical history. */
+  historyId: z.string().optional(),
   reviewStatus: z.enum(['draft', 'reviewed']),
 });
 export type CaseSummaryView = z.infer<typeof CaseSummaryView>;

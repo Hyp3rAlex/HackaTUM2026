@@ -146,7 +146,11 @@ def build():
     # --- hair length: everything below ear level is drawn up towards it
     hair = parts["long01"]; hf = CFG.get("hair_length", 1.0); zc = 1.70
     cut = CFG.get("hair_cut")
-    if cut:
+    if CFG.get("bald"):
+        me = hair.data
+        bpy.data.objects.remove(hair, do_unlink=True); bpy.data.meshes.remove(me)
+        del parts["long01"]
+    elif cut:
         # A bob: everything below the cut height is removed and the ends turn in slightly.
         import bmesh
         bm = bmesh.new(); bm.from_mesh(hair.data)
@@ -183,7 +187,8 @@ def build():
     tint(mats["body"], CFG["skin_tint"])
     swap(mats["body"], ["elena_skin_color"], img(NAME + "_skin_color.png", "sRGB"))
     swap(mats["eyelashes01"], ["eyelashes01"], img(NAME + "_lash_color.png", "sRGB"))
-    swap(mats["long01"], ["elena_hair"], img(NAME + "_hair_color.png", "sRGB")); tint(mats["long01"], (0.92, 0.92, 0.92))
+    if "long01" in mats:
+        swap(mats["long01"], ["elena_hair"], img(NAME + "_hair_color.png", "sRGB")); tint(mats["long01"], (0.92, 0.92, 0.92))
     swap(mats["high-poly"], ["elena_eye"], img(NAME + "_eye_color.png", "sRGB"))
     swap(mats["eyebrow001"], ["elena_brow"], img(NAME + "_brow_color.png", "sRGB"))
     swap(mats["female_casualsuit02"], ["elena_top_color"], img(NAME + "_top_color.png", "sRGB"))

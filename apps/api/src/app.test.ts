@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ExamList, HealthView, InstructorRunList, InstructorView, RunList, SessionView, SummaryView, TurnView } from '@vip/shared';
+import { type CaseSummaryView, ExamList, HealthView, InstructorRunList, InstructorView, RunList, SessionView, SummaryView, TurnView } from '@vip/shared';
 import { describe, expect, it } from 'vitest';
 import { buildApp, personaLines } from './app';
 import { loadCases } from './cases';
@@ -55,8 +55,29 @@ describe('api', () => {
   it('hides unlisted cases from students but can still start them by id', async () => {
     const app = buildApp({ cases, speech: new NoSpeech() });
     const listed = (await app.inject({ url: '/api/cases' })).json().cases.map((c: { caseId: string }) => c.caseId);
-    expect(listed).toEqual(['headache-primock-06', 'headache-primock-06b-daniela', 'headache-primock-06c-lucia']);
+    expect(listed).toEqual(['chest-pain-01b-marek', 'chest-pain-01c-stefan', 'chest-pain-01d-viktor', 'headache-primock-06', 'headache-primock-06b-daniela', 'headache-primock-06c-lucia']);
     const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'chest-pain-01', personaId: 'downplayer' } });
+    expect(created.statusCode).toBe(201);
+  });
+
+  it('lists one personality per patient with its difficulty, and links patients with the same history', async () => {
+    const app = buildApp({ cases, speech: new NoSpeech() });
+    const listed: CaseSummaryView[] = (await app.inject({ url: '/api/cases' })).json().cases;
+    const choices = listed.flatMap((item) => item.personas.map((persona) => [item.patient.name, persona.id, persona.difficulty]));
+    expect(choices).toEqual([
+      ['Marek Nowak', 'worrier_marek', 'easy'],
+      ['Stefan Brandt', 'plain_stefan', 'medium'],
+      ['Viktor Hartmann', 'downplayer_viktor', 'hard'],
+      ['Elena Ruiz', 'elena', 'easy'],
+      ['Daniela Weber', 'challenger', 'hard'],
+      ['Lucia Ferri', 'rambler', 'medium'],
+    ]);
+    expect(new Set(listed.map((item) => item.historyId))).toEqual(new Set(['chest-pain-01', 'headache-primock-06']));
+    // The setup screen tells its cards apart by personality id.
+    const ids = [...cases.values()].flatMap((item) => item.data.interview.personas.map((persona) => persona.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    // The hidden minimizer can still be started.
+    const created = await app.inject({ method: 'POST', url: '/api/sessions', payload: { caseId: 'headache-primock-06', personaId: 'minimizer' } });
     expect(created.statusCode).toBe(201);
   });
 

@@ -166,10 +166,17 @@ const delta = z.object({
   openness: z.number().optional(),
 });
 
+export const Difficulty = z.enum(['easy', 'medium', 'hard']);
+export type Difficulty = z.infer<typeof Difficulty>;
+
 export const Persona = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]*$/),
   label: z.string(),
   description: z.string(),
+  /** How hard this person is to interview. Shown in practice only, never in exams. */
+  difficulty: Difficulty.optional(),
+  /** False keeps the personality out of the student's list (it still loads, e.g. for tests). */
+  listed: z.boolean().default(true),
   start: EmotionState,
   /** Per-act multipliers applied on top of the global emotion weights. */
   multipliers: z.record(z.string(), delta).default({}),
@@ -254,6 +261,8 @@ export const VipCase = z.object({
   interview: InterviewProfile,
   /** False keeps the case out of the student's case list (it still loads, e.g. for tests). */
   listed: z.boolean().default(true),
+  /** Cases with the same id are different people with the same medical history. */
+  historyId: z.string().optional(),
 });
 export type VipCase = z.infer<typeof VipCase>;
 

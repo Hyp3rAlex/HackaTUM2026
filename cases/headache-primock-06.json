@@ -1,5 +1,6 @@
 {
   "listed": true,
+  "historyId": "headache-primock-06",
   "clinical": {
     "schemaVersion": 1,
     "caseId": "headache-primock-06",
@@ -1454,6 +1455,7 @@
         "id": "elena",
         "label": "The worrier",
         "description": "Expressive and anxious. Practise reassurance and responding to patient concerns.",
+        "difficulty": "easy",
         "start": {
           "trust": 0.45,
           "anxiety": 0.65,
@@ -1543,6 +1545,7 @@
         "id": "minimizer",
         "label": "The minimizer",
         "description": "Reserved and hesitant. Practise building rapport and uncovering withheld information.",
+        "listed": false,
         "start": {
           "trust": 0.3,
           "anxiety": 0.45,

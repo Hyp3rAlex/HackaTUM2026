@@ -13,8 +13,12 @@ const VARIANTS = {
   daniela: { hair: [[0.26, 0.19, 0.11], [0.80, 0.66, 0.44]], iris: [0.50, 0.66, 0.82], irisGain: 1.25, brow: [1.0, 0.82, 0.6], browAlpha: 0.8, top: [0.19, 0.26, 0.37], lips: [0.74, 0.40, 0.42], lipMix: 0.5, blush: 0.9 },
   // Lucia Ferri: copper-auburn hair, hazel-green eyes, burgundy top.
   lucia: { hair: [[0.11, 0.045, 0.03], [0.44, 0.2, 0.115]], iris: [0.60, 0.62, 0.34], irisGain: 1.1, brow: [0.45, 0.29, 0.22], browAlpha: 0.85, top: [0.40, 0.14, 0.18], lips: [0.68, 0.27, 0.30], lipMix: 0.52, blush: 1.2 },
-  // Male test character: short dark hair, brown eyes, heavier brows, beard shadow, no lip colour, grey-green top.
-  male: { hair: [[0.05, 0.04, 0.035], [0.30, 0.24, 0.2]], iris: [0.62, 0.5, 0.4], irisGain: 0.85, brow: [0.34, 0.28, 0.25], browAlpha: 1.7, top: [0.22, 0.27, 0.24], lips: [0.6, 0.4, 0.38], lipMix: 0, blush: 0, lash: 1.0, beard: 0.22 },
+  // Marek Nowak, 52: short dark hair going grey, brown eyes, grey-green T-shirt.
+  marek: { hair: [[0.07, 0.06, 0.055], [0.42, 0.39, 0.36]], iris: [0.62, 0.5, 0.4], irisGain: 0.85, brow: [0.36, 0.31, 0.28], browAlpha: 1.6, top: [0.22, 0.27, 0.24], lips: [0, 0, 0], lipMix: 0, blush: 0, lash: 1.0, beard: 0.2 },
+  // Stefan Brandt, 58: bald, blue eyes, heavier beard shadow, navy shirt with pale stripes over dark lower pieces.
+  stefan: { hair: [[0.2, 0.18, 0.16], [0.5, 0.47, 0.44]], iris: [0.46, 0.6, 0.74], irisGain: 1.15, brow: [0.5, 0.44, 0.38], browAlpha: 1.5, top: [0.13, 0.18, 0.3], topStripe: { color: [0.62, 0.66, 0.7], period: 96, width: 20 }, topLower: [0.1, 0.11, 0.13], lips: [0, 0, 0], lipMix: 0, blush: 0.6, lash: 1.0, beard: 0.3 },
+  // Viktor Hartmann, 63: cropped grey hair, grey-green eyes, ochre shirt with brown lower pieces.
+  viktor: { hair: [[0.3, 0.3, 0.3], [0.82, 0.82, 0.8]], iris: [0.52, 0.6, 0.5], irisGain: 1.0, brow: [0.75, 0.73, 0.7], browAlpha: 1.5, top: [0.5, 0.36, 0.13], topLower: [0.2, 0.14, 0.1], lips: [0, 0, 0], lipMix: 0, blush: 0.3, lash: 1.0, beard: 0.18 },
 };
 
 async function variant(name, v) {
@@ -61,8 +65,13 @@ async function variant(name, v) {
   }
   { const N = 2048; const px = await raw(find(/top_diffuse/), N, 3); const o = Buffer.alloc(N * N * 3); let mean = 0;
     for (let i = 0; i < N * N; i++) mean += lum(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]); mean /= N * N;
-    for (let i = 0; i < N * N; i++) { const k = Math.pow(lum(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]) / mean, 1.25); for (let c = 0; c < 3; c++) o[i * 3 + c] = Math.max(0, Math.min(255, Math.round(k * v.top[c] * 255))); }
+    for (let i = 0; i < N * N; i++) { const k = Math.pow(lum(px[i * 3], px[i * 3 + 1], px[i * 3 + 2]) / mean, 1.25); const y = Math.floor(i / N); let col = v.top;
+      // The upper part of the layout holds the two large body panels: a second colour below it and
+      // optional stripes on the panels give a different garment look on the same mesh.
+      if (v.topLower && y > N * 0.42) col = v.topLower;
+      else if (v.topStripe && y % v.topStripe.period < v.topStripe.width) col = v.topStripe.color;
+      for (let c = 0; c < 3; c++) o[i * 3 + c] = Math.max(0, Math.min(255, Math.round(k * col[c] * 255))); }
     await save(o, N, 3, `${name}_top_color.png`);
   }
 }
-(async () => { fs.mkdirSync(out, { recursive: true }); for (const [name, v] of Object.entries(VARIANTS)) await variant(name, v); console.log(fs.readdirSync(out).filter((f) => /^(daniela|lucia)_/.test(f)).join(' ')); })();
+(async () => { fs.mkdirSync(out, { recursive: true }); for (const [name, v] of Object.entries(VARIANTS)) await variant(name, v); console.log(fs.readdirSync(out).filter((f) => new RegExp(`^(${Object.keys(VARIANTS).join('|')})_`).test(f)).length, 'files'); })();

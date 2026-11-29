@@ -190,7 +190,7 @@ const HEADACHE_STYLES: Record<string, Style> = {
   },
 };
 
-const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
+const STYLES_BY_CASE: Record<string, Record<string, Style>> = { 'chest-pain-01': STYLES, 'chest-pain-01b-marek': STYLES, 'chest-pain-01c-stefan': STYLES, 'chest-pain-01d-viktor': STYLES, 'headache-primock-06': HEADACHE_STYLES, 'headache-primock-06b-daniela': HEADACHE_STYLES, 'headache-primock-06c-lucia': HEADACHE_STYLES };
 const OFF_CASE_BY_CASE: Record<string, Block[]> = { 'headache-primock-06': HEADACHE_OFF_CASE, 'headache-primock-06b-daniela': HEADACHE_OFF_CASE, 'headache-primock-06c-lucia': HEADACHE_OFF_CASE };
 
 // ---- run ---------------------------------------------------------------------------------------

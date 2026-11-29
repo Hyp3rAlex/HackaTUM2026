@@ -211,7 +211,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   }));
 
   app.get('/api/cases', async () => ({
-    cases: [...deps.cases.values()].filter((loaded) => loaded.data.listed || deps.listHiddenCases).map(toCaseSummaryView),
+    cases: [...deps.cases.values()].filter((loaded) => loaded.data.listed || deps.listHiddenCases).map((loaded) => toCaseSummaryView(loaded, deps.listHiddenCases)),
   }));
 
   app.post('/api/sessions', async (request, reply) => {
