@@ -129,9 +129,12 @@ const DEFAULT_LIP_SYNC_LEAD_MS = 100;
  */
 const MOUTH_ANTICIPATION_S = 0.03;
 /** Jaw opening at full loudness, on top of the mouth shape. */
-const JAW_OPEN_MAX = 0.2;
-/** The detector's mouth shapes read a little small on these models. */
-const VISEME_GAIN = 1.15;
+const JAW_OPEN_MAX = 0.11;
+/**
+ * Strength of the detector's mouth shapes. Together with the jaw, 1.15 looked exaggerated in a
+ * consultation; conversational speech moves the mouth less than the shapes' full range.
+ */
+const VISEME_GAIN = 0.85;
 /** Streamed speech is scheduled in pieces of about this length. */
 const PCM_PIECE_S = 0.06;
 const PCM_START_SLACK_S = 0.03;
