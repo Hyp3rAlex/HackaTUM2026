@@ -884,10 +884,6 @@
     order: 2;
   }
 
-  .setup-card--persona.setup-card--own-row .setup-card-mark {
-    order: 3;
-    margin: 0 0 0 var(--space-2);
-  }
 }
 
 /* Heading for the cards that follow it, inside the grid. */
@@ -914,6 +910,12 @@
 
 .setup-card--persona > .status-badge {
   align-self: center;
+}
+
+/* No radio mark on the patient cards: the selected card is shown by its border and tint. The card
+   keeps its radio role, so keyboard and screen readers work as before. */
+.setup-card--persona .setup-card-mark {
+  display: none;
 }
 
 .setup-card--persona .setup-card-body {
