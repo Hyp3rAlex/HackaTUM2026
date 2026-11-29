@@ -841,14 +841,7 @@
           "chills",
           "hot and cold"
         ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "fever",
-            "temperature",
-            "chills"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "neck",
@@ -860,54 +853,17 @@
           "chin to",
           "bend your head"
         ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "neck"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "rash",
         "label": "Rash",
         "cues": [
           "rash",
+          "spots",
           "skin"
         ],
-        "expands": [],
-        "ambiguousCues": {
-          "cues": [
-            "spots"
-          ],
-          "unless": [
-            "vision",
-            "eyes",
-            "see",
-            "eyesight"
-          ]
-        },
-        "scripted": {
-          "guardTerms": [
-            "rash"
-          ]
-        }
-      },
-      {
-        "key": "warning",
-        "label": "Warning signs beforehand",
-        "cues": [
-          "warning",
-          "before the headache",
-          "before the pain",
-          "which came first",
-          "what came first"
-        ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "warning"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "wellbeing",
@@ -1451,15 +1407,6 @@
         ],
         "lay": {
           "default": "Water? I don't keep track of that, honestly. Why, do you think that matters?"
-        }
-      },
-      {
-        "id": "bio_warning",
-        "topics": [
-          "warning"
-        ],
-        "lay": {
-          "default": "I couldn't tell you what came first. Is that important?"
         }
       }
     ],

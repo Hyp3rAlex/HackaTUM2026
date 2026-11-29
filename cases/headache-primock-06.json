@@ -840,14 +840,7 @@
           "chills",
           "hot and cold"
         ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "fever",
-            "temperature",
-            "chills"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "neck",
@@ -859,54 +852,17 @@
           "chin to",
           "bend your head"
         ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "neck"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "rash",
         "label": "Rash",
         "cues": [
           "rash",
+          "spots",
           "skin"
         ],
-        "expands": [],
-        "ambiguousCues": {
-          "cues": [
-            "spots"
-          ],
-          "unless": [
-            "vision",
-            "eyes",
-            "see",
-            "eyesight"
-          ]
-        },
-        "scripted": {
-          "guardTerms": [
-            "rash"
-          ]
-        }
-      },
-      {
-        "key": "warning",
-        "label": "Warning signs beforehand",
-        "cues": [
-          "warning",
-          "before the headache",
-          "before the pain",
-          "which came first",
-          "what came first"
-        ],
-        "expands": [],
-        "scripted": {
-          "guardTerms": [
-            "warning"
-          ]
-        }
+        "expands": []
       },
       {
         "key": "wellbeing",
@@ -1490,16 +1446,6 @@
         "lay": {
           "default": "Water? I'm not sure, I don't really count. Does that matter?",
           "minimizer": "I don't know. I don't count."
-        }
-      },
-      {
-        "id": "bio_warning",
-        "topics": [
-          "warning"
-        ],
-        "lay": {
-          "default": "I'm not sure what came first, to be honest.",
-          "minimizer": "I don't know what came first."
         }
       }
     ],

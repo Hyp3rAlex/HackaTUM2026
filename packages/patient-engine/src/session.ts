@@ -520,22 +520,20 @@ export class PatientSession {
     }
     if (result) interpretation = this.reconcileTopics(interpretation, ruleBased, request.text);
     const record = this.recordTurn(request, interpretation, started, flags);
-    // Attempts to break the role always get the scripted in-character reply, red-flag questions the
-    // case's own wording, and a fact the model was not given is told by the template.
-    const templateOnly = interpretation.topics.some((key) => this.loaded.topicByKey.get(key)?.scripted || this.withheld(key, snapshot));
+    // Attempts to break the role always get the scripted in-character reply, and a fact the model
+    // was not given is told by the template.
+    const templateOnly = interpretation.topics.some((key) => this.withheld(key, snapshot));
     if (result && !interpretation.injection && !templateOnly) this.applyResponse(record, result, snapshot);
     return this.finishTurn(record, request, started);
   }
 
-  /** Red-flag topics the rules found always count and come first; ambiguous ones the rules ruled out do not. */
+  /** Drops a topic the model guessed although its ambiguous wording rules it out ("drink" ... "water"). */
   private reconcileTopics(interpretation: Interpretation, ruleBased: Interpretation, text: string): Interpretation {
-    const scripted = [...ruleBased.topics, ...interpretation.topics].filter((key) => this.loaded.topicByKey.get(key)?.scripted);
-    const others = interpretation.topics.filter((key) => {
+    const topics = interpretation.topics.filter((key) => {
       const unless = this.loaded.topicByKey.get(key)?.ambiguousCues?.unless ?? [];
       return ruleBased.topics.includes(key) || !unless.some((term) => containsTerm(text, term));
     });
-    const topics = [...new Set([...scripted, ...others])];
-    return { ...interpretation, topics, isQuestion: interpretation.isQuestion || topics.length > 0 };
+    return { ...interpretation, topics };
   }
 
   /** True if the topic holds a fact that was kept from the model because it was not asked about. */
@@ -612,11 +610,10 @@ export class PatientSession {
     const unearned = this.loaded.data.interview.rules
       .filter((rule) => !usedSet.has(rule.factId) && (!this.communicated.has(rule.factId) || (rule.onlyWhenAsked && !offered.has(rule.factId))))
       .map((rule) => ({ factId: rule.factId, leakTerms: rule.leakTerms }));
-    const guarded = this.loaded.data.interview.topics.flatMap((topic) => (topic.scripted ? [{ factId: `red_flag_${topic.key}`, leakTerms: topic.scripted.guardTerms }] : []));
     const said = this.turns.filter((turn) => turn.seq < record.seq && turn.status !== 'cancelled').map((turn) => turn.patient.text);
     const found = validateReply(text, {
       forbiddenTerms: this.loaded.data.interview.forbiddenTerms,
-      protectedFacts: [...unearned, ...guarded],
+      protectedFacts: unearned,
       authorizedTexts: [...used.map((id) => offered.get(id)?.text ?? ''), ...this.backstoryLines(), ...said],
       maxWords: this.limits.maxReplyWords,
     });

@@ -125,12 +125,6 @@ export const Topic = z.object({
   expands: z.array(z.string()).default([]),
   /** Cues that mean this topic unless one of the `unless` terms is also there ("drink" ... "water"). */
   ambiguousCues: z.object({ cues: z.array(z.string().min(2)).min(1), unless: z.array(z.string().min(2)).min(1) }).optional(),
-  /**
-   * Red-flag topic the case has no finding for: always answered with the case's own wording
-   * ("I haven't checked"). A model reply is never used when it is asked about, nor when the reply
-   * mentions one of `guardTerms`, so a model cannot invent a reassuring "no".
-   */
-  scripted: z.object({ guardTerms: z.array(z.string().min(2)).min(1) }).optional(),
 });
 export type Topic = z.infer<typeof Topic>;
 
