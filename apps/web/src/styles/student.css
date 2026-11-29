@@ -337,6 +337,12 @@
   stroke: var(--surface);
 }
 
+.dash-hero-art-ring-white {
+  fill: var(--brand);
+  stroke: var(--surface);
+  stroke-width: 4;
+}
+
 .dash-hero-art-dot-white {
   fill: var(--surface);
 }

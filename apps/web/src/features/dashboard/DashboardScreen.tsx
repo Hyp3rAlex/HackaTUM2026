@@ -164,11 +164,14 @@ function HeroArtwork() {
       <rect className="dash-hero-art-blue" x="48" y="80" width="24" height="46" rx="12" />
       <path className="dash-hero-art-line" d="M36 110 C36 146 84 146 84 110 M60 138 V156 M46 158 H74" />
 
-      {/* overlap: stethoscope, kept clear of the lens edges */}
-      <path className="dash-hero-art-line dash-hero-art-line--white" d="M168 84 V96 C168 113 192 113 192 96 V84 M180 110 V126 C180 150 200 150 200 136" />
-      <circle className="dash-hero-art-dot-white" cx="168" cy="82" r="3.5" />
-      <circle className="dash-hero-art-dot-white" cx="192" cy="82" r="3.5" />
-      <circle className="dash-hero-art-dot-white" cx="200" cy="131" r="7" />
+      {/* overlap: stethoscope, its bounding box centred on the lens (180, 120) */}
+      <path
+        className="dash-hero-art-line dash-hero-art-line--white"
+        d="M160 91 V107 A14 14 0 0 0 188 107 V91 M174 121 V137 C174 153 198 153 198 137 V132"
+      />
+      <circle className="dash-hero-art-dot-white" cx="160" cy="88" r="3.5" />
+      <circle className="dash-hero-art-dot-white" cx="188" cy="88" r="3.5" />
+      <circle className="dash-hero-art-ring-white" cx="198" cy="125" r="7" />
 
       {/* right: the patient, as the classic default profile silhouette, inside the right-only part */}
       <circle className="dash-hero-art-blue" cx="280" cy="94" r="18" />
