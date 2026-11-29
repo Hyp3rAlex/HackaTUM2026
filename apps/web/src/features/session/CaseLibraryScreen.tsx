@@ -90,11 +90,6 @@ function CaseGroup({ items }: { items: CaseSummaryView[] }) {
           <h2 className="case-entry-name">Same medical case, {items.length} personalities</h2>
           <p className="case-entry-setting">{first.setting}</p>
         </div>
-        {items.some((item) => item.reviewStatus === 'draft') ? (
-          <StatusBadge tone="warning" icon="info">
-            Synthetic · pending medical review
-          </StatusBadge>
-        ) : null}
       </header>
       <ul className="case-group-people">
         {items.map((item) => {
@@ -138,16 +133,14 @@ function CaseEntry({ item }: { item: CaseSummaryView }) {
           {name}, {age}
         </h2>
         <p className="case-entry-setting">{item.setting}</p>
-        {item.reviewStatus === 'draft' ? (
-          <StatusBadge tone="warning" icon="info">
-            Synthetic · pending medical review
-          </StatusBadge>
-        ) : null}
         <div className="case-entry-personas">
-          <span className="case-entry-label">
-            <Icon name="users" size={16} />
-            {count} {count === 1 ? 'personality' : 'personalities'}
-          </span>
+          {/* The count only says something when there is a choice. */}
+          {count > 1 ? (
+            <span className="case-entry-label">
+              <Icon name="users" size={16} />
+              {count} personalities
+            </span>
+          ) : null}
           <ul className="tag-list">
             {item.personas.map((persona) => (
               <li key={persona.id} className="tag">

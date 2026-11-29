@@ -1,15 +1,32 @@
 import { useState } from 'react';
 import { humanise } from '../../app/labels';
 import { setupHref } from '../../app/useHashRoute';
-import { Dialog, EmptyState, Icon, ProgressBar, ProgressRing, SectionHeader } from '../../ui';
+import { Accordion, Dialog, EmptyState, Icon, ProgressBar, ProgressRing, SectionHeader } from '../../ui';
 import { CoverageChart } from './CoverageChart';
 import { NextStep } from './NextStep';
 import { SessionList } from './SessionList';
 import { describeTrend, formatPercent } from './format';
 import { ExamRunList } from './ExamRunList';
-import { type ProgressStats, computeStats, practiceHistory, useExamRuns, useHistorySource, usePracticeHistory } from './history';
+import { type PracticeRecord, type ProgressStats, computeStats, practiceHistory, useExamRuns, useHistorySource, usePracticeHistory } from './history';
 
-const TOPIC_LIMIT = 8;
+const TOPIC_LIMIT = 14;
+
+/** Past consultations by calendar day, newest day first, in the order they were given. */
+export function groupByDay(records: readonly PracticeRecord[]): { key: string; label: string; records: PracticeRecord[] }[] {
+  const days = new Map<string, PracticeRecord[]>();
+  for (const record of records) {
+    const date = new Date(record.endedAt);
+    const key = Number.isNaN(date.getTime()) ? 'unknown' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    days.set(key, [...(days.get(key) ?? []), record]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
+    .map(([key, list]) => {
+      const date = new Date(list[0]?.endedAt ?? '');
+      const label = key === 'unknown' ? 'Date unknown' : date.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return { key, label, records: list };
+    });
+}
 
 export function ProgressScreen() {
   const history = usePracticeHistory();
@@ -100,9 +117,25 @@ export function ProgressScreen() {
             <h2 id="prog-sessions-title" className="stu-heading">
               Past consultations
             </h2>
-            <div className="card stu-flush">
-              {history.length > 0 ? <SessionList records={history} repeat /> : <p className="muted history-none">No practice consultations stored.</p>}
-            </div>
+            {history.length > 0 ? (
+              <div className="prog-days">
+                {groupByDay(history).map((day, index) => (
+                  <Accordion
+                    key={day.key}
+                    title={day.label}
+                    meta={`${day.records.length} ${day.records.length === 1 ? 'consultation' : 'consultations'}`}
+                    defaultOpen={index === 0}
+                    data-testid="history-day"
+                  >
+                    <SessionList records={day.records} repeat />
+                  </Accordion>
+                ))}
+              </div>
+            ) : (
+              <div className="card stu-flush">
+                <p className="muted history-none">No practice consultations stored.</p>
+              </div>
+            )}
           </section>
 
           {exams.length > 0 ? (
@@ -214,7 +247,7 @@ function Behaviours({ stats }: { stats: ProgressStats }) {
 function TopicList({ id, title, hint, topics, empty }: { id: string; title: string; hint: string; topics: { topic: string; count: number }[]; empty: string }) {
   const shown = topics.slice(0, TOPIC_LIMIT);
   return (
-    <section className="prog-topic-block" aria-labelledby={id}>
+    <section className="card prog-topic-block" aria-labelledby={id}>
       <h2 id={id} className="stu-heading">
         {title}
       </h2>
@@ -225,11 +258,15 @@ function TopicList({ id, title, hint, topics, empty }: { id: string; title: stri
           {empty}
         </p>
       ) : (
-        <ul className="prog-topic-list">
+        <ul className="prog-topic-chips">
           {shown.map(({ topic, count }) => (
             <li key={topic}>
-              <span>{topic}</span>
-              <span className="prog-topic-count">{count === 1 ? 'once' : `${count} times`}</span>
+              {topic}
+              {count > 1 ? (
+                <span className="prog-topic-count" aria-label={`${count} times`}>
+                  {count}×
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>
