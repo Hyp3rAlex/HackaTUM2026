@@ -1,6 +1,6 @@
 # Sentia
 
-try me out:
+Try me out:
 Sentia live demo (Chrome or Edge, with sound): https://compilation-quarters-receipt-accept.trycloudflare.com. Choose a patient under Practice and talk by voice or text. Please don't enter real patient data.
 
 demo-video:
