@@ -166,7 +166,7 @@ for (const purpose of ['practice', 'exam'] as const) {
       // The cards a student sees: the test server also lists hidden cases and personalities.
       await page.route('**/api/cases', async (route) => {
         const body = await (await route.fetch()).json();
-        const cases = body.cases.filter((item: { caseId: string }) => item.caseId !== 'chest-pain-01');
+        const cases = body.cases.filter((item: { historyId?: string }) => item.historyId === 'headache-primock-06');
         for (const item of cases) item.personas = item.personas.filter((persona: { id: string }) => persona.id !== 'minimizer');
         await route.fulfill({ json: { cases } });
       });
