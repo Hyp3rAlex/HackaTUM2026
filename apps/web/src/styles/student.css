@@ -842,10 +842,6 @@
   gap: var(--space-3);
 }
 
-.setup[data-purpose='exam'] .setup-brief {
-  border-top: 3px solid var(--brand-ink);
-}
-
 .setup-facts {
   margin: 0;
   border-top: 1px solid var(--border);
