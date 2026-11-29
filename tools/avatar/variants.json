@@ -1,0 +1,628 @@
+{
+  "daniela": {
+    "name": "daniela",
+    "face": {
+      "$md-$as-$fe-$yn": -0.33,
+      "$md-$as-$fe-old": -0.016,
+      "$md-$ca-$fe-$yn": 0.33,
+      "$md-$ca-$fe-old": -0.084,
+      "$md-$af-$fe-$yn": -0.044,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": 0.105,
+      "$md-universal-$fe-old-$av$mu-$av$wg": -0.105
+    },
+    "bake": {
+      "browOuterUpLeft": 0.3,
+      "browOuterUpRight": 0.3,
+      "mouthSmileLeft": 0.1,
+      "mouthSmileRight": 0.1
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.625,
+          1.685
+        ],
+        "amount": -0.12
+      },
+      {
+        "type": "width",
+        "z": [
+          1.68,
+          1.712,
+          1.745
+        ],
+        "amount": 0.035
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": -0.16,
+        "xmax": 0.032
+      },
+      {
+        "type": "up",
+        "z": [
+          1.585,
+          1.597,
+          1.63
+        ],
+        "amount": 0.004
+      }
+    ],
+    "hair_cut": 1.595,
+    "skin_tint": [
+      0.92,
+      0.81,
+      0.77
+    ]
+  },
+  "lucia": {
+    "name": "lucia",
+    "face": {
+      "$md-$as-$fe-$yn": 0.17,
+      "$md-$ca-$fe-$yn": -0.41,
+      "$md-$ca-$fe-old": -0.084,
+      "$md-$af-$fe-$yn": 0.26,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": 0.105,
+      "$md-universal-$fe-old-$av$mu-$av$wg": -0.105
+    },
+    "bake": {
+      "cheekPuff": 0.1,
+      "mouthPucker": 0.12,
+      "mouthSmileLeft": 0.12,
+      "mouthSmileRight": 0.12,
+      "browOuterUpLeft": 0.2,
+      "browOuterUpRight": 0.2
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.63,
+          1.67,
+          1.725
+        ],
+        "amount": 0.025
+      },
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.61,
+          1.65
+        ],
+        "amount": -0.05
+      }
+    ],
+    "hair_length": 0.8,
+    "skin_tint": [
+      0.7,
+      0.56,
+      0.47
+    ]
+  },
+  "marek": {
+    "name": "marek",
+    "face": {
+      "$md-$ca-$fe-old": 0.3,
+      "$md-$ca-$fe-$yn": -0.3,
+      "$md-universal-$fe-old-$av$mu-$av$wg": 0.3,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": -0.3
+    },
+    "bake": {
+      "browDownLeft": 0.3,
+      "browDownRight": 0.3,
+      "mouthPressLeft": 0.25,
+      "mouthPressRight": 0.25
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.63,
+          1.7
+        ],
+        "amount": 0.1
+      },
+      {
+        "type": "up",
+        "z": [
+          1.58,
+          1.597,
+          1.635
+        ],
+        "amount": -0.006
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.585,
+          1.6,
+          1.635
+        ],
+        "amount": 0.004
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.745,
+          1.765,
+          1.785
+        ],
+        "amount": 0.004
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": 0.14,
+        "xmax": 0.035
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.67,
+          1.695,
+          1.72
+        ],
+        "amount": 0.003,
+        "xmax": 0.03
+      }
+    ],
+    "torso": [
+      {
+        "type": "girth",
+        "z": [
+          1.49,
+          1.555,
+          1.615
+        ],
+        "amount": 0.13,
+        "centre_y": -0.01
+      },
+      {
+        "type": "girth",
+        "z": [
+          1.08,
+          1.2,
+          1.32
+        ],
+        "amount": 0.08,
+        "xmax": 0.26
+      },
+      {
+        "type": "girth",
+        "z": [
+          0.86,
+          1.0,
+          1.1
+        ],
+        "amount": -0.09,
+        "xmax": 0.3
+      },
+      {
+        "type": "chest",
+        "z": [
+          1.24,
+          1.35,
+          1.46
+        ],
+        "amount": 0.75,
+        "line": -0.125,
+        "xmax": 0.19
+      },
+      {
+        "type": "chest",
+        "z": [
+          0.98,
+          1.16,
+          1.32
+        ],
+        "amount": 0.7,
+        "line": -0.13,
+        "xmax": 0.2
+      }
+    ],
+    "hair_cut": 1.715,
+    "skin_tint": [
+      0.8,
+      0.68,
+      0.6
+    ]
+  },
+  "stefan": {
+    "name": "stefan",
+    "face": {
+      "$md-$ca-$fe-old": 0.5,
+      "$md-$ca-$fe-$yn": -0.5,
+      "$md-universal-$fe-old-$av$mu-$av$wg": 0.5,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": -0.5
+    },
+    "bake": {
+      "browDownLeft": 0.3,
+      "browDownRight": 0.3,
+      "mouthPressLeft": 0.25,
+      "mouthPressRight": 0.25
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.63,
+          1.7
+        ],
+        "amount": 0.16
+      },
+      {
+        "type": "up",
+        "z": [
+          1.58,
+          1.597,
+          1.635
+        ],
+        "amount": -0.003
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.745,
+          1.765,
+          1.785
+        ],
+        "amount": 0.005
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": 0.22,
+        "xmax": 0.035
+      },
+      {
+        "type": "width",
+        "z": [
+          1.63,
+          1.67,
+          1.72
+        ],
+        "amount": 0.04
+      }
+    ],
+    "torso": [
+      {
+        "type": "girth",
+        "z": [
+          1.49,
+          1.555,
+          1.615
+        ],
+        "amount": 0.2,
+        "centre_y": -0.01
+      },
+      {
+        "type": "girth",
+        "z": [
+          1.02,
+          1.18,
+          1.34
+        ],
+        "amount": 0.2,
+        "xmax": 0.27
+      },
+      {
+        "type": "chest",
+        "z": [
+          1.24,
+          1.35,
+          1.46
+        ],
+        "amount": 0.75,
+        "line": -0.125,
+        "xmax": 0.19
+      },
+      {
+        "type": "chest",
+        "z": [
+          0.98,
+          1.16,
+          1.32
+        ],
+        "amount": 0.35,
+        "line": -0.13,
+        "xmax": 0.2
+      }
+    ],
+    "skin_tint": [
+      0.86,
+      0.72,
+      0.66
+    ],
+    "bald": true
+  },
+  "viktor": {
+    "name": "viktor",
+    "face": {
+      "$md-$ca-$fe-old": 0.75,
+      "$md-$ca-$fe-$yn": -0.75,
+      "$md-universal-$fe-old-$av$mu-$av$wg": 0.75,
+      "$md-universal-$fe-$yn-$av$mu-$av$wg": -0.75
+    },
+    "bake": {
+      "browDownLeft": 0.4,
+      "browDownRight": 0.4,
+      "mouthPressLeft": 0.3,
+      "mouthPressRight": 0.3,
+      "mouthFrownLeft": 0.15,
+      "mouthFrownRight": 0.15
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.63,
+          1.7
+        ],
+        "amount": 0.04
+      },
+      {
+        "type": "up",
+        "z": [
+          1.58,
+          1.597,
+          1.635
+        ],
+        "amount": -0.009
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.585,
+          1.6,
+          1.635
+        ],
+        "amount": 0.006
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.745,
+          1.765,
+          1.785
+        ],
+        "amount": 0.005
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": 0.1,
+        "xmax": 0.035
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.67,
+          1.695,
+          1.72
+        ],
+        "amount": 0.006,
+        "xmax": 0.03
+      },
+      {
+        "type": "width",
+        "z": [
+          1.68,
+          1.712,
+          1.745
+        ],
+        "amount": -0.03
+      }
+    ],
+    "torso": [
+      {
+        "type": "girth",
+        "z": [
+          1.49,
+          1.555,
+          1.615
+        ],
+        "amount": 0.13,
+        "centre_y": -0.01
+      },
+      {
+        "type": "girth",
+        "z": [
+          1.08,
+          1.2,
+          1.32
+        ],
+        "amount": 0.08,
+        "xmax": 0.26
+      },
+      {
+        "type": "girth",
+        "z": [
+          0.86,
+          1.0,
+          1.1
+        ],
+        "amount": -0.09,
+        "xmax": 0.3
+      },
+      {
+        "type": "chest",
+        "z": [
+          1.24,
+          1.35,
+          1.46
+        ],
+        "amount": 0.75,
+        "line": -0.125,
+        "xmax": 0.19
+      },
+      {
+        "type": "chest",
+        "z": [
+          0.98,
+          1.16,
+          1.32
+        ],
+        "amount": 0.7,
+        "line": -0.13,
+        "xmax": 0.2
+      }
+    ],
+    "hair_cut": 1.752,
+    "skin_tint": [
+      0.76,
+      0.63,
+      0.55
+    ]
+  },
+  "ben": {
+    "name": "ben",
+    "face": {},
+    "bake": {
+      "browDownLeft": 0.3,
+      "browDownRight": 0.3,
+      "mouthPressLeft": 0.25,
+      "mouthPressRight": 0.25
+    },
+    "shape": [
+      {
+        "type": "width",
+        "z": [
+          1.585,
+          1.63,
+          1.7
+        ],
+        "amount": 0.1
+      },
+      {
+        "type": "up",
+        "z": [
+          1.58,
+          1.597,
+          1.635
+        ],
+        "amount": -0.006
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.585,
+          1.6,
+          1.635
+        ],
+        "amount": 0.004
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.745,
+          1.765,
+          1.785
+        ],
+        "amount": 0.004
+      },
+      {
+        "type": "width",
+        "z": [
+          1.655,
+          1.695,
+          1.735
+        ],
+        "amount": 0.14,
+        "xmax": 0.035
+      },
+      {
+        "type": "forward",
+        "z": [
+          1.67,
+          1.695,
+          1.72
+        ],
+        "amount": 0.003,
+        "xmax": 0.03
+      }
+    ],
+    "torso": [
+      {
+        "type": "girth",
+        "z": [
+          1.49,
+          1.555,
+          1.615
+        ],
+        "amount": 0.13,
+        "centre_y": -0.01
+      },
+      {
+        "type": "girth",
+        "z": [
+          1.08,
+          1.2,
+          1.32
+        ],
+        "amount": 0.08,
+        "xmax": 0.26
+      },
+      {
+        "type": "girth",
+        "z": [
+          0.86,
+          1.0,
+          1.1
+        ],
+        "amount": -0.09,
+        "xmax": 0.3
+      },
+      {
+        "type": "chest",
+        "z": [
+          1.24,
+          1.35,
+          1.46
+        ],
+        "amount": 0.75,
+        "line": -0.125,
+        "xmax": 0.19
+      },
+      {
+        "type": "chest",
+        "z": [
+          0.98,
+          1.16,
+          1.32
+        ],
+        "amount": 0.7,
+        "line": -0.13,
+        "xmax": 0.2
+      }
+    ],
+    "hair_cut": 1.715,
+    "skin_tint": [
+      0.84,
+      0.71,
+      0.63
+    ]
+  }
+}

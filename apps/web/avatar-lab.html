@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentia — avatar lab</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; padding: 16px; display: grid; grid-template-columns: minmax(280px, 480px) 1fr; gap: 16px; }
+      #stage { aspect-ratio: 4 / 5; width: 100%; background: url('/backgrounds/home.webp') center / cover no-repeat, #dfe5ef; border-radius: 8px; overflow: hidden; }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      button { padding: 6px 12px; font: inherit; }
+      pre { margin: 0 0 12px; padding: 8px; border: 1px solid #8884; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
+      #log { max-height: 260px; overflow: auto; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      @media (max-width: 720px) { body { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div>
+      <h1>Avatar lab — LocalAvatarProvider (TalkingHead + HeadAudio)</h1>
+      <div class="controls">
+        <button id="init">Init</button>
+        <button id="play1" disabled>Play fixture 1</button>
+        <button id="play12" disabled>Play 1 then 2 (queue)</button>
+        <button id="interrupt" disabled>Interrupt</button>
+        <button id="emotion" disabled>Cycle emotion</button>
+        <button id="activity" disabled>Cycle activity</button>
+        <button id="temple" disabled>Hand to temple</button>
+        <button id="reset" disabled>Reset</button>
+        <button id="dispose" disabled>Dispose</button>
+      </div>
+      <div class="controls" id="lens-cameras" aria-label="Camera views"></div>
+      <div class="controls" id="lens-gestures" aria-label="Clinical gestures"></div>
+      <pre id="status">Not initialised. Click Init (audio needs a user gesture).</pre>
+      <pre id="stats">—</pre>
+      <pre id="log"></pre>
+    </div>
+    <script type="module" src="/src/lab/avatarLab.ts"></script>
+  </body>
+</html>

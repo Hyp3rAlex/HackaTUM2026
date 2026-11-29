@@ -1,0 +1,475 @@
+/* Sentia — where the glass material is applied. Loaded last.
+   The material itself (tokens, .glass and its tiers, fallbacks) lives in app.css; this file only
+   says which existing surfaces wear which tier. It changes fills, rims and shadows: never layout,
+   size or position.
+
+   Budget: `backdrop-filter` is used only on a few fixed or floating elements (sidebar, mobile bars,
+   dialog, and in the studio: top bar, two status pills, the dock, the "latest" chip). Cards, rows,
+   chips and buttons get their depth from a translucent fill, a rim and shadows — no blur. */
+
+/* ---- workspace chrome ------------------------------------------------------------------------- */
+
+.sidebar {
+  box-shadow: none;
+}
+
+/* Edge-to-edge bars: only the edge facing the content carries a rim. */
+.mobilebar {
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 70%), 0 1px 0 var(--glass-edge), 0 6px 18px rgb(20 35 65 / 6%);
+}
+
+.tabbar {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), 0 -1px 0 var(--glass-edge), 0 -6px 18px rgb(20 35 65 / 6%);
+}
+
+.nav-link {
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.nav-link:hover {
+  background: var(--glass-clear);
+  box-shadow: var(--glass-rim);
+}
+
+.nav-link--active,
+.nav-link--active:hover {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 6%), 0 6px 14px rgb(32 78 207 / 10%);
+}
+
+.tabbar .nav-link--active,
+.tabbar .nav-link--active:hover {
+  background: var(--glass-sheen), var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 12%);
+}
+
+.nav-tag {
+  background: var(--glass-clear);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge);
+}
+
+/* ---- content surfaces: thick glass, no blur --------------------------------------------------- */
+
+.metric,
+.case-entry,
+.accordion,
+.fb-tip-list,
+.exam-list {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), var(--shadow-soft);
+}
+
+/* The hero is the one large panel that may be more see-through: its text is large and full-strength. */
+.dash-hero {
+  background: var(--glass-sheen), var(--glass);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), var(--glass-glow), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+
+/* Tinted glass: the surfaces that say "this one". */
+.fb-next {
+  background: var(--glass-sheen), var(--glass-tint);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), var(--shadow-soft);
+}
+
+/* Ink glass: white text keeps well over 7:1 because the fill stays at 92 % or more. */
+.next-step {
+  background: var(--glass-sheen-dark), linear-gradient(135deg, var(--glass-ink) 0%, rgb(24 48 110 / 92%) 100%);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 22%), inset -1px -1px 0 rgb(0 0 0 / 22%), 0 1px 2px rgb(20 35 65 / 14%), 0 14px 32px rgb(20 35 65 / 20%);
+}
+
+.empty {
+  background: var(--glass-clear);
+}
+
+/* ---- selectable cards ------------------------------------------------------------------------- */
+
+.setup-card {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  box-shadow: var(--glass-rim), 0 1px 2px rgb(20 35 65 / 5%);
+}
+
+.setup-card:hover {
+  background: var(--glass-sheen-soft), var(--surface);
+  box-shadow: var(--glass-rim-bright), 0 2px 8px rgb(20 35 65 / 8%);
+}
+
+.setup-card--selected,
+.setup-card--selected:hover {
+  background: var(--glass-sheen), var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--brand), 0 6px 16px rgb(32 78 207 / 14%);
+}
+
+.setup-card:focus-visible {
+  box-shadow: var(--focus);
+}
+
+/* ---- quiet actions, chips, filters ------------------------------------------------------------ */
+
+.stu-action {
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.stu-action:hover {
+  background: var(--glass-sheen), var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 14%);
+}
+
+.stu-action--strong {
+  background: var(--glass-sheen), var(--glass-thick);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), 0 1px 2px rgb(20 35 65 / 6%);
+}
+
+.stu-action--strong:hover {
+  background: var(--glass-sheen), var(--surface);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 28%), 0 2px 8px rgb(32 78 207 / 12%);
+}
+
+.ins-filter-option {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%);
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.ins-filter-option:hover {
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(20 35 65 / 18%);
+}
+
+.ins-filter-option--on,
+.ins-filter-option--on:hover {
+  background: var(--glass-sheen), var(--glass-tint);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--brand);
+}
+
+/* ---- tabs and segmented controls: a clear track, a bright pill -------------------------------- */
+
+.tabs,
+.studio-tabs {
+  background: var(--glass-clear);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 2px rgb(20 35 65 / 8%), 0 0 0 1px var(--glass-edge);
+}
+
+.tab,
+.studio-tab {
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.tab:hover:not(.tab--active),
+.studio-tab:hover:not([aria-selected='true']) {
+  background: var(--glass-clear);
+  box-shadow: var(--glass-rim);
+}
+
+.tab--active,
+.studio-tab[aria-selected='true'] {
+  background: var(--glass-sheen-soft), var(--glass-strong);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 8%), 0 4px 10px rgb(32 78 207 / 10%);
+}
+
+/* ---- badges: the status colour stays, with a glass edge --------------------------------------- */
+
+.status-badge,
+.badge {
+  background-image: var(--glass-sheen-soft);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), inset 0 -1px 0 rgb(20 35 65 / 5%), 0 1px 2px rgb(20 35 65 / 5%);
+}
+
+.status-badge--muted {
+  background-image: none;
+  box-shadow: none;
+}
+
+.badge--exam {
+  background-image: var(--glass-sheen-dark);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(20 35 65 / 14%);
+}
+
+/* ---- dialog: thick glass over the dimmed page ------------------------------------------------- */
+
+.dialog {
+  background: var(--glass-sheen-soft), rgb(255 255 255 / 90%);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-rim), var(--glass-glow), var(--glass-shadow-float);
+}
+
+.dialog::backdrop {
+  background: rgb(20 35 65 / 34%);
+}
+
+/* ---- consultation studio ---------------------------------------------------------------------- */
+
+/* The studio covers the page, so it carries the same backdrop itself (also in full screen). */
+.studio {
+  background: var(--backdrop-fields), var(--canvas);
+}
+
+.studio-bar {
+  box-shadow: var(--glass-rim), var(--glass-glow), var(--glass-shadow);
+}
+
+.studio-icon-btn,
+.exam-clock:not(.exam-clock--low) {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%);
+}
+
+.studio-icon-btn {
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.studio-icon-btn:hover {
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px var(--brand-accent);
+}
+
+/* Small chips floating over the patient: clear glass. Their text is full-strength ink. */
+.studio-activity,
+.studio-mood {
+  background: var(--glass-sheen), var(--glass-clear);
+  -webkit-backdrop-filter: var(--glass-filter-clear);
+  backdrop-filter: var(--glass-filter-clear);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 8%), 0 6px 16px rgb(20 35 65 / 10%);
+}
+
+/* The dock is the showpiece: a thicker gradient rim, a sheen, and a deeper float. */
+.studio-dock {
+  background: var(--glass-sheen), var(--glass-dock);
+  -webkit-backdrop-filter: var(--glass-filter-dock);
+  backdrop-filter: var(--glass-filter-dock);
+  border-color: transparent;
+  box-shadow: var(--glass-glow), inset 0 1px 0 rgb(255 255 255 / 70%), var(--glass-shadow-float);
+}
+
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .studio-dock::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: var(--glass-rim-gradient);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .studio-dock {
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-rim), var(--glass-glow), var(--glass-shadow-float);
+  }
+}
+
+.dock-mic {
+  background: var(--glass-sheen-soft), var(--glass-strong);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%), 0 2px 6px rgb(20 35 65 / 10%);
+}
+
+.dock-mic:hover:not(:disabled) {
+  background: var(--glass-sheen-soft), var(--surface);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px var(--brand-accent), 0 3px 10px rgb(32 78 207 / 16%);
+}
+
+/* Microphone live: brand-tinted glass with a halo. The icon stays white on at least 90 % brand. */
+.dock-mic--on,
+.dock-mic--on:hover:not(:disabled) {
+  background: var(--glass-sheen-dark), var(--glass-tint-strong);
+  color: #ffffff;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 45%), inset -1px -1px 0 rgb(13 25 48 / 25%), 0 0 0 4px rgb(85 155 250 / 35%), 0 6px 18px rgb(32 78 207 / 34%);
+}
+
+.dock-btn,
+.dock-end {
+  transition: background-color var(--fast) var(--ease), opacity var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.dock-btn:hover:not(:disabled) {
+  background: var(--glass-clear);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge);
+}
+
+.dock-end {
+  background: var(--glass-sheen-dark), var(--brand-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 2px 8px rgb(20 35 65 / 24%);
+}
+
+.dock-end:hover:not(:disabled) {
+  background: var(--glass-sheen-dark), #0d1930;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 3px 12px rgb(20 35 65 / 30%);
+}
+
+/* The conversation panel is thick glass; bubbles and the composer input keep their solid fills. */
+.studio-talk {
+  background: var(--glass-sheen-soft), var(--glass-thick);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+
+/* Sits over message bubbles, some of them brand blue: near-solid so its label keeps 4.5:1. */
+.transcript-latest {
+  background: var(--glass-sheen-soft), rgb(255 255 255 / 88%);
+  -webkit-backdrop-filter: var(--glass-filter-clear);
+  backdrop-filter: var(--glass-filter-clear);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 14%), 0 6px 16px rgb(20 35 65 / 14%);
+  transition: box-shadow var(--fast) var(--ease);
+}
+
+.transcript-latest:hover {
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 28%), 0 8px 20px rgb(20 35 65 / 16%);
+}
+
+/* ---- feedback download ------------------------------------------------------------------------ */
+
+.export-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  background: var(--glass-sheen), var(--glass-tint);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), var(--shadow-soft);
+}
+
+.export-menu-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.export-menu-text h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.export-menu-text p {
+  max-width: 60ch;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.export-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.export-menu-status {
+  flex-basis: 100%;
+  min-height: 1.25rem;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.export-menu-status--error {
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+/* ---- fallbacks -------------------------------------------------------------------------------
+   Opaque fills come from the token swaps in app.css. What is left here: the few fills written
+   out above, the gradient rim, and the outlines for forced colours. */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dialog,
+  .transcript-latest {
+    background: var(--surface);
+  }
+
+  .next-step {
+    background: var(--brand-ink);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dialog,
+  .transcript-latest {
+    background: var(--surface);
+  }
+
+  .next-step {
+    background: var(--brand-ink);
+  }
+
+  .sidebar,
+  .mobilebar,
+  .tabbar,
+  .dialog,
+  .studio-bar,
+  .studio-activity,
+  .studio-mood,
+  .studio-dock,
+  .transcript-latest {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  body::before,
+  .studio-dock::before {
+    display: none;
+  }
+
+  .studio {
+    background: Canvas;
+  }
+
+  .status-badge,
+  .badge {
+    background-image: none;
+  }
+
+  .sidebar,
+  .mobilebar,
+  .tabbar,
+  .dialog,
+  .studio-bar,
+  .studio-activity,
+  .studio-mood,
+  .studio-dock,
+  .studio-talk,
+  .transcript-latest,
+  .dash-hero,
+  .next-step,
+  .export-menu,
+  .tabs,
+  .studio-tabs {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: CanvasText;
+  }
+
+  .studio-tab[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .nav-link,
+  .tab,
+  .studio-tab,
+  .stu-action,
+  .setup-card,
+  .ins-filter-option,
+  .studio-icon-btn,
+  .dock-mic,
+  .dock-btn,
+  .dock-end,
+  .transcript-latest {
+    transition: none;
+  }
+}

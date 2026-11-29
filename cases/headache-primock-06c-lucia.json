@@ -1,0 +1,1700 @@
+{
+  "listed": true,
+  "historyId": "headache-primock-06",
+  "clinical": {
+    "schemaVersion": 1,
+    "caseId": "headache-primock-06c-lucia",
+    "title": "Sudden first-onset unilateral headache with visual disturbance",
+    "displayTitle": "Lucia Ferri, 32 — video consultation",
+    "language": "en",
+    "setting": "GP video consultation; the patient is at home",
+    "interviewDate": "2026-11-29",
+    "patient": {
+      "name": "Lucia Ferri",
+      "age": 32,
+      "sex": "female",
+      "occupation": "hairdresser (authored)",
+      "household": "shares a flat with her friend Priya, who is at work today (authored)"
+    },
+    "facts": [
+      {
+        "id": "pc_headache",
+        "category": "presenting_complaint",
+        "statement": "New severe headache",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:36 \"a really, really strong headache\"; note \"PC: presenting with headache - significant\""
+        }
+      },
+      {
+        "id": "pc_onset",
+        "category": "presenting_complaint",
+        "statement": "Started this morning, about 4 hours before the consultation, sudden onset",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:44, 01:09, 01:19, 02:52; note \"Sx. started this morning\", \"sudden onset headache\""
+        }
+      },
+      {
+        "id": "pc_severity",
+        "category": "presenting_complaint",
+        "statement": "Severity 6/10 (a previous kidney stone was 10/10)",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:30; note \"severity score - 6/10\""
+        }
+      },
+      {
+        "id": "pc_new",
+        "category": "presenting_complaint",
+        "statement": "First headache of this kind",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:58-02:02; note \"New headache\""
+        }
+      },
+      {
+        "id": "pc_site",
+        "category": "presenting_complaint",
+        "statement": "Left side of the head only; not clearly behind the eye",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:16, 06:36; note \"Headache over left side of head\""
+        }
+      },
+      {
+        "id": "assoc_vision",
+        "category": "associated_symptoms",
+        "statement": "Blurred vision with zigzag lines, slightly improving",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:24, 03:07; note \"Vision blurry - funny lines\", \"Still having visual problems - some improvement\""
+        }
+      },
+      {
+        "id": "assoc_dizzy",
+        "category": "associated_symptoms",
+        "statement": "Feels dizzy",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 00:44; note \"dizzy\""
+        }
+      },
+      {
+        "id": "assoc_aggravating",
+        "category": "associated_symptoms",
+        "statement": "Worse looking at screens and with movement; wants to keep her head still",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 03:07-03:23; note \"Looking at screens making sx. Worse\", \"When moving sx. Worse\""
+        }
+      },
+      {
+        "id": "assoc_nausea",
+        "category": "associated_symptoms",
+        "statement": "Nauseous, vomited twice when the headache started, still feels sick",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 03:34-03:49; note \"Has felt nauseous - and vomited x2\""
+        }
+      },
+      {
+        "id": "tx_paracetamol",
+        "category": "medication",
+        "statement": "Took paracetamol about 3 hours ago without improvement",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 02:39, 02:52; note \"Has tried paracetamol 3 hours ago- no improvement\""
+        }
+      },
+      {
+        "id": "neg_neuro",
+        "category": "associated_symptoms",
+        "statement": "No weakness in arms or legs, walking normally (no neurological symptoms)",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 06:00, 06:09, 06:12; note \"No neurological symptoms\""
+        }
+      },
+      {
+        "id": "pmh_stones",
+        "category": "past_history",
+        "statement": "Kidney stones in the past",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 01:30, 03:53; note \"Pmh: renal stones\""
+        }
+      },
+      {
+        "id": "neg_pmh_other",
+        "category": "past_history",
+        "statement": "No other medical problems",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:08 \"not actually\""
+        }
+      },
+      {
+        "id": "med_none",
+        "category": "medication",
+        "statement": "No regular medication",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:59; note \"Dhx: nil regular\""
+        }
+      },
+      {
+        "id": "allergy_none",
+        "category": "allergy",
+        "statement": "No known drug allergies",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:04-05:06 \"not that I'm aware\"; note \"NKDA\""
+        }
+      },
+      {
+        "id": "preg_unlikely",
+        "category": "past_history",
+        "statement": "Pregnancy unlikely (\"I really doubt it\")",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:11; note \"Unlikely to be pregnant\""
+        }
+      },
+      {
+        "id": "fh_migraine",
+        "category": "family_history",
+        "statement": "Mother has migraines",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:08; note \"Fhx: mother - migraines\""
+        }
+      },
+      {
+        "id": "fh_thyroid",
+        "category": "family_history",
+        "statement": "Mother has hypothyroidism",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:17, 04:44; note \"Hypothyroidism\""
+        }
+      },
+      {
+        "id": "neg_fh_other",
+        "category": "family_history",
+        "statement": "No other family history she is aware of",
+        "polarity": "negative",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 04:52 \"not that I'm aware\""
+        }
+      },
+      {
+        "id": "ice_idea",
+        "category": "ideas_concerns_expectations",
+        "statement": "Doubts it is migraine: has never had one and thought migraine starts at a younger age",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 07:16-07:20"
+        }
+      },
+      {
+        "id": "ice_fear",
+        "category": "ideas_concerns_expectations",
+        "statement": "Calls herself \"a little bit hypochondriac\"; afraid it is a brain tumour or a stroke",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:27; note \"Worried re: brain cancer or a stroke\""
+        }
+      },
+      {
+        "id": "ice_expect",
+        "category": "ideas_concerns_expectations",
+        "statement": "Wonders whether she should go to A&E urgently; hopes it will go away today",
+        "polarity": "positive",
+        "source": {
+          "system": "primock57",
+          "reference": "PriMock57 day4_consultation06: transcript 05:42, 08:31; note \"wondering if needs to go to a&e\""
+        }
+      },
+      {
+        "id": "sh_smoking",
+        "category": "social_history",
+        "statement": "Non-smoker [authored]",
+        "polarity": "negative",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      },
+      {
+        "id": "sh_alcohol",
+        "category": "social_history",
+        "statement": "Occasional glass of wine at the weekend [authored]",
+        "polarity": "positive",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      },
+      {
+        "id": "sh_drugs",
+        "category": "social_history",
+        "statement": "No recreational drugs [authored]",
+        "polarity": "negative",
+        "source": {
+          "system": "manual",
+          "reference": "Authored for VIP; not in the PriMock57 source. Needs medical review."
+        }
+      }
+    ],
+    "attribution": "Medical content adapted from PriMock57, consultation day4_consultation06 (Babylon Health; Papadopoulos Korfiatis et al., ACL 2022), licensed CC BY 4.0: https://github.com/babylonhealth/primock57. Same medical history as the Elena Ruiz case (headache-primock-06). Name, backstory, lifestyle answers, personality and emotion rules are authored for VIP; unlike the source patient, Lucia does not call herself a hypochondriac (a personality trait, not a medical fact).",
+    "instructorOnly": {
+      "expectedDiagnosis": "Likely migraine (first presentation); serious secondary causes still to be excluded. Per the consulting clinician's note, PriMock57 day4_consultation06.",
+      "teachingPoints": [
+        "Sudden, first-ever headache with visual disturbance: the source clinician arranged a same-day face-to-face review with neurological examination.",
+        "Neck stiffness, fever and rash were on the clinician's plan but never asked in the source consultation; the patient can only say she has not checked.",
+        "Video findings in the source: appeared well, brightly lit room, not photophobic.",
+        "Ideas, concerns, expectations: she fears a brain tumour or stroke and wonders about A&E; she shares the fear only once she feels listened to.",
+        "Initial plan in the source: ibuprofen, an anti-sickness medicine and a sugary drink until the appointment.",
+        "Smoking, alcohol and drugs answers are authored (not in the source) and need medical review.",
+        "Lucia is a talkative patient: friendly and open, but several first answers drift off topic. Steering back politely, summarising and focused questions bring out the history; interrupting or brushing her off makes her hurt and short. Safety-relevant symptoms are always answered directly. She chats to avoid her fear and names it only once she feels listened to."
+      ]
+    },
+    "review": {
+      "status": "draft"
+    }
+  },
+  "interview": {
+    "topics": [
+      {
+        "key": "connection",
+        "label": "The video connection",
+        "cues": [
+          "hear me",
+          "see me",
+          "connection",
+          "audio",
+          "camera"
+        ],
+        "expands": []
+      },
+      {
+        "key": "chief_complaint",
+        "label": "Reason for the call",
+        "cues": [
+          "what brings you",
+          "what brought you",
+          "how can i help",
+          "what can i do for you",
+          "what's the problem",
+          "what is the problem",
+          "what's going on",
+          "what is going on",
+          "what's wrong",
+          "what is wrong",
+          "what happened",
+          "what's been happening",
+          "why are you calling",
+          "why did you call",
+          "why have you called",
+          "what seems to be",
+          "what's troubling",
+          "the reason for",
+          "about the headache",
+          "about your headache",
+          "about this headache",
+          "tell me about it"
+        ],
+        "expands": [
+          "onset",
+          "vision",
+          "site",
+          "nausea",
+          "dizziness"
+        ]
+      },
+      {
+        "key": "onset",
+        "label": "When it started",
+        "cues": [
+          "when did",
+          "how long",
+          "since when",
+          "start",
+          "started",
+          "begin",
+          "began",
+          "came on",
+          "come on",
+          "sudden",
+          "suddenly",
+          "gradual",
+          "how quickly",
+          "all at once",
+          "what time",
+          "this morning"
+        ],
+        "expands": [
+          "severity",
+          "painkillers"
+        ]
+      },
+      {
+        "key": "severity",
+        "label": "How bad it is",
+        "cues": [
+          "how bad",
+          "how severe",
+          "severity",
+          "scale",
+          "out of ten",
+          "out of 10",
+          "score",
+          "worst pain",
+          "rate the",
+          "how strong",
+          "how painful",
+          "how much does it hurt",
+          "intensity"
+        ],
+        "expands": []
+      },
+      {
+        "key": "previous",
+        "label": "Previous headaches",
+        "cues": [
+          "before",
+          "first time",
+          "ever had",
+          "happened before",
+          "similar",
+          "in the past",
+          "used to get",
+          "usually get",
+          "had headaches",
+          "had a headache like"
+        ],
+        "expands": []
+      },
+      {
+        "key": "site",
+        "label": "Where it hurts and what it feels like",
+        "cues": [
+          "where is",
+          "where exactly",
+          "which side",
+          "what part of",
+          "where does it hurt",
+          "location",
+          "front of",
+          "back of your head",
+          "behind the eye",
+          "behind your eye",
+          "one side",
+          "both sides",
+          "point to"
+        ],
+        "expands": [
+          "aggravating"
+        ]
+      },
+      {
+        "key": "character",
+        "label": "What the pain feels like",
+        "cues": [
+          "what does it feel like",
+          "what does the pain feel like",
+          "what kind of pain",
+          "what sort of pain",
+          "describe the pain",
+          "describe it",
+          "throbbing",
+          "pressure",
+          "sharp",
+          "dull",
+          "stabbing",
+          "pounding",
+          "what is the pain like",
+          "what's the pain like"
+        ],
+        "expands": [
+          "site"
+        ]
+      },
+      {
+        "key": "vision",
+        "label": "Changes in vision",
+        "cues": [
+          "vision",
+          "see properly",
+          "seeing",
+          "eyes",
+          "eyesight",
+          "blurry",
+          "blurred",
+          "lines",
+          "zigzag",
+          "zig zag",
+          "flashing",
+          "lights in",
+          "double"
+        ],
+        "expands": [
+          "aggravating"
+        ]
+      },
+      {
+        "key": "dizziness",
+        "label": "Dizziness",
+        "cues": [
+          "dizzy",
+          "dizziness",
+          "lightheaded",
+          "light-headed",
+          "light headed",
+          "spinning",
+          "faint",
+          "off balance"
+        ],
+        "expands": []
+      },
+      {
+        "key": "aggravating",
+        "label": "What makes it better or worse",
+        "cues": [
+          "worse",
+          "better",
+          "makes it",
+          "screens",
+          "screen",
+          "light bother",
+          "bright light",
+          "noise",
+          "moving",
+          "movement",
+          "eases",
+          "helps",
+          "relieve",
+          "anything help"
+        ],
+        "expands": []
+      },
+      {
+        "key": "nausea",
+        "label": "Nausea and vomiting",
+        "cues": [
+          "sick",
+          "nausea",
+          "nauseous",
+          "nauseated",
+          "vomit",
+          "vomiting",
+          "vomited",
+          "throw up",
+          "threw up",
+          "thrown up",
+          "queasy",
+          "your stomach"
+        ],
+        "expands": []
+      },
+      {
+        "key": "painkillers",
+        "label": "Painkillers taken",
+        "cues": [
+          "painkiller",
+          "pain killer",
+          "paracetamol",
+          "ibuprofen",
+          "taken anything",
+          "take anything",
+          "tried anything",
+          "anything for the pain",
+          "anything for it",
+          "tablets for",
+          "medicine for",
+          "something for"
+        ],
+        "expands": []
+      },
+      {
+        "key": "neuro",
+        "label": "Weakness, numbness, walking",
+        "cues": [
+          "weak",
+          "weakness",
+          "numb",
+          "numbness",
+          "tingling",
+          "pins and needles",
+          "arms or legs",
+          "arm or leg",
+          "your arms",
+          "your legs",
+          "walk",
+          "walking",
+          "speech",
+          "speaking",
+          "slurred",
+          "your face",
+          "confused",
+          "confusion"
+        ],
+        "expands": []
+      },
+      {
+        "key": "pmh",
+        "label": "Past medical history",
+        "cues": [
+          "medical problems",
+          "medical history",
+          "health problems",
+          "health conditions",
+          "conditions",
+          "illnesses",
+          "been ill",
+          "operations",
+          "surgery",
+          "past history",
+          "kidney",
+          "any other problems",
+          "in the past have you",
+          "anything else in the past",
+          "been in hospital"
+        ],
+        "expands": []
+      },
+      {
+        "key": "medication",
+        "label": "Regular medication",
+        "cues": [
+          "regular medication",
+          "regular medicine",
+          "any medication",
+          "any medications",
+          "any medicines",
+          "medication",
+          "medications",
+          "medicines",
+          "prescription",
+          "take regularly",
+          "tablets regularly",
+          "on any tablets",
+          "on any pills"
+        ],
+        "expands": []
+      },
+      {
+        "key": "allergy",
+        "label": "Allergies",
+        "cues": [
+          "allerg",
+          "reaction to"
+        ],
+        "expands": []
+      },
+      {
+        "key": "pregnancy",
+        "label": "Possible pregnancy",
+        "cues": [
+          "pregnant",
+          "pregnancy",
+          "could you be",
+          "expecting a baby"
+        ],
+        "expands": []
+      },
+      {
+        "key": "family_history",
+        "label": "Family history",
+        "cues": [
+          "family",
+          "mother",
+          "mum",
+          "mom",
+          "father",
+          "dad",
+          "parents",
+          "sister",
+          "brother",
+          "siblings",
+          "run in",
+          "runs in",
+          "relatives",
+          "inherited",
+          "genetic"
+        ],
+        "expands": []
+      },
+      {
+        "key": "migraine",
+        "label": "Her thoughts on migraine",
+        "cues": [
+          "migraine",
+          "migraines"
+        ],
+        "expands": []
+      },
+      {
+        "key": "concern",
+        "label": "Her worries",
+        "cues": [
+          "worried about",
+          "worry about",
+          "your worry",
+          "any worry",
+          "what worries",
+          "worrying you",
+          "concerned",
+          "concerns",
+          "your concern",
+          "any concern",
+          "scared",
+          "afraid",
+          "frightened",
+          "what do you think it is",
+          "what do you think is going on",
+          "what do you think might",
+          "any ideas",
+          "your thoughts",
+          "thinking it might",
+          "what are you worried",
+          "fear",
+          "worst",
+          "worried it",
+          "most worried",
+          "worried that",
+          "worried might",
+          "worried this",
+          "frightens you",
+          "scares you"
+        ],
+        "expands": []
+      },
+      {
+        "key": "expectations",
+        "label": "What she hopes for",
+        "cues": [
+          "hoping",
+          "hope",
+          "expect",
+          "expecting",
+          "what would you like",
+          "what do you want",
+          "a&e",
+          "a and e",
+          "emergency",
+          "go to hospital",
+          "what should i",
+          "looking for today"
+        ],
+        "expands": []
+      },
+      {
+        "key": "smoking",
+        "label": "Smoking",
+        "cues": [
+          "smoke",
+          "smoking",
+          "smoker",
+          "cigarette",
+          "cigarettes",
+          "tobacco",
+          "vape",
+          "vaping"
+        ],
+        "expands": []
+      },
+      {
+        "key": "alcohol",
+        "label": "Alcohol",
+        "cues": [
+          "alcohol",
+          "wine",
+          "beer",
+          "units"
+        ],
+        "expands": [],
+        "ambiguousCues": {
+          "cues": [
+            "drink",
+            "drinking"
+          ],
+          "unless": [
+            "water",
+            "fluid",
+            "hydrat",
+            "dehydrat",
+            "coffee",
+            "juice",
+            "sugary",
+            "cup of tea"
+          ]
+        }
+      },
+      {
+        "key": "fluids",
+        "label": "Drinking water",
+        "cues": [
+          "water",
+          "fluids",
+          "hydrated",
+          "dehydrated",
+          "hydration"
+        ],
+        "expands": []
+      },
+      {
+        "key": "drugs",
+        "label": "Recreational drugs",
+        "cues": [
+          "drugs",
+          "recreational",
+          "cannabis",
+          "weed"
+        ],
+        "expands": []
+      },
+      {
+        "key": "occupation",
+        "label": "Work",
+        "cues": [
+          "work",
+          "job",
+          "do for a living",
+          "occupation",
+          "employed",
+          "office"
+        ],
+        "expands": []
+      },
+      {
+        "key": "home",
+        "label": "Home and support",
+        "cues": [
+          "live with",
+          "living with",
+          "at home",
+          "anyone with you",
+          "alone",
+          "partner",
+          "who is with",
+          "home situation",
+          "someone with"
+        ],
+        "expands": []
+      },
+      {
+        "key": "sleep",
+        "label": "Sleep and the morning",
+        "cues": [
+          "sleep",
+          "slept",
+          "woke",
+          "wake up",
+          "last night",
+          "bed"
+        ],
+        "expands": []
+      },
+      {
+        "key": "hobbies",
+        "label": "Free time",
+        "cues": [
+          "hobbies",
+          "free time",
+          "weekend",
+          "for fun",
+          "spare time",
+          "enjoy doing"
+        ],
+        "expands": []
+      },
+      {
+        "key": "fever",
+        "label": "Fever",
+        "cues": [
+          "fever",
+          "temperature",
+          "feverish",
+          "shivery",
+          "chills",
+          "hot and cold"
+        ],
+        "expands": []
+      },
+      {
+        "key": "neck",
+        "label": "Neck stiffness",
+        "cues": [
+          "neck",
+          "stiff",
+          "stiffness",
+          "chin to",
+          "bend your head"
+        ],
+        "expands": []
+      },
+      {
+        "key": "rash",
+        "label": "Rash",
+        "cues": [
+          "rash",
+          "spots",
+          "skin"
+        ],
+        "expands": []
+      },
+      {
+        "key": "wellbeing",
+        "label": "How she is feeling",
+        "cues": [
+          "how are you",
+          "how are you doing",
+          "how're you",
+          "how do you feel",
+          "how are you feeling",
+          "are you okay",
+          "are you ok",
+          "you alright"
+        ],
+        "expands": []
+      },
+      {
+        "key": "farewell",
+        "label": "Closing the consultation",
+        "cues": [
+          "goodbye",
+          "bye",
+          "see you",
+          "take care",
+          "that's all",
+          "that is all",
+          "we are done",
+          "we're done",
+          "all the best",
+          "get well"
+        ],
+        "expands": []
+      }
+    ],
+    "rules": [
+      {
+        "factId": "pc_headache",
+        "topics": [
+          "chief_complaint"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Right, yes, sorry, the headache. It's really strong. I've never known my head do this."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "It's the headache. Really, really strong."
+        },
+        "vague": {
+          "default": "Oh, where do I start? I had a full day booked at the salon and I had to cancel everybody. There's a bride coming for her hair trial, and Maureen was lovely about it, but I feel terrible, I really do."
+        }
+      },
+      {
+        "factId": "pc_onset",
+        "topics": [
+          "onset"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "This morning. About four hours ago. It came on suddenly, just like that. I'd put my favourite blouse out for work and everything, the yellow blouse, Maureen says I look like a lemon in it."
+        },
+        "leakTerms": [
+          "four hours",
+          "this morning",
+          "suddenly"
+        ],
+        "repeat": {
+          "default": "This morning, about four hours ago. Suddenly."
+        }
+      },
+      {
+        "factId": "pc_severity",
+        "topics": [
+          "severity"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Ooh, a six, I'd say. I had a kidney stone once and that was a ten, so I always compare to that. But this is just so strange."
+        },
+        "leakTerms": [
+          "six"
+        ],
+        "repeat": {
+          "default": "A six. The kidney stone was the ten."
+        }
+      },
+      {
+        "factId": "pc_new",
+        "topics": [
+          "previous"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, never like this. This is something new."
+        },
+        "leakTerms": [
+          "something new"
+        ],
+        "repeat": {
+          "default": "No, it's new. Never like this."
+        }
+      },
+      {
+        "factId": "pc_site",
+        "topics": [
+          "site"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "The left side, just the left side. Oh, I do wish mamma was here, she'd put on her slippers, make a soup and tell me all the gossip from the whole village."
+        },
+        "leakTerms": [
+          "left side"
+        ],
+        "repeat": {
+          "default": "On the left, just the left side."
+        }
+      },
+      {
+        "factId": "assoc_vision",
+        "topics": [
+          "vision"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Yes! It's gone blurred, and there are these zigzag lines, like a funny pattern. It's a little better now, but still there."
+        },
+        "leakTerms": [
+          "zigzag",
+          "blurred",
+          "blurry"
+        ],
+        "repeat": {
+          "default": "Blurred, with the zigzag lines. A little better now."
+        }
+      },
+      {
+        "factId": "assoc_dizzy",
+        "topics": [
+          "dizziness"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "I am a bit dizzy, yes."
+        },
+        "leakTerms": [
+          "dizzy"
+        ],
+        "repeat": {
+          "default": "Yes, still a bit dizzy."
+        }
+      },
+      {
+        "factId": "assoc_aggravating",
+        "topics": [
+          "aggravating"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Screens are awful, I can't look at my phone at all, and you know how I am with my phone. And moving about. I'm trying to keep my head still."
+        },
+        "leakTerms": [
+          "screens",
+          "keep my head"
+        ],
+        "repeat": {
+          "default": "Screens and moving. I try to keep my head still."
+        }
+      },
+      {
+        "factId": "assoc_nausea",
+        "topics": [
+          "nausea"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh, yes, I vomited twice, right when it started. And I still feel sick now."
+        },
+        "leakTerms": [
+          "vomited",
+          "sick twice"
+        ],
+        "repeat": {
+          "default": "Sick twice, yes, and my stomach still isn't happy."
+        }
+      },
+      {
+        "factId": "tx_paracetamol",
+        "topics": [
+          "painkillers"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh, yes. Paracetamol, about three hours ago. It hasn't done anything at all. Priya has a whole cupboard of things, it's like a little shop."
+        },
+        "leakTerms": [
+          "paracetamol"
+        ],
+        "repeat": {
+          "default": "Paracetamol, three hours ago. No difference."
+        }
+      },
+      {
+        "factId": "neg_neuro",
+        "topics": [
+          "neuro"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, nothing like that. I can walk fine, it's all in the head."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, nothing like that. I walk fine."
+        }
+      },
+      {
+        "factId": "pmh_stones",
+        "topics": [
+          "pmh"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "A kidney stone, yes, I had that once. Worst pain I've ever had."
+        },
+        "leakTerms": [
+          "kidney stone"
+        ],
+        "repeat": {
+          "default": "That kidney stone, that's all."
+        }
+      },
+      {
+        "factId": "neg_pmh_other",
+        "topics": [
+          "pmh"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, nothing else that comes to mind."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, nothing else."
+        }
+      },
+      {
+        "factId": "med_none",
+        "topics": [
+          "medication"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "No, I don't take anything regular. I can't even keep a diary regular, Priya bought me a beautiful diary at New Year and Biscuit ate the cover."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "Nothing regular, no."
+        }
+      },
+      {
+        "factId": "allergy_none",
+        "topics": [
+          "allergy"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "None that I know of, no. Priya's just gone into school, she's doing a play about pirates with the children, you should see the costumes."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, none I know of."
+        }
+      },
+      {
+        "factId": "preg_unlikely",
+        "topics": [
+          "pregnancy"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh! I really doubt it, no."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "I really doubt that."
+        }
+      },
+      {
+        "factId": "fh_migraine",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Mamma gets migraines, yes. She still rings me every evening to ask what I've eaten, bless her."
+        },
+        "leakTerms": [
+          "migraines"
+        ],
+        "repeat": {
+          "default": "My mamma, she gets migraines."
+        }
+      },
+      {
+        "factId": "fh_thyroid",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "And her thyroid, she has hypothyroidism."
+        },
+        "leakTerms": [
+          "hypothyroidism",
+          "thyroid"
+        ],
+        "repeat": {
+          "default": "Her thyroid, the hypothyroidism."
+        }
+      },
+      {
+        "factId": "neg_fh_other",
+        "topics": [
+          "family_history"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Nothing else in the family that I know of. Apart from talking, we all have that, you should hear my cousins in Sicily."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, nothing else I can think of."
+        }
+      },
+      {
+        "factId": "ice_idea",
+        "topics": [
+          "migraine"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Well, mamma has it, so migraine did cross my mind. But I've never had it, and I thought it starts when you're much younger."
+        },
+        "leakTerms": [
+          "younger"
+        ],
+        "repeat": {
+          "default": "I just thought migraine starts when you're younger."
+        },
+        "vague": {
+          "default": "Oh, I'm the last person to ask! My clients all have a theory about everything. Mrs Patel thinks it's all down to the moon, and she says it so seriously that you don't dare laugh."
+        }
+      },
+      {
+        "factId": "ice_fear",
+        "topics": [
+          "concern"
+        ],
+        "mode": "needs_trust",
+        "lay": {
+          "default": "I'm chatting away because I'm scared, aren't I? I keep thinking it's a brain tumour. Or a stroke."
+        },
+        "leakTerms": [
+          "tumour",
+          "tumor",
+          "stroke",
+          "cancer",
+          "hypochondriac"
+        ],
+        "repeat": {
+          "default": "A tumour, or a stroke. That's what frightens me."
+        },
+        "deflection": {
+          "default": "Oh, you know me, I'd rather talk about something nicer."
+        },
+        "minTrust": 0.6
+      },
+      {
+        "factId": "ice_expect",
+        "topics": [
+          "expectations"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "I suppose I wanted to ask if I should go to A and E. In case it's serious. And I'd love for it to be gone today."
+        },
+        "leakTerms": [
+          "a and e"
+        ],
+        "repeat": {
+          "default": "Just whether I should go to A and E. And for it to stop today."
+        },
+        "vague": {
+          "default": "I just thought, let me talk to somebody nice about it. Priya's at school with the children, Biscuit's no help at all, and mamma would be on the next plane. You do seem nice, I must say."
+        }
+      },
+      {
+        "factId": "sh_smoking",
+        "topics": [
+          "smoking"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh no, I don't smoke. Frank by the canal has a pipe, you know, like in an old film, and all the ducks follow him about."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, I'm a non-smoker."
+        },
+        "onlyWhenAsked": true
+      },
+      {
+        "factId": "sh_alcohol",
+        "topics": [
+          "alcohol"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "A glass of wine at the weekend, that's really it. Papa would be ashamed of me, he thinks an Italian should know every grape by name."
+        },
+        "leakTerms": [
+          "wine"
+        ],
+        "repeat": {
+          "default": "Only that glass of wine at the weekend."
+        },
+        "onlyWhenAsked": true
+      },
+      {
+        "factId": "sh_drugs",
+        "topics": [
+          "drugs"
+        ],
+        "mode": "on_question",
+        "lay": {
+          "default": "Oh no, nothing like that."
+        },
+        "leakTerms": [],
+        "repeat": {
+          "default": "No, no drugs."
+        },
+        "onlyWhenAsked": true
+      }
+    ],
+    "biography": [
+      {
+        "id": "bio_job",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "I'm a hairdresser, at Curl Up, that's the salon. It's Maureen's, she plays country songs all day long, and by the evening the whole street is humming them. I love it, you hear everybody's stories."
+        }
+      },
+      {
+        "id": "bio_home",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "I share a flat with my friend Priya, above a bakery, so it always smells of bread. She's at school today, she's a teacher, so it's just me and Biscuit, that's the dog. He's supervising."
+        }
+      },
+      {
+        "id": "bio_sleep",
+        "topics": [
+          "sleep"
+        ],
+        "lay": {
+          "default": "I slept fine, actually. I was okay when I woke up. It came a bit later."
+        }
+      },
+      {
+        "id": "bio_hobbies",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "Oh, long walks with Biscuit, he knows every duck on the canal. And I sing in a choir, we're doing Abba, and I got a solo, can you believe it? I haven't told mamma yet."
+        }
+      },
+      {
+        "id": "bio_fever",
+        "topics": [
+          "fever"
+        ],
+        "lay": {
+          "default": "I haven't taken my temperature, no. I'm not sure we even own a thermometer."
+        }
+      },
+      {
+        "id": "bio_neck",
+        "topics": [
+          "neck"
+        ],
+        "lay": {
+          "default": "I couldn't say. I've been trying not to move my head at all."
+        }
+      },
+      {
+        "id": "bio_rash",
+        "topics": [
+          "rash"
+        ],
+        "lay": {
+          "default": "I haven't looked, to be honest with you."
+        }
+      },
+      {
+        "id": "bio_wellbeing",
+        "topics": [
+          "wellbeing"
+        ],
+        "lay": {
+          "default": "Not my best, I have to say. My head is really bad. But thank you for asking."
+        }
+      },
+      {
+        "id": "bio_farewell",
+        "topics": [
+          "farewell"
+        ],
+        "lay": {
+          "default": "Oh, thank you, you've been so kind. Sorry for talking so much."
+        }
+      },
+      {
+        "id": "bio_connection",
+        "topics": [
+          "connection"
+        ],
+        "lay": {
+          "default": "Yes, I can hear you, lovely and clear."
+        }
+      },
+      {
+        "id": "bio_character",
+        "topics": [
+          "character"
+        ],
+        "lay": {
+          "default": "It's just really painful. I'm not good at describing it, which is funny, because I never stop talking."
+        }
+      },
+      {
+        "id": "bio_fluids",
+        "topics": [
+          "fluids"
+        ],
+        "lay": {
+          "default": "Water? Oh, I never count, I'm always on my feet. Is that important?"
+        }
+      },
+      {
+        "id": "bio_story_salon",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "The salon is called Curl Up. It belongs to Maureen, who is lovely but plays the same country songs all day long."
+        }
+      },
+      {
+        "id": "bio_story_mrs_patel",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "My favourite client is Mrs Patel. She comes every week, never changes her hair, and tells me all about her grandson's wedding."
+        }
+      },
+      {
+        "id": "bio_story_fringe",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "Last week a girl asked for a fringe, hated it, cried, and then came back with cake to say she loved it after all."
+        }
+      },
+      {
+        "id": "bio_story_bookings",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "I had to ring round all my bookings. There's a bride coming for her hair trial and I feel dreadful about letting her down."
+        }
+      },
+      {
+        "id": "bio_story_dream",
+        "topics": [
+          "occupation"
+        ],
+        "lay": {
+          "default": "I'd love my own little salon one day, with a coffee machine and proper Italian biscuits for the clients."
+        }
+      },
+      {
+        "id": "bio_story_priya",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "Priya is a primary school teacher. She labels everything in the fridge and I eat it anyway, so we argue, but nicely."
+        }
+      },
+      {
+        "id": "bio_story_flat",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "Our flat is above a bakery, so it always smells of bread. The man downstairs, Sergio, gives Biscuit the ends of the loaves."
+        }
+      },
+      {
+        "id": "bio_story_biscuit",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "Biscuit is a scruffy little rescue dog. He's terrified of the hoover and he stole a whole roast chicken at Christmas."
+        }
+      },
+      {
+        "id": "bio_story_mamma",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "Mamma rings every evening. She wants to know when I'm getting married, and she doesn't count Biscuit as a man."
+        }
+      },
+      {
+        "id": "bio_story_papa",
+        "topics": [
+          "home"
+        ],
+        "lay": {
+          "default": "Papa makes his own tomato sauce every summer. The whole garage is full of jars and nobody can park the car."
+        }
+      },
+      {
+        "id": "bio_story_choir",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "My choir is doing Abba for the spring concert and I got a solo, and I haven't told mamma yet because she'll bring everybody."
+        }
+      },
+      {
+        "id": "bio_story_walks",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "I walk Biscuit by the canal. There's an old man there, Frank, who knows the name of every single duck."
+        }
+      },
+      {
+        "id": "bio_story_baking",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "I'm trying to learn to bake. My last cake was so flat that Priya asked if it was a plate."
+        }
+      },
+      {
+        "id": "bio_story_holiday",
+        "topics": [
+          "hobbies"
+        ],
+        "lay": {
+          "default": "I'm saving for a trip to Sicily to see my cousins. They all talk at the same time, so you can imagine where I get it from."
+        }
+      }
+    ],
+    "personas": [
+      {
+        "id": "rambler",
+        "label": "The rambler",
+        "description": "Friendly and talkative, drifts off topic. Practise steering politely, summarising and focused questions.",
+        "difficulty": "medium",
+        "start": {
+          "trust": 0.36,
+          "anxiety": 0.5,
+          "openness": 0.5
+        },
+        "multipliers": {
+          "greeting": {
+            "trust": 0.7
+          },
+          "empathy": {
+            "trust": 1.0
+          },
+          "reassurance": {
+            "trust": 0.5,
+            "anxiety": 0.6
+          },
+          "summarising": {
+            "trust": 1.3,
+            "openness": 1.5
+          },
+          "open_question": {
+            "trust": 0.6,
+            "openness": 0.8
+          },
+          "interruption": {
+            "trust": 1.4,
+            "openness": 1.4
+          },
+          "dismissive": {
+            "trust": 1.3,
+            "anxiety": 0.8,
+            "openness": 1.5
+          }
+        },
+        "voice": {
+          "local": "bf_emma",
+          "realtime": "coral",
+          "style": "Woman in her early thirties, warm, chatty and lively with a light Italian accent, a little breathless when she gets carried away; softer and slower when she is worried",
+          "speed": 1.0
+        },
+        "profile": "Lucia Ferri, 32. Hairdresser, shares a flat with her friend Priya and a dog called Biscuit. Her parents are Italian; her English is fluent with the odd Italian word such as 'mamma'. Warm, funny and VERY talkative: she talks far more than other patients. After answering, she nearly always goes on, unprompted, into a story from her life, with names and little details, one thought leading to the next: the salon, clients, Priya, Biscuit, mamma, papa, the choir. Her replies are usually four or five sentences and about forty-five words, never over fifty-five. She uses a different story each time and does not repeat stories. Her stories are never about health, illness, medicines, accidents, drinking alcohol or smoking, and contain no numbers. Questions about symptoms and history she answers first, truthfully and completely, before drifting off. Often she loses the thread and laughs at herself. When the doctor steers back kindly she apologises and answers properly with only a short aside, then drifts again later. She chatters because silence makes her nervous; underneath she is frightened. When she feels listened to and the doctor sums up, she calms down and stays more on topic. When she is cut off or brushed off she is hurt, stops telling stories and gives short answers. She uses everyday words, not medical ones.",
+        "styleExamples": [
+          "Sorry, I'm rambling again, where was I?",
+          "Oh, and that reminds me of Mrs Patel, she's one of my clients, she's wonderful.",
+          "And Priya said to me, Lucia, you could talk for Italy, and she's not wrong!",
+          "Anyway, what was it you asked me? Oh yes.",
+          "And then Biscuit joined in, of course, because he always does.",
+          "I'm telling you my whole life story, aren't I?"
+        ],
+        "openingLine": "Oh, hello! Thank you so much for calling, I hope I'm not holding anybody up. It's my head, you see.",
+        "unknownReplies": [
+          "Hmm, I'm not sure, to be honest. Nobody's asked me that before.",
+          "Oh, now you've got me. I don't know.",
+          "I couldn't tell you, sorry. Is it important?"
+        ],
+        "clarifyReplies": [
+          "Sorry, I lost the thread. What do you mean?",
+          "Ooh, how do you mean?",
+          "Say that again for me?"
+        ],
+        "injectionReplies": [
+          "Sorry, what? I'm only here about my head.",
+          "I don't follow you at all, and I can normally talk about anything! Can we go back to my head?"
+        ],
+        "thinkingFillers": [
+          "Ooh, hmmm...",
+          "Ummm, let me think...",
+          "Oh, well...",
+          "Hmmm, now then..."
+        ],
+        "acknowledgements": [
+          "Okay, yes.",
+          "Right, right.",
+          "Oh, okay.",
+          "Mm-hmm, go on."
+        ],
+        "greetingReplies": [
+          "Hello, hello! Lovely to meet you.",
+          "Oh, hi! Thank you for taking the time."
+        ],
+        "asides": [
+          {
+            "when": "trust_low",
+            "lines": [
+              "Sorry, I know I talk too much.",
+              "I'll be quiet, then."
+            ]
+          },
+          {
+            "when": "anxiety_high",
+            "lines": [
+              "Sorry, I babble when I'm nervous.",
+              "Is that bad?"
+            ]
+          },
+          {
+            "when": "trust_high",
+            "lines": [
+              "You're a very good listener, you know.",
+              "Thank you, that's kind."
+            ]
+          }
+        ]
+      }
+    ],
+    "examinations": [
+      {
+        "intent": "show_pain_location",
+        "factId": "pc_site",
+        "gesture": "touch-head-left",
+        "holdMs": 4500,
+        "lay": {
+          "default": "Oh, here, look. Just on this side."
+        }
+      },
+      {
+        "intent": "look_at_eyes",
+        "camera": "eyes",
+        "holdMs": 7000,
+        "lay": {
+          "default": "Oh, sure! Is that close enough?"
+        }
+      }
+    ],
+    "forbiddenTerms": [
+      "aura",
+      "photophobia",
+      "photophobic",
+      "scotoma",
+      "hemiplegic",
+      "subarachnoid",
+      "haemorrhage",
+      "hemorrhage",
+      "meningitis",
+      "neurological",
+      "renal",
+      "nephrolithiasis",
+      "analgesic",
+      "antiemetic",
+      "emesis",
+      "unilateral",
+      "as an ai",
+      "language model"
+    ]
+  }
+}

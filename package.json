@@ -1,0 +1,35 @@
+{
+  "name": "vip",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w @vip/api\" \"npm run dev -w @vip/web\"",
+    "dev:api": "npm run dev -w @vip/api",
+    "dev:web": "npm run dev -w @vip/web",
+    "setup:assets": "node scripts/fetch-assets.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "npm run build -w @vip/web",
+    "e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "validate:case": "tsx scripts/validate-case.ts",
+    "tts:warm": "tsx scripts/warm-tts.ts",
+    "harness": "tsx scripts/harness.ts",
+    "validate:avatar": "node scripts/validate-avatar.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.0.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
