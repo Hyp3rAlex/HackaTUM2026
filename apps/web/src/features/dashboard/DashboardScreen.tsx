@@ -146,8 +146,6 @@ export function DashboardScreen() {
 }
 
 /** The two presences of the brand symbol, enlarged. Decorative. */
-/** A variation on the Sentia symbol: the two presences, large and cut by the card edge, their shared
- * space in signal blue, with offset outlines echoing them like a second take. */
 function HeroArtwork() {
   return (
     <svg className="dash-hero-art" viewBox="0 0 360 260" aria-hidden="true" focusable="false">
@@ -159,8 +157,6 @@ function HeroArtwork() {
       <circle className="dash-hero-art-a" cx="140" cy="130" r="110" />
       <circle className="dash-hero-art-a" cx="240" cy="130" r="110" />
       <circle className="dash-hero-art-b" cx="240" cy="130" r="110" clipPath="url(#dash-hero-clip)" />
-      <circle className="dash-hero-art-ring" cx="158" cy="112" r="110" />
-      <circle className="dash-hero-art-ring" cx="258" cy="112" r="110" />
     </svg>
   );
 }

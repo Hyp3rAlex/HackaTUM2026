@@ -309,26 +309,15 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
-/* Keep the text clear of the artwork on every width where it shows. */
-@media (min-width: 721px) {
-  .dash .dash-hero .section-header {
-    max-width: min(44rem, calc(100% - 15rem));
-  }
-}
 
 .dash-hero-art-a {
   fill: var(--brand-tint);
+  fill-opacity: 0.55;
 }
 
 .dash-hero-art-b {
-  fill: var(--brand);
-}
-
-.dash-hero-art-ring {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 1.25;
-  stroke-opacity: 0.55;
+  fill: var(--brand-accent);
+  fill-opacity: 0.32;
 }
 
 .dash-hero .section-header {
