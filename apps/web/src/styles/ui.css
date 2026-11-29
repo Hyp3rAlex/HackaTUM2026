@@ -37,6 +37,15 @@
 }
 
 /* ---- app shell ---- */
+/* No page scrollbar track on the right; the page still scrolls with wheel, keys and touch. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
 .app {
   --sidebar-width: 14rem;
   min-height: 100vh;
@@ -70,7 +79,9 @@
   gap: var(--space-5);
   padding: var(--space-5) var(--space-3);
   border-radius: 0;
-  border-width: 0 1px 0 0;
+  border: 0;
+  /* One hairline only; no white rim next to it, so nothing reads as a gap. */
+  border-right: 1px solid var(--glass-edge);
   /* Still scrolls on short windows, but without a scrollbar track eating into the panel's edge. */
   scrollbar-width: none;
 }
