@@ -22,7 +22,7 @@ import type {
 import { type LoadedCase, isDisclosable, layFor, toCaseSummaryView } from './caseRepository';
 import { DEFAULT_DISCLOSURE_CONFIG, type DisclosureConfig, type PlannedSegment, isLocked, planReply } from './disclosure';
 import { DEFAULT_EMOTION_CONFIG, type EmotionConfig, type StudentHistoryEntry, applyEmotion, labelFor } from './emotion';
-import { allowlistedExamination } from './examination';
+import { allowlistedExamination, yesNoGesture } from './examination';
 import { type Interpretation, type QuestionInterpreter, RuleBasedInterpreter } from './interpreter';
 import { type ConversationLine, type ReplyStream, type RespondRequest, type RespondResult, type ResponderFact, type TurnHelpers, sanitizeInterpretation } from './llm';
 import { containsTerm, median, normalize, percentile } from './text';
@@ -907,8 +907,15 @@ export class PatientSession {
   private visualEvents(turn: TurnRecord): ClinicalVisualEvent[] {
     const events: ClinicalVisualEvent[] = [];
     for (const segment of turn.patient.segments) {
+      if (turn.status === 'cancelled') continue;
       const visual = segment.visual;
-      if (!visual || turn.status === 'cancelled') continue;
+      if (!visual) {
+        // No examination on this segment: a plain yes or no still gets its nod or head shake.
+        const polarities = segment.factIds.map((id) => this.loaded.factById.get(id)?.polarity ?? 'positive');
+        const gesture = yesNoGesture(segment.text, polarities);
+        if (gesture) events.push({ turnId: turn.turnId, segmentIndex: segment.index, trigger: 'segment-start', gesture, offsetMs: 0, durationMs: 1400, returnToPreviousView: false });
+        continue;
+      }
       const needs = this.loaded.data.interview.examinations.find((item) => item.gesture !== undefined && item.gesture === visual.gesture)?.factId;
       if (needs && !segment.factIds.includes(needs) && !this.communicated.has(needs)) continue;
       events.push({

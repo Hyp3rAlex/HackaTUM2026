@@ -124,3 +124,17 @@ export function planExamination(
   const text = layFor(rule.lay, persona.id) ?? '';
   return { segments: [{ kind: negative ? 'negative' : 'fact', text, factIds: [id], vagueFactIds: [], lockedFactIds: [], visual }], ...requested };
 }
+
+/**
+ * The small head movement that goes with a plain yes or no. Decided from the validated wording of
+ * one segment and the facts it carries: a head shake only for an authored negative that starts
+ * with "no", a nod only for a positive fact that starts with "yes". Anything else (hedges,
+ * unknowns, deflections) gets no gesture, so the head never says more than the words.
+ */
+export function yesNoGesture(text: string, polarities: readonly ('positive' | 'negative')[]): 'nod' | 'head-shake' | null {
+  const start = text.trim().toLowerCase();
+  if (polarities.length === 0) return null;
+  if (/^no\b/.test(start) && !/^no (idea|clue)\b/.test(start) && polarities.every((polarity) => polarity === 'negative')) return 'head-shake';
+  if (/^(yes|yeah|yep)\b/.test(start) && polarities.includes('positive')) return 'nod';
+  return null;
+}

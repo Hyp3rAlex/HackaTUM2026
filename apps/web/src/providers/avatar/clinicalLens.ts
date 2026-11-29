@@ -119,6 +119,9 @@ export const LENS_TUNING = {
   /** Finger curl (radians per joint) for a relaxed hand and an open, presented hand. */
   curl: { relaxed: [0.25, 0.4, 0.25], open: [0.05, 0.08, 0.05] },
   headTurn: 0.55,
+  /** Peak of a nod and of a head shake, in the avatar's head-rotation units. */
+  nod: 0.16,
+  headShake: 0.2,
   jawOpen: 0.6,
 };
 
@@ -138,6 +141,8 @@ export class ClinicalLens {
   private gestureTimer: ReturnType<typeof setTimeout> | null = null;
   private fixedMorphs: string[] = [];
   private mouthOpen = false;
+  /** A nod or head shake in progress: a short, damped swing of the head around its resting value. */
+  private swing: { morph: 'headRotateX' | 'headRotateY'; rest: number; amplitude: number; cycles: number; elapsedMs: number; durationMs: number } | null = null;
 
   constructor(
     head: TalkingHead,
@@ -174,6 +179,7 @@ export class ClinicalLens {
   /** Called once per rendered frame, before TalkingHead moves its camera. */
   update(dtMs: number): void {
     if (this.mouthOpen && this.isSpeaking()) this.releaseMouth();
+    this.advanceSwing(dtMs);
     const target = this.active;
     if (!target || !this.current || !this.from) return;
     // Ours now: keep TalkingHead's own camera animation from running.
@@ -357,10 +363,12 @@ export class ClinicalLens {
           this.fix('headRotateY', gesture === 'turn-head-left' ? LENS_TUNING.headTurn : -LENS_TUNING.headTurn);
           break;
         case 'nod':
-          this.h.playGesture('yes', Math.min(2.5, hold / 1000));
+          // Two small dips of the chin. TalkingHead's own "yes" and "no" are too faint to read at
+          // consultation distance and are overridden by its eye-contact head turn.
+          this.startSwing('headRotateX', LENS_TUNING.nod, 2, Math.min(1500, hold));
           return true;
         case 'head-shake':
-          this.h.playGesture('no', Math.min(2.5, hold / 1000));
+          this.startSwing('headRotateY', LENS_TUNING.headShake, 2, Math.min(1500, hold));
           return true;
       }
       this.gestureTimer = setTimeout(() => this.stopGesture(), hold);
@@ -379,6 +387,7 @@ export class ClinicalLens {
     for (const name of this.fixedMorphs) this.release(name);
     this.fixedMorphs = [];
     this.mouthOpen = false;
+    this.endSwing();
     try {
       this.h.stopGesture(transitionMs);
     } catch {
@@ -395,6 +404,41 @@ export class ClinicalLens {
     if (this.gestureTimer) clearTimeout(this.gestureTimer);
     this.gestureTimer = null;
     this.active = null;
+  }
+
+  private startSwing(morph: 'headRotateX' | 'headRotateY', amplitude: number, cycles: number, durationMs: number): void {
+    const baseline = (this.h as unknown as { getBaselineValue?: (name: string) => number | undefined }).getBaselineValue?.(morph);
+    this.swing = { morph, rest: typeof baseline === 'number' ? baseline : 0, amplitude, cycles, elapsedMs: 0, durationMs: Math.max(400, durationMs) };
+  }
+
+  private advanceSwing(dtMs: number): void {
+    const swing = this.swing;
+    if (!swing) return;
+    swing.elapsedMs += dtMs;
+    const t = swing.elapsedMs / swing.durationMs;
+    if (t >= 1) {
+      this.endSwing();
+      return;
+    }
+    // Starts and ends at rest; each swing is a little smaller than the one before.
+    const envelope = Math.sin(Math.PI * t) * (1 - 0.35 * t);
+    // A real-time value is applied as it is; a fixed value would be eased by TalkingHead and the
+    // swing would be flattened to almost nothing.
+    this.setRealtime(swing.morph, swing.rest + swing.amplitude * envelope * Math.sin(2 * Math.PI * swing.cycles * t));
+  }
+
+  private endSwing(): void {
+    const swing = this.swing;
+    if (!swing) return;
+    this.swing = null;
+    this.setRealtime(swing.morph, null);
+  }
+
+  private setRealtime(morph: string, value: number | null): void {
+    const target = (this.h as unknown as { mtAvatar: Record<string, { realtime: number | null; needsUpdate: boolean } | undefined> }).mtAvatar[morph];
+    if (!target) return;
+    target.realtime = value;
+    target.needsUpdate = true;
   }
 
   private fix(name: string, value: number): void {
