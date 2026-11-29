@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
+import { Icon } from '../../ui';
 import { buildFeedbackCsv } from './export/csv';
 import { downloadBlob } from './export/download';
 import { feedbackFileName, localDay, type FeedbackData } from './export/feedbackData';
@@ -24,11 +25,32 @@ function DownloadIcon() {
 
 type Status = { kind: 'idle' } | { kind: 'done'; fileName: string } | { kind: 'error' };
 
-/** Download the feedback as a PDF or a CSV. Both files are generated in the browser. */
+/** A "Download" button with a small menu: the feedback as a PDF or a CSV, generated in the browser. */
 export function ExportMenu({ summary, recordedAt, notes, transcript, patientName }: ExportMenuProps) {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event: MouseEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      root.current?.querySelector<HTMLButtonElement>('[data-testid="export-toggle"]')?.focus();
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   const save = (extension: 'pdf' | 'csv') => {
+    setOpen(false);
     try {
       const data: FeedbackData = { summary, notes, transcript, patientName, date: localDay(recordedAt, new Date()) };
       const fileName = feedbackFileName(data, extension);
@@ -44,28 +66,29 @@ export function ExportMenu({ summary, recordedAt, notes, transcript, patientName
   };
 
   return (
-    <section className="export-menu" aria-labelledby="export-menu-title" data-testid="export-menu">
-      <div className="export-menu-text">
-        <h2 id="export-menu-title">Download your feedback</h2>
-        <p>
-          Coverage, coaching tips, communication, the emotion timeline, your notes and the transcript — as a PDF to read or a CSV
-          table for a spreadsheet. The file is generated in your browser; nothing is uploaded.
-        </p>
-      </div>
-      <div className="export-menu-actions">
-        <button type="button" className="btn btn--primary" data-testid="export-pdf" onClick={() => save('pdf')}>
-          <DownloadIcon />
-          Download PDF
-        </button>
-        <button type="button" className="btn btn--soft" data-testid="export-csv" onClick={() => save('csv')}>
-          <DownloadIcon />
-          Download CSV
-        </button>
-      </div>
-      <p className={`export-menu-status${status.kind === 'error' ? ' export-menu-status--error' : ''}`} role="status" data-testid="export-status">
+    <div className="export-drop" ref={root} data-testid="export-menu">
+      <button type="button" className="btn" aria-haspopup="menu" aria-expanded={open} data-testid="export-toggle" onClick={() => setOpen((value) => !value)}>
+        <DownloadIcon />
+        Download
+        <Icon name="chevronDown" size={14} />
+      </button>
+      {open ? (
+        <div className="export-drop-menu" role="menu" aria-label="Download your feedback">
+          <button type="button" role="menuitem" className="export-drop-item" data-testid="export-pdf" onClick={() => save('pdf')}>
+            <strong>PDF</strong>
+            <span>To read or print</span>
+          </button>
+          <button type="button" role="menuitem" className="export-drop-item" data-testid="export-csv" onClick={() => save('csv')}>
+            <strong>CSV</strong>
+            <span>A table for a spreadsheet</span>
+          </button>
+          <p className="export-drop-note">Made in your browser. Nothing is uploaded.</p>
+        </div>
+      ) : null}
+      <p className={`export-drop-status${status.kind === 'error' ? ' export-drop-status--error' : ''}`} role="status" data-testid="export-status">
         {status.kind === 'done' ? `Download started: ${status.fileName}` : null}
         {status.kind === 'error' ? 'The file could not be created. Please try again.' : null}
       </p>
-    </section>
+    </div>
   );
 }

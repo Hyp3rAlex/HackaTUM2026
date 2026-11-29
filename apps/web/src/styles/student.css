@@ -702,6 +702,70 @@
   min-width: 10rem;
 }
 
+/* One medical case played by several people: a card with one line per person. */
+.case-group {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.case-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.case-group-header .case-entry-setting {
+  margin: var(--space-1) 0 0;
+}
+
+.case-group-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.case-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.case-person:last-child {
+  padding-bottom: 0;
+}
+
+.case-person-body {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.case-person-name {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.case-person-trait {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.case-person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* ---- preparation ----------------------------------------------------------------------------- */
 
 .setup-layout {
@@ -850,23 +914,55 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-/* Three fixed columns on a desktop: Easy, Medium, Hard. A card sits in the column of its difficulty even when another column has fewer patients. */
+/* Three columns on a desktop for the people who share one medical case. */
 @media (min-width: 1024px) {
   .setup-cards--patients {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
-  .setup-card--column-1 {
-    grid-column: 1;
+/* Rows are as tall as their content: headings sit between the rows of cards. */
+.setup-cards--patients {
+  grid-auto-rows: auto;
+}
+
+/* A patient with a medical case of their own takes a whole row. */
+.setup-card--own-row {
+  grid-column: 1 / -1;
+}
+
+/* On a desktop the wide card reads as one line: initials, name and text, difficulty, radio mark. */
+@media (min-width: 1024px) {
+  .setup-card--persona.setup-card--own-row {
+    flex-wrap: nowrap;
+    align-items: center;
   }
 
-  .setup-card--column-2 {
-    grid-column: 2;
+  .setup-card--persona.setup-card--own-row .setup-card-body {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
-  .setup-card--column-3 {
-    grid-column: 3;
+  .setup-card--persona.setup-card--own-row > .status-badge {
+    order: 2;
   }
+
+}
+
+/* Heading for the cards that follow it, inside the grid. */
+.setup-cards-label {
+  grid-column: 1 / -1;
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.setup-cards-label:first-child {
+  margin-top: 0;
 }
 
 /* Chip and radio mark in the first row, the text below over the full width. */
@@ -878,6 +974,14 @@
 
 .setup-card--persona > .status-badge {
   align-self: center;
+  /* The difficulty sits at the right edge of the card. */
+  margin-left: auto;
+}
+
+/* No radio mark on the patient cards: the selected card is shown by its border and tint. The card
+   keeps its radio role, so keyboard and screen readers work as before. */
+.setup-card--persona .setup-card-mark {
+  display: none;
 }
 
 .setup-card--persona .setup-card-body {
@@ -982,10 +1086,14 @@
   margin-top: 0.15rem;
 }
 
-@media (min-width: 1101px) and (min-height: 820px) {
+/* The brief with the start button stays in view while the list of cases scrolls. On a low window
+   it scrolls inside itself, so the button is always reachable. */
+@media (min-width: 1101px) {
   .setup-brief {
     position: sticky;
     top: var(--space-5);
+    max-height: calc(100vh - 2 * var(--space-5));
+    overflow-y: auto;
   }
 }
 
@@ -1198,8 +1306,62 @@
 
 .prog-topics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-6);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-5);
+}
+
+/* Topics as compact chips; a small count shows how often a topic came up. */
+.prog-topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prog-topic-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--brand-tint);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.prog-topic-chips .prog-topic-count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+/* Past consultations, one bar per day. */
+.prog-days {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The arrow sits at the right end of the bar: down when closed, up when open. */
+.prog-days .accordion-chevron {
+  order: 3;
+  transform: rotate(90deg);
+}
+
+.prog-days .accordion[open] > .accordion-summary .accordion-chevron {
+  transform: rotate(-90deg);
+}
+
+.prog-days .accordion-meta {
+  margin-left: auto;
+}
+
+.prog-days .accordion-title {
+  font-weight: 650;
 }
 
 .prog-topic-block .stu-heading {
@@ -1244,6 +1406,12 @@
 }
 
 /* ---- narrower screens ------------------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
+  .prog-topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 @media (max-width: 1180px) {
   .prog-top,

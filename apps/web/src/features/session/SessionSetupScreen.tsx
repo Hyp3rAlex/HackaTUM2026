@@ -38,34 +38,27 @@ const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 
 const rankOf = (persona: Persona): number => (persona.difficulty ? DIFFICULTY_ORDER.indexOf(persona.difficulty) : DIFFICULTY_ORDER.length);
 
-/**
- * Every patient and personality. In practice the cards form three columns, Easy, Medium and Hard,
- * each filled from the top, so a row reads from easy to hard. An exam keeps the server's order, so
- * the letter gives nothing away.
- */
-function choicesFor(cases: readonly CaseSummaryView[], exam: boolean): Choice[] {
-  const choices = cases.flatMap((item) => item.personas.map((persona) => ({ id: persona.id, item, persona })));
-  if (exam) return choices;
-  // Within a column, patients with a medical history of their own come before those who share one,
-  // so the people of one history stay on one row.
-  const sharing = (choice: Choice) => cases.filter((item) => historyOf(item) === historyOf(choice.item)).length;
-  const columns: Choice[][] = [[], [], [], []];
-  for (const choice of [...choices].sort((a, b) => sharing(a) - sharing(b))) columns[rankOf(choice.persona)]?.push(choice);
-  const rows = Math.max(0, ...columns.map((column) => column.length));
-  const ordered: Choice[] = [];
-  for (let row = 0; row < rows; row += 1) for (const column of columns) if (column[row]) ordered.push(column[row] as Choice);
-  return ordered;
-}
-
 function historyOf(item: CaseSummaryView): string {
   return item.historyId ?? item.caseId;
 }
 
-/** The note above the cards. */
-function patientsNote(cases: readonly CaseSummaryView[]): string | undefined {
-  if (cases.length < 2) return undefined;
-  const histories = new Set(cases.map(historyOf));
-  return histories.size === 1 ? 'Same medical history, different people.' : 'From left to right: easy, medium, hard.';
+/** True when this patient shares the medical case with other people on the screen. */
+function sharesCase(choice: Choice, cases: readonly CaseSummaryView[]): boolean {
+  return cases.filter((item) => historyOf(item) === historyOf(choice.item)).length > 1;
+}
+
+/**
+ * Every patient and personality. In practice the people who share one medical case come first, on
+ * one row from easy to hard; every other patient is a case of their own and gets a row to
+ * themselves, again from easy to hard. An exam keeps the server's order, so the letter gives
+ * nothing away.
+ */
+function choicesFor(cases: readonly CaseSummaryView[], exam: boolean): Choice[] {
+  const choices = cases.flatMap((item) => item.personas.map((persona) => ({ id: persona.id, item, persona })));
+  if (exam) return choices;
+  const histories = [...new Set(cases.map(historyOf))];
+  const group = (choice: Choice) => (sharesCase(choice, cases) ? histories.indexOf(historyOf(choice.item)) : histories.length);
+  return choices.sort((a, b) => group(a) - group(b) || rankOf(a.persona) - rankOf(b.persona));
 }
 
 const PRACTICE_STEPS = [
@@ -98,7 +91,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
     null;
   const selectedCase = selected?.item ?? null;
   const selectedPersona = selected?.persona ?? null;
-  const pendingReview = cases.some((item) => item.reviewStatus === 'draft');
   const candidateMissing = exam && candidate.trim() === '';
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
   /** With cases listed, the header sits in the left column so the brief can use the full height. */
@@ -160,11 +152,11 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                 <Step
                   number={1}
                   id={`${ids}-patient`}
-                  title={exam ? 'Choose the scenario' : 'Choose your patient'}
+                  title={exam ? 'Choose the scenario' : 'Case selection'}
                   hint={
                     exam
                       ? 'The patient’s manner is part of the assessment, so the scenarios are not described.'
-                      : patientsNote(cases)
+                      : undefined
                   }
                 >
                   <RadioCards<Choice>
@@ -179,7 +171,32 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                     testIdPrefix="persona-card"
                     className="setup-cards setup-cards--columns setup-cards--patients"
                     cardClassName="setup-card--persona"
-                    getCardClassName={exam ? undefined : (choice) => (choice.persona.difficulty ? `setup-card--column-${rankOf(choice.persona) + 1}` : undefined)}
+                    getCardClassName={exam ? undefined : (choice) => (sharesCase(choice, cases) ? undefined : 'setup-card--own-row')}
+                    renderBefore={
+                      exam
+                        ? undefined
+                        : (choice) => {
+                            // A heading before the first card of each kind of row.
+                            const at = choices.indexOf(choice);
+                            const shared = sharesCase(choice, cases);
+                            const previous = choices[at - 1];
+                            if (shared && (!previous || historyOf(previous.item) !== historyOf(choice.item))) {
+                              return (
+                                <p className="setup-cards-label" data-testid="shared-case-label">
+                                  Same medical case, different personalities
+                                </p>
+                              );
+                            }
+                            if (!shared && (!previous || sharesCase(previous, cases))) {
+                              return (
+                                <p className="setup-cards-label" data-testid="own-case-label">
+                                  One medical case each
+                                </p>
+                              );
+                            }
+                            return null;
+                          }
+                    }
                   >
                     {({ item, persona }) => {
                       const index = choices.findIndex((choice) => choice.id === persona.id);
@@ -199,7 +216,8 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                       const difficulty = persona.difficulty ? DIFFICULTY[persona.difficulty] : null;
                       return (
                         <>
-                          <CaseMonogram caseId={item.caseId} name={item.patient.name} size="small" />
+                          {/* People who share a medical case share the look of the initials. */}
+                          <CaseMonogram caseId={historyOf(item)} name={item.patient.name} size="small" />
                           {difficulty ? <StatusBadge tone={difficulty.tone}>{difficulty.label}</StatusBadge> : null}
                           <span className="setup-card-body">
                             <span className="setup-card-title">
@@ -213,13 +231,6 @@ export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, i
                       );
                     }}
                   </RadioCards>
-                  {pendingReview ? (
-                    <div>
-                      <StatusBadge tone="warning" icon="info" data-testid="draft-note">
-                        Synthetic · pending medical review
-                      </StatusBadge>
-                    </div>
-                  ) : null}
                 </Step>
 
                 {exam ? (

@@ -175,7 +175,6 @@ for (const purpose of ['practice', 'exam'] as const) {
       await expect(cards.first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const count = await cards.count();
-      // Three women and three men: two rows of three.
       expect(count).toBe(6);
 
       const boxes: Box[] = [];
@@ -186,24 +185,47 @@ for (const purpose of ['practice', 'exam'] as const) {
       }
       const first = boxes[0];
       if (!first) throw new Error('no personality cards');
-      // On a desktop each row reads easy, medium, hard: three cards side by side, twice.
-      const rows = [boxes.slice(0, 3), boxes.slice(3)];
-      const oneRow = rows.every((row) => row.every((item) => Math.abs(item.y - (row[0]?.y ?? 0)) <= 1)) && (boxes[3]?.y ?? 0) >= first.bottom;
-      for (const item of boxes) {
-        near(item.width, first.width, 1);
-        near(item.height, first.height, 1);
+      const sameRow = (row: Box[]) => row.every((item) => Math.abs(item.y - (row[0]?.y ?? 0)) <= 1);
+      const stacked = (list: Box[]) => list.every((item, index) => index === 0 || item.y >= (list[index - 1]?.bottom ?? 0));
+      const desktop = viewport.width >= 1024;
+      if (purpose === 'practice') {
+        // The three people who share one case: one row of equal cards. Then one case per row, full width.
+        const shared = boxes.slice(0, 3);
+        const own = boxes.slice(3);
+        for (const item of shared) {
+          near(item.width, first.width, 1);
+          near(item.height, first.height, 1);
+        }
+        if (desktop) expect(sameRow(shared)).toBe(true);
+        else expect(stacked(shared)).toBe(true);
+        expect(stacked([shared[shared.length - 1] as Box, ...own])).toBe(true);
+        for (const item of own) {
+          near(item.x, first.x, 1);
+          near(item.width, (own[0] as Box).width, 1);
+          if (desktop) near(item.right, (shared[2] as Box).right, 1);
+        }
+      } else {
+        // An exam shows six neutral cards of one size, three to a row on a desktop.
+        for (const item of boxes) {
+          near(item.width, first.width, 1);
+          near(item.height, first.height, 1);
+        }
+        if (desktop) expect(sameRow(boxes.slice(0, 3)) && sameRow(boxes.slice(3)) && (boxes[3]?.y ?? 0) >= first.bottom).toBe(true);
+        else expect(stacked(boxes)).toBe(true);
       }
-      // Side by side on a desktop; stacked without overlap on a phone.
-      if (viewport.width >= 1024) expect(oneRow).toBe(true);
-      else if (!oneRow) for (let index = 1; index < boxes.length; index += 1) expect(boxes[index]?.y ?? 0).toBeGreaterThanOrEqual(boxes[index - 1]?.bottom ?? 0);
 
       // An exam must not give the patient's manner away: neutral names, no descriptions.
       if (purpose === 'practice') {
         await expect(cards).toContainText([
-          /Easy.*Ben Hartmann.*The fixer/, /Medium.*Paulo Mendes.*The embarrassed one/, /Hard.*Viktor Hartmann.*The stoic/,
           /Easy.*Elena Ruiz.*The worrier/, /Medium.*Lucia Ferri.*The rambler/, /Hard.*Daniela Weber.*The challenger/,
+          /Easy.*Ben Hartmann.*The fixer/, /Medium.*Paulo Mendes.*The embarrassed one/, /Hard.*Viktor Hartmann.*The stoic/,
         ]);
-        await expect(page.getByText('From left to right: easy, medium, hard.')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Case selection' })).toBeVisible();
+        // The heading sits directly above the row of the three who share the case.
+        const label = await page.getByTestId('shared-case-label').boundingBox();
+        expect(await page.getByTestId('shared-case-label').innerText()).toMatch(/^same medical case, different personalities$/i);
+        expect(label !== null && label.y + label.height <= first.y + 1).toBe(true);
+        expect((await page.getByTestId('own-case-label').boundingBox())?.y ?? 0).toBeGreaterThan((boxes[2] as Box).bottom - 1);
       }
       if (purpose === 'exam') await expect(page.locator('main')).not.toContainText(/Elena|Daniela|Lucia|Ben|Paulo|Viktor|Easy|Medium|Hard/, { useInnerText: true });
       if (purpose === 'exam') for (let index = 0; index < count; index += 1) await expect(cards.nth(index)).toHaveText(/^[A-Z]Scenario [A-Z]$/);
