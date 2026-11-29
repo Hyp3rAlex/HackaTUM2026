@@ -304,26 +304,29 @@
 .dash-hero-art {
   position: absolute;
   top: 50%;
-  right: -3rem;
-  height: 150%;
+  right: clamp(var(--space-5), 4vw, var(--space-7));
+  height: 78%;
   transform: translateY(-50%);
   pointer-events: none;
 }
 
-.dash-hero-art-field {
+/* Keep the text clear of the symbol on every width where the symbol shows. */
+@media (min-width: 721px) {
+  .dash .dash-hero .section-header {
+    max-width: min(44rem, calc(100% - 13rem));
+  }
+}
+
+.dash-hero-art-tile {
+  fill: var(--brand);
+}
+
+.dash-hero-art-a {
   fill: var(--brand-tint);
 }
 
-.dash-hero-art-trace {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 3;
-  stroke-linejoin: miter;
-  stroke-linecap: square;
-}
-
-.dash-hero-art-dot {
-  fill: var(--brand);
+.dash-hero-art-b {
+  fill: var(--surface);
 }
 
 .dash-hero .section-header {

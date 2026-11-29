@@ -146,16 +146,19 @@ export function DashboardScreen() {
 }
 
 /** The two presences of the brand symbol, enlarged. Decorative. */
-/** A slanted tint field with one heartbeat trace in the signal blue: clinical, not bubbly. */
+/** The Sentia symbol, large and whole: signal-blue tile, two light-blue presences, white shared space. */
 function HeroArtwork() {
   return (
-    <svg className="dash-hero-art" viewBox="0 0 360 260" aria-hidden="true" focusable="false">
-      <polygon className="dash-hero-art-field" points="150,0 360,0 360,260 70,260" />
-      <path
-        className="dash-hero-art-trace"
-        d="M112 150 H138 L148 140 L158 150 H176 L188 64 L204 206 L216 124 L226 150 H252 L266 134 L280 150 H360"
-      />
-      <circle className="dash-hero-art-dot" cx="226" cy="150" r="5" />
+    <svg className="dash-hero-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="dash-hero-clip">
+          <circle cx="12.5" cy="16" r="7.5" />
+        </clipPath>
+      </defs>
+      <rect className="dash-hero-art-tile" width="32" height="32" rx="9" />
+      <circle className="dash-hero-art-a" cx="12.5" cy="16" r="7.5" />
+      <circle className="dash-hero-art-a" cx="19.5" cy="16" r="7.5" />
+      <circle className="dash-hero-art-b" cx="19.5" cy="16" r="7.5" clipPath="url(#dash-hero-clip)" />
     </svg>
   );
 }
