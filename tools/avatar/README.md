@@ -45,6 +45,12 @@ order and facial shape keys, so lip-sync, expressions and gestures work unchange
 | Daniela Weber | heart-shaped: narrower jaw and nose, arched brows, pink lips | dark blonde bob | blue-grey | slate blue |
 | Lucia Ferri | rounder: fuller cheeks and lips, deeper lip colour | auburn, long | hazel-green | burgundy |
 
+A fourth, experimental character (`male` in `variants.json`, `male.glb`, branch `male-test`) is the
+same female rig reshaped by position: wider jaw and nose, longer chin, lower brows, thicker neck,
+flat chest and straighter waist, hair cut above the ears, beard shadow in the skin texture. There
+are no male shape targets in the source file, so this is an approximation, not a male base mesh:
+arms, hands, legs and the garment (a T-shirt and shorts) are unchanged.
+
 The three share one body and one garment mesh; Daniela's bob is the same hair mesh cut at the jaw.
 
 ## What was deliberately not done

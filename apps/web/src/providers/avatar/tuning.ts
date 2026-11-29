@@ -39,6 +39,8 @@ const MODEL_TUNING: Readonly<Record<string, ModelTuning>> = {
   // Daniela and Lucia are variants of Elena v3: the same rig and shape keys, another face and look.
   'daniela.glb': ELENA_V3,
   'lucia.glb': ELENA_V3,
+  // Male test character, built from the same rig.
+  'male.glb': ELENA_V3,
 };
 
 /** The model built for a case's patient. Cases without an entry use the default model. */
@@ -46,6 +48,8 @@ const MODEL_FOR_CASE: Readonly<Record<string, string>> = {
   'headache-primock-06': 'elena-v3.glb',
   'headache-primock-06b-daniela': 'daniela.glb',
   'headache-primock-06c-lucia': 'lucia.glb',
+  // Test: a male model for the male chest-pain patient (branch male-test).
+  'chest-pain-01': 'male.glb',
 };
 
 export function modelForCase(caseId: string | null | undefined): string | null {

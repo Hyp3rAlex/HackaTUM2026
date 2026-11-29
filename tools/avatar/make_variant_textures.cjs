@@ -13,6 +13,8 @@ const VARIANTS = {
   daniela: { hair: [[0.26, 0.19, 0.11], [0.80, 0.66, 0.44]], iris: [0.50, 0.66, 0.82], irisGain: 1.25, brow: [1.0, 0.82, 0.6], browAlpha: 0.8, top: [0.19, 0.26, 0.37], lips: [0.74, 0.40, 0.42], lipMix: 0.5, blush: 0.9 },
   // Lucia Ferri: copper-auburn hair, hazel-green eyes, burgundy top.
   lucia: { hair: [[0.11, 0.045, 0.03], [0.44, 0.2, 0.115]], iris: [0.60, 0.62, 0.34], irisGain: 1.1, brow: [0.45, 0.29, 0.22], browAlpha: 0.85, top: [0.40, 0.14, 0.18], lips: [0.68, 0.27, 0.30], lipMix: 0.52, blush: 1.2 },
+  // Male test character: short dark hair, brown eyes, heavier brows, beard shadow, no lip colour, grey-green top.
+  male: { hair: [[0.05, 0.04, 0.035], [0.30, 0.24, 0.2]], iris: [0.62, 0.5, 0.4], irisGain: 0.85, brow: [0.34, 0.28, 0.25], browAlpha: 1.7, top: [0.22, 0.27, 0.24], lips: [0.6, 0.4, 0.38], lipMix: 0, blush: 0, lash: 1.0, beard: 0.22 },
 };
 
 async function variant(name, v) {
@@ -34,19 +36,25 @@ async function variant(name, v) {
   }
   { // lashes: darker and denser
     const N = 512; const px = await raw(find(/eyelashes01/), N); const o = Buffer.from(px);
-    for (let i = 0; i < N * N; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.round(px[i * 4 + c] * 0.45); o[i * 4 + 3] = Math.min(255, Math.round(px[i * 4 + 3] * 1.8)); }
+    for (let i = 0; i < N * N; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.round(px[i * 4 + c] * 0.45); o[i * 4 + 3] = Math.min(255, Math.round(px[i * 4 + 3] * (v.lash ?? 1.8))); }
     await save(o, N, 4, `${name}_lash_color.png`);
   }
   { // skin: the v3 skin with lip colour and a little blush (face island: forehead towards -x, chin towards +x)
     const N = 2048; const px = await raw(path.join(out, 'elena_skin_color.png'), N, 3); const o = Buffer.from(px);
     const blob = (x, y, cx, cy, rx, ry) => Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
-    for (let y = 600; y < 1500; y++) for (let x = 1650; x < 2000; x++) {
+    for (let y = 600; y < 1500; y++) for (let x = 1650; x < 2048; x++) {
       const i = (y * N + x) * 3; let r = px[i], g = px[i + 1], b = px[i + 2];
       // lips are told from skin by their lower green-to-red ratio, inside a tight area around the mouth
       const lips = smooth(0.69, 0.62, g / Math.max(1, r)) * Math.min(1, 1.3 * blob(x, y, 1870, 1056, 34, 78)) * v.lipMix;
       if (lips > 0) { const L = lum(r, g, b) / 0.62; r += (Math.min(255, v.lips[0] * L * 255) - r) * lips; g += (Math.min(255, v.lips[1] * L * 255) - g) * lips; b += (Math.min(255, v.lips[2] * L * 255) - b) * lips; }
       const cheek = (blob(x, y, 1790, 900, 75, 85) + blob(x, y, 1790, 1208, 75, 85)) * v.blush;
       r += 4 * cheek; g -= 3 * cheek; b -= 2 * cheek;
+      if (v.beard) { // beard shadow: chin, jaw and upper lip a little darker and greyer, lips left alone
+        const lipArea = smooth(0.71, 0.63, g / Math.max(1, r)) * Math.min(1, 1.4 * blob(x, y, 1870, 1056, 36, 92));
+        const beard = Math.min(1, Math.max(blob(x, y, 1945, 1056, 95, 200), 0.8 * blob(x, y, 1846, 1056, 16, 75))) * (1 - lipArea) * v.beard;
+        const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = (r + (grey - r) * 0.35 * beard / v.beard * 0.6) * (1 - beard); g = (g + (grey - g) * 0.2 * beard / v.beard * 0.6) * (1 - beard); b = (b + (grey * 1.04 - b) * 0.2 * beard / v.beard * 0.6) * (1 - beard);
+      }
       o[i] = Math.max(0, Math.min(255, Math.round(r))); o[i + 1] = Math.max(0, Math.min(255, Math.round(g))); o[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
     }
     await save(o, N, 3, `${name}_skin_color.png`);
