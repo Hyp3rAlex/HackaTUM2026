@@ -19,8 +19,8 @@ export function BrandSymbol({ size = 32, title }: { size?: number; title?: strin
         </clipPath>
       </defs>
       <rect width="32" height="32" rx="9" fill={`url(#${id}-bg)`} />
-      <circle cx="12.5" cy="16" r="7.5" fill="#ffffff" fillOpacity="0.34" />
-      <circle cx="19.5" cy="16" r="7.5" fill="#ffffff" fillOpacity="0.34" />
+      <circle cx="12.5" cy="16" r="7.5" fill="var(--brand-tint)" />
+      <circle cx="19.5" cy="16" r="7.5" fill="var(--brand-tint)" />
       <circle cx="19.5" cy="16" r="7.5" fill="#ffffff" clipPath={`url(#${id}-left)`} />
     </svg>
   );

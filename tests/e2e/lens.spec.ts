@@ -4,14 +4,12 @@ import { type Page, expect, test } from '@playwright/test';
 // audio-only avatar, so `?lens-test` adds a camera that only records what it was asked to show.
 
 async function start(page: Page, persona: string, mode: 'practice' | 'exam' = 'practice'): Promise<void> {
-  await page.goto('/?lens-test=1#/practice');
+  // The sidebar entry decides practice or exam; the setup page has no mode switch.
+  await page.goto(`/?lens-test=1#/${mode}`);
   // Elena's headache case is the one with something to show.
   await page.getByTestId('case-card-headache-primock-06').click();
   await page.getByTestId(`persona-card-${persona}`).click();
-  if (mode === 'exam') {
-    await page.getByTestId('purpose-exam').click();
-    await page.getByTestId('candidate-input').fill('Candidate 7');
-  }
+  if (mode === 'exam') await page.getByTestId('candidate-input').fill('Candidate 7');
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
 }

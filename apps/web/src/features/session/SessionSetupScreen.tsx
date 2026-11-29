@@ -9,7 +9,7 @@ import { CaseMonogram } from './CaseMonogram';
 import { RadioCards } from './RadioCards';
 
 interface Props {
-  /** Fixed by the route: `#/practice` or `#/exam`. */
+  /** Fixed by the route (the sidebar entry): `#/practice` or `#/exam`. */
   purpose: StartOptions['purpose'];
   initialCaseId?: string;
   initialPersonaId?: string;
@@ -20,13 +20,7 @@ interface Props {
   onStart: (caseSummary: CaseSummaryView, personaId: string, health: HealthView | null, options: StartOptions) => void;
 }
 
-type Purpose = StartOptions['purpose'];
 type Persona = CaseSummaryView['personas'][number];
-
-const PURPOSES: { id: Purpose; label: string; hint: string }[] = [
-  { id: 'practice', label: 'Practice', hint: 'Feedback right after the talk.' },
-  { id: 'exam', label: 'Exam', hint: 'Timed, no mood display, results go to the instructor.' },
-];
 
 const PRACTICE_STEPS = [
   'Talk to the patient by voice or text. What they share depends on what you ask and how you ask it.',
@@ -35,17 +29,15 @@ const PRACTICE_STEPS = [
 ];
 
 const EXAM_RULES = [
-  'The timer starts as soon as you begin. At zero the consultation is submitted automatically.',
-  'The patient’s mood is not displayed and the consultation cannot be reset.',
-  'You receive no coaching and no summary — only a receipt.',
-  'Your result goes to the instructor.',
+  'The timer starts when you begin. At zero the consultation is submitted.',
+  'No mood display, and no reset.',
+  'No coaching or summary, only a receipt. Your result goes to the instructor.',
 ];
 
-export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, initialPersonaId, initialCandidate, startError, onStart }: Props) {
+export function SessionSetupScreen({ purpose, initialCaseId, initialPersonaId, initialCandidate, startError, onStart }: Props) {
   const { catalog, retry } = useCatalog();
   const [caseId, setCaseId] = useState<string | null>(initialCaseId ?? null);
   const [personaId, setPersonaId] = useState<string | null>(initialPersonaId ?? null);
-  const [purpose, setPurpose] = useState<Purpose>(initialPurpose);
   const [candidate, setCandidate] = useState(initialCandidate ?? '');
   const ids = useId();
 
@@ -56,18 +48,23 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
   const selectedPersona = selectedCase?.personas.find((persona) => persona.id === personaId) ?? selectedCase?.personas[0] ?? null;
   const candidateMissing = exam && candidate.trim() === '';
   const blocked = !selectedCase || !selectedPersona || candidateMissing;
+  /** With cases listed, the header sits in the left column so the brief can use the full height. */
+  const withSteps = catalog.status === 'ready' && cases.length > 0;
+  const header = (
+    <SectionHeader
+      eyebrow={exam ? 'Exam mode' : 'Practice'}
+      title={exam ? 'Examination briefing' : 'Prepare your consultation'}
+      description={
+        exam
+          ? 'A timed history-taking station with a simulated patient. Read the instructions, identify yourself, then begin.'
+          : 'Choose a patient and a personality, then start. Take your time — nothing begins until you say so.'
+      }
+    />
+  );
 
   return (
     <div className="page page--wide setup" data-purpose={purpose}>
-      <SectionHeader
-        eyebrow={exam ? 'Exam mode' : 'Practice'}
-        title={exam ? 'Examination briefing' : 'Prepare your consultation'}
-        description={
-          exam
-            ? 'A timed history-taking station with a simulated patient. Read the instructions, identify yourself, then begin.'
-            : 'Choose a patient and a personality, then start. Take your time — nothing begins until you say so.'
-        }
-      />
+      {withSteps ? null : header}
 
       {catalog.status === 'loading' ? (
         <div className="card">
@@ -89,17 +86,6 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
 
       {catalog.status === 'ready' ? (
         <>
-          {catalog.healthError ? (
-            <p className="notice notice--warning" role="status">
-              Server status unknown: {catalog.healthError}
-            </p>
-          ) : null}
-          {health && health.mode === 'mock' && !health.capabilities.localTts ? (
-            <p className="notice notice--info" role="status">
-              Local speech synthesis is not installed on the server — the patient will reply in text.
-            </p>
-          ) : null}
-
           {cases.length === 0 ? (
             <EmptyState icon="cases" title="No cases are available">
               The server did not list any cases, so a consultation cannot be started.
@@ -107,29 +93,17 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
           ) : (
             <div className="setup-layout">
               <div className="setup-steps">
-                <section className="setup-mode" aria-labelledby={`${ids}-mode`}>
-                  <h2 id={`${ids}-mode`} className="setup-mode-label">
-                    Mode
-                  </h2>
-                  <RadioCards
-                    items={PURPOSES}
-                    selectedId={purpose}
-                    getId={(item) => item.id}
-                    onSelect={(item) => setPurpose(item.id)}
-                    labelledBy={`${ids}-mode`}
-                    testIdPrefix="purpose"
-                    className="setup-mode-options"
-                    cardClassName="setup-card--compact"
-                  >
-                    {(item) => (
-                      <span className="setup-card-body">
-                        <span className="setup-card-title">{item.label}</span>
-                        <span className="setup-card-text">{item.hint}</span>
-                      </span>
-                    )}
-                  </RadioCards>
-                </section>
-
+                {header}
+                {catalog.healthError ? (
+                  <p className="notice notice--warning" role="status">
+                    Server status unknown: {catalog.healthError}
+                  </p>
+                ) : null}
+                {health && health.mode === 'mock' && !health.capabilities.localTts ? (
+                  <p className="notice notice--info" role="status">
+                    Local speech synthesis is not installed on the server — the patient will reply in text.
+                  </p>
+                ) : null}
                 <Step number={1} id={`${ids}-case`} title={exam ? 'Patient scenario' : 'Choose your patient'}>
                   <RadioCards
                     items={cases}
@@ -231,35 +205,44 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
               </div>
 
               <aside className="setup-brief card" aria-labelledby={`${ids}-brief`}>
-                <div className="setup-step-head">
-                  <span className="setup-step-number" aria-hidden="true">
-                    {exam ? 4 : 3}
-                  </span>
-                  <h2 id={`${ids}-brief`}>{exam ? 'Examination instructions' : 'How it works'}</h2>
-                </div>
+                {/* Practice and exam share one box size: each part is stacked over invisible copies of both
+                    modes, so the box, the button and the footer sit in the same place on both pages. */}
+                <Stacked render={(mode, ghost) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
+                      <div className="setup-step-head">
+                        <span className="setup-step-number" aria-hidden="true">
+                          {isExam ? 4 : 3}
+                        </span>
+                        <h2 id={ghost ? undefined : `${ids}-brief`}>{isExam ? 'Examination instructions' : 'How it works'}</h2>
+                      </div>
 
-                <dl className="setup-facts">
-                  <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
-                  <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
-                  {exam ? (
-                    <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
-                  ) : (
-                    <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
-                  )}
-                  {exam ? (
-                    <Fact
-                      label="Time allowed"
-                      value={health?.exam ? formatDuration(health.exam.durationSec) : 'The timer is shown once the exam starts'}
-                      testId="exam-duration"
-                    />
-                  ) : null}
-                </dl>
+                      <dl className="setup-facts">
+                        <Fact label="Patient" value={selectedCase ? `${selectedCase.patient.name}, ${selectedCase.patient.age}` : '—'} />
+                        <Fact label="Setting" value={selectedCase?.setting ?? '—'} />
+                        {isExam ? (
+                          <Fact label="Scenario" value={selectedCase && selectedPersona ? scenarioLabel(selectedCase.personas.indexOf(selectedPersona)) : '—'} />
+                        ) : (
+                          <Fact label="Personality" value={selectedPersona?.label ?? '—'} />
+                        )}
+                        {isExam ? (
+                          <Fact
+                            label="Time allowed"
+                            value={health?.exam ? formatDuration(health.exam.durationSec) : 'The timer is shown once the exam starts'}
+                            testId={ghost ? undefined : 'exam-duration'}
+                          />
+                        ) : null}
+                      </dl>
 
-                <ol className="setup-rules">
-                  {(exam ? EXAM_RULES : PRACTICE_STEPS).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
+                      <ol className="setup-rules">
+                        {(isExam ? EXAM_RULES : PRACTICE_STEPS).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ol>
+                    </>
+                  );
+                }} mode={purpose} />
 
                 {startError ? (
                   <p className="notice notice--error" role="alert" data-testid="start-error">
@@ -281,19 +264,34 @@ export function SessionSetupScreen({ purpose: initialPurpose, initialCaseId, ini
                   {exam ? 'Begin examination' : 'Start consultation'}
                   <Icon name="arrowRight" size={18} />
                 </button>
-                <p id={`${ids}-start-note`} className="setup-hint">
-                  {candidateMissing ? 'Enter your name or candidate number to begin. ' : ''}
-                  {exam ? 'The timer starts right away. ' : ''}
-                  Starting turns on sound. The microphone is optional — you can type instead.
-                </p>
-                <p className="setup-disclaimer">
-                  <Icon name="info" size={16} />
-                  <span>
-                    {exam
-                      ? 'Sentia is a practice tool. This is a mock examination, not an accredited assessment.'
-                      : 'Sentia is a practice tool, not an accredited examination. The patient is simulated and the case is synthetic.'}
-                  </span>
-                </p>
+
+                <Stacked render={(mode, ghost) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
+                      <p id={ghost ? undefined : `${ids}-start-note`} className="setup-hint">
+                        {(ghost ? isExam : candidateMissing) ? 'Enter your name or candidate number first. ' : ''}
+                        Starting turns on sound. The microphone is optional.
+                      </p>
+                    </>
+                  );
+                }} mode={purpose} />
+
+                {/* Stacked on its own, so the note above cannot push it around. */}
+                <Stacked render={(mode) => {
+                  const isExam = mode === 'exam';
+                  return (
+                    <>
+                      <p className="setup-disclaimer">
+                        <Icon name="info" size={16} />
+                        <span>
+                          Sentia is a practice tool. The patient is simulated and the case is synthetic.
+                          {isExam ? ' This is a mock examination, not an accredited assessment.' : ''}
+                        </span>
+                      </p>
+                    </>
+                  );
+                }} mode={purpose} />
               </aside>
             </div>
           )}
@@ -319,6 +317,21 @@ function Step({ number, id, title, hint, children }: { number: number; id: strin
       {hint ? <p className="setup-hint">{hint}</p> : null}
       {children}
     </section>
+  );
+}
+
+/** Renders `render(mode)` for real, with invisible copies of both modes in the same grid cell, so the
+ * cell is as tall as the longest of them and the layout below never moves between practice and exam. */
+function Stacked({ mode, render }: { mode: StartOptions['purpose']; render: (mode: StartOptions['purpose'], ghost: boolean) => ReactNode }) {
+  return (
+    <div className="setup-stack">
+      <div className="setup-stack-layer">{render(mode, false)}</div>
+      {(['practice', 'exam'] as const).map((other) => (
+        <div key={other} className="setup-stack-layer setup-stack-layer--ghost" aria-hidden="true" inert>
+          {render(other, true)}
+        </div>
+      ))}
+    </div>
   );
 }
 

@@ -798,8 +798,8 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--text-muted);
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 
 .ins-event--positive .ins-event-icon {

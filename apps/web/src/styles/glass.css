@@ -10,7 +10,7 @@
 /* ---- workspace chrome ------------------------------------------------------------------------- */
 
 .sidebar {
-  box-shadow: var(--glass-rim), var(--glass-glow), var(--glass-shadow);
+  box-shadow: none;
 }
 
 /* Edge-to-edge bars: only the edge facing the content carries a rim. */
