@@ -90,6 +90,7 @@ describe('buildFeedbackCsv', () => {
       'coaching tip',
       'emotion timeline',
       'note',
+      'documented symptom',
       'transcript',
     ]);
   });

@@ -239,7 +239,7 @@ describe('buildFeedbackPdf', () => {
 
   it('is deterministic and handles an empty consultation', () => {
     expect(latin1(buildFeedbackPdf(data))).toBe(latin1(bytes));
-    const empty = sampleFeedback({ notes: [], transcript: [] });
+    const empty = sampleFeedback({ notes: [], symptoms: [], transcript: [] });
     empty.summary = { ...empty.summary, found: [], partiallyElicited: [], missedTopics: [], withheldTopics: [], tips: [], emotion: { ...empty.summary.emotion, timeline: [] } };
     const parsed = parsePdf(buildFeedbackPdf(empty));
     expect(parsed.pageCount).toBe(1);

@@ -308,15 +308,17 @@ describe('exam archive', () => {
       return { app, dir, runArchive, create, history };
     }
 
-    it('keeps a finished practice run with notes and the heard transcript, per learner', async () => {
+    const symptom = { id: 's1', label: 'Middle of the chest: feeling of pressure', detail: 'Patient told me' };
+
+    it('keeps a finished practice run with notes, documented symptoms and the heard transcript, per learner', async () => {
       const { app, dir, create, history } = await setup();
       const id = await create(LEARNER);
       await app.inject({ method: 'POST', url: `/api/sessions/${id}/turns`, ...turn('Do you smoke?') });
       expect(await history(LEARNER)).toEqual([]);
-      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({ notes: [note] }) });
+      await app.inject({ method: 'POST', url: `/api/sessions/${id}/end`, ...json({ notes: [note], symptoms: [symptom] }) });
 
       const [run] = await history(LEARNER);
-      expect(run).toMatchObject({ kind: 'practice', id, caseId: 'chest-pain-01', personaId: 'anxious', patientName: 'Klaus Becker', notes: [note] });
+      expect(run).toMatchObject({ kind: 'practice', id, caseId: 'chest-pain-01', personaId: 'anxious', patientName: 'Klaus Becker', notes: [note], symptoms: [symptom] });
       if (run?.kind !== 'practice') throw new Error('expected a practice run');
       expect(run.summary.coverage.found).toBe(1);
       expect(run.transcript.map((line) => line.role)).toEqual(['patient', 'student', 'patient']);

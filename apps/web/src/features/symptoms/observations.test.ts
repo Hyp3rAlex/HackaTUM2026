@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createObservation, loadObservations, observationsReducer, observationsToText, parseObservations, saveObservations, type SymptomObservation } from './observations';
+import { createObservation, documentedSymptoms, loadObservations, observationsReducer, observationsToText, parseObservations, saveObservations, type SymptomObservation } from './observations';
 
 const make = (id: string): SymptomObservation => createObservation(id, 'head-temporal-left', 'throbbing', 1000);
 
@@ -108,5 +108,16 @@ describe('persistence', () => {
     expect(parsed[0]?.details.onset).toBe('');
     expect(parsed[0]?.details.site).toBe('Left knee');
     expect(parseObservations('nope')).toEqual([]);
+  });
+
+  it('gives the entries that are handed in: what and where, plus only the details that were filled in', () => {
+    const store = memory();
+    const filled = observationsReducer([make('a'), make('b')], { type: 'update', id: 'a', patch: { patientTold: true }, details: { onset: 'this morning', severity: 7 } });
+    saveObservations('s1', filled, store);
+    expect(documentedSymptoms('s1', store)).toEqual([
+      { id: 'a', label: 'Left temporal (temple): throbbing pain', detail: 'Patient told me · Severity: 7/10 · Onset: this morning' },
+      { id: 'b', label: 'Left temporal (temple): throbbing pain', detail: '' },
+    ]);
+    expect(documentedSymptoms('other', store)).toEqual([]);
   });
 });

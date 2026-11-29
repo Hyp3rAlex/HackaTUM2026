@@ -61,5 +61,16 @@ test('a symptom can be documented without the server, asked through the conversa
   // The observation is still there after switching tabs.
   await page.getByTestId('tab-symptoms').click();
   await expect(page.getByTestId('atlas-observation')).toHaveCount(1);
+
+  // It is handed in at the end: in the overview, and still there after a reload from the server.
+  await page.getByTestId('end-consultation').click();
+  await expect(page.getByTestId('summary')).toBeVisible();
+  await expect(page.getByTestId('summary-symptom')).toHaveText(/Left side of head: throbbing pain/);
+  await page.evaluate(() => {
+    sessionStorage.clear();
+    localStorage.removeItem('sentia.practice-history.v1');
+  });
+  await page.reload();
+  await expect(page.getByTestId('summary-symptom')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

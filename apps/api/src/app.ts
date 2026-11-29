@@ -16,6 +16,7 @@ import {
   PlaybackReport,
   type RunList,
   type RunRecord,
+  type DocumentedSymptom,
   type StickyNote,
   SubmitTurnRequest,
   type TranscriptLine,
@@ -118,9 +119,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
   };
 
-  /** Which anonymous learner started a session, and the notes they handed in when it ended. */
+  /** Which anonymous learner started a session, and the notes and symptoms they handed in when it ended. */
   const learners = new Map<string, string>();
   const notesBySession = new Map<string, StickyNote[]>();
+  const symptomsBySession = new Map<string, DocumentedSymptom[]>();
   const endedAtBySession = new Map<string, string>();
   /** The mood a reply's first sentence was sent to the voice in, keyed by session and sentence. */
   const headStartMood = new Map<string, EmotionLabel>();
@@ -148,6 +150,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         personaId: view.persona.id,
         patientName: session.toSessionView().case.patient.name,
         notes,
+        symptoms: symptomsBySession.get(session.sessionId) ?? [],
       };
       const record: RunRecord = session.isExam
         ? { kind: 'exam', ...base, persona: view.persona.label, receipt: session.toExamReceipt() }
@@ -341,11 +344,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return session.toSessionView();
   });
 
-  app.post<{ Params: { id: string } }>('/api/sessions/:id/end', async (request): Promise<EndSessionResponse> => {
+  app.post<{ Params: { id: string } }>('/api/sessions/:id/end', { bodyLimit: 256 * 1024 }, async (request): Promise<EndSessionResponse> => {
     const session = sessionOf(request.params.id);
-    // The notes arrive with the request that ends the consultation; a missing body means none.
-    const { notes } = EndSessionRequest.parse(request.body ?? {});
+    // Notes and documented symptoms arrive with the request that ends the consultation; a missing body means none.
+    const { notes, symptoms } = EndSessionRequest.parse(request.body ?? {});
     if (notes.length > 0) remember(notesBySession, session.sessionId, notes);
+    if (symptoms.length > 0) remember(symptomsBySession, session.sessionId, symptoms);
     const summary = session.end();
     archive(session);
     // Exam results go to the instructor; the candidate only gets a receipt.

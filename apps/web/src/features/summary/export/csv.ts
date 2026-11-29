@@ -65,6 +65,7 @@ export function feedbackRows(data: FeedbackData): Row[] {
   }
 
   for (const note of data.notes) rows.push(['note', note.title ?? '', note.text]);
+  for (const symptom of data.symptoms) rows.push(['documented symptom', symptom.label, symptom.detail, 'Documented by the student, not verified']);
 
   data.transcript.forEach((line, index) => {
     const who = line.role === 'student' ? 'student' : 'patient';
