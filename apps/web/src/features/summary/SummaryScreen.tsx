@@ -1,5 +1,5 @@
 import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
-import { CATEGORY_LABELS, EMOTION_LABELS, humanise } from '../../app/labels';
+import { CATEGORY_LABELS, CATEGORY_ORDER, EMOTION_LABELS, humanise } from '../../app/labels';
 import { Accordion, Icon, ProgressRing, SectionHeader, StatusBadge, type Tone } from '../../ui';
 import { EmotionChart } from '../charts/EmotionChart';
 import { NotesBoard } from '../notes/NotesBoard';
@@ -51,6 +51,8 @@ export function SummaryScreen({ summary, recordedAt, again, alternatives = [], n
   const acts = rankActs(communication.acts);
   const mostFrequent = acts[0]?.count ?? 0;
   const date = formatDate(recordedAt);
+  // Topics nobody asked about, grouped by part of the history; each topic once.
+  const missedByCategory = CATEGORY_ORDER.map((category) => ({ category, topics: [...new Set(summary.missedTopics.filter((item) => item.category === category).map((item) => item.topic))] })).filter((group) => group.topics.length > 0);
   const opportunities = summary.partiallyElicited.length + summary.missedTopics.length + summary.withheldTopics.length;
 
   return (
@@ -246,14 +248,24 @@ export function SummaryScreen({ summary, recordedAt, again, alternatives = [], n
             {summary.missedTopics.length === 0 ? (
               <p className="muted">You covered every topic of this case.</p>
             ) : (
-              <ul className="fb-list fb-list--columns" data-testid="summary-missed">
-                {summary.missedTopics.map((item, index) => (
-                  <li key={`${item.topic}-${index}`}>
-                    Questions you could have asked about: <strong>{item.topic}</strong>
-                    <span className="fb-list-sub">{CATEGORY_LABELS[item.category]}</span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="muted">Questions you could have asked about:</p>
+                <div className="fb-missed" data-testid="summary-missed">
+                  {missedByCategory.map(({ category, topics }) => (
+                    <section key={category} className="fb-missed-group" aria-label={CATEGORY_LABELS[category]}>
+                      <h4>
+                        {CATEGORY_LABELS[category]}
+                        <span className="fb-missed-count">{topics.length}</span>
+                      </h4>
+                      <ul className="fb-chips">
+                        {topics.map((topic) => (
+                          <li key={topic}>{topic}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </div>

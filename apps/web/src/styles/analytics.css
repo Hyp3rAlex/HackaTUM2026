@@ -572,6 +572,66 @@
   gap: var(--space-3) var(--space-5);
 }
 
+/* Topics nobody asked about: one block per part of the history, the topics as compact chips. */
+.fb-missed {
+  /* Packed columns: a long block does not leave empty space beside it. */
+  columns: 19rem 3;
+  column-gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.fb-missed-group {
+  break-inside: avoid;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.fb-missed-group h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fb-missed-count {
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.fb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fb-chips li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--brand-tint);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
 .fb-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
