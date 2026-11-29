@@ -3,8 +3,8 @@
 try me out:
 Sentia live demo (Chrome or Edge, with sound): https://compilation-quarters-receipt-accept.trycloudflare.com. Choose a patient under Practice and talk by voice or text. Please don't enter real patient data.
 
-youtube demo:
-
+demo-video:
+https://youtu.be/tPa-mRCjoxE
 
 **Where medicine meets human connection.** *Practise medicine. Understand people.*
 
