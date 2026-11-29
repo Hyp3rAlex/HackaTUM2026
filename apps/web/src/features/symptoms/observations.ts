@@ -1,8 +1,9 @@
 /**
  * Student observations for the Symptom Atlas: types, a pure reducer, text export and
  * sessionStorage persistence. An observation is the student's own documentation. It never changes
- * the case, is never sent to the server and earns no score.
+ * the case and earns no score. It is handed in with the notes when the consultation ends.
  */
+import { type DocumentedSymptom, MAX_DOCUMENTED_SYMPTOMS } from '@vip/shared';
 import { getDescriptor, isDescriptorId, type DescriptorId } from './descriptors';
 import { getRegion, isRegionId, type AnatomicalRegionId } from './regions';
 
@@ -97,6 +98,39 @@ export function severityText(severity: Severity): string {
   return severity === null ? 'not assessed' : `${severity}/10`;
 }
 
+/** What the student documented, as it is handed in and shown after the consultation. */
+export function documentedSymptoms(storageKey: string, storage?: StorageLike | null): DocumentedSymptom[] {
+  return loadObservations(storageKey, storage).slice(0, MAX_DOCUMENTED_SYMPTOMS).map(toDocumentedSymptom);
+}
+
+export function toDocumentedSymptom(observation: SymptomObservation): DocumentedSymptom {
+  const { details } = observation;
+  const descriptor = getDescriptor(observation.descriptorId);
+  const site = details.site.trim() || getRegion(observation.regionId).label;
+  const character = details.character.trim();
+  const detail = [
+    observation.patientTold ? 'Patient told me' : '',
+    details.uncertain ? 'Uncertain' : '',
+    character && character !== descriptor.label ? `Character: ${character}` : '',
+    details.severity === null ? '' : `Severity: ${severityText(details.severity)}`,
+    ...textFields(details),
+    details.note.trim() ? `Note: ${details.note.trim()}` : '',
+  ].filter(Boolean);
+  return { id: observation.id.slice(0, 64), label: `${site}: ${descriptor.summary.toLowerCase()}`.slice(0, 200), detail: detail.join(' · ').slice(0, 2000) };
+}
+
+function textFields(details: SocratesDetails): string[] {
+  const fields: [string, string][] = [
+    ['Onset', details.onset],
+    ['Radiation', details.radiation],
+    ['Associated symptoms', details.associated],
+    ['Timing', details.timing],
+    ['Exacerbating factors', details.exacerbating],
+    ['Relieving factors', details.relieving],
+  ];
+  return fields.flatMap(([name, value]) => (value.trim() ? [`${name}: ${value.trim()}`] : []));
+}
+
 /** One line for a note or an export. States the source so it never reads as a confirmed fact. */
 export function observationToText(observation: SymptomObservation): string {
   const { details } = observation;
@@ -107,15 +141,7 @@ export function observationToText(observation: SymptomObservation): string {
   const parts = [`${site}: ${getDescriptor(observation.descriptorId).summary.toLowerCase()} (${marks.join(', ')})`];
   const character = details.character.trim();
   if (character && character !== getDescriptor(observation.descriptorId).label) parts.push(`Character: ${character}`);
-  const fields: [string, string][] = [
-    ['Onset', details.onset],
-    ['Radiation', details.radiation],
-    ['Associated symptoms', details.associated],
-    ['Timing', details.timing],
-    ['Exacerbating factors', details.exacerbating],
-    ['Relieving factors', details.relieving],
-  ];
-  for (const [name, value] of fields) if (value.trim()) parts.push(`${name}: ${value.trim()}`);
+  parts.push(...textFields(details));
   parts.push(`Severity: ${severityText(details.severity)}`);
   if (details.note.trim()) parts.push(`Note: ${details.note.trim()}`);
   return `- ${parts.join('. ')}.`.replace(/\.\./g, '.');

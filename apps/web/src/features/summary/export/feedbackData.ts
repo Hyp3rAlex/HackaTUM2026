@@ -1,4 +1,4 @@
-import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
+import type { DocumentedSymptom, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 
 /** Everything a feedback file is built from. Builders are pure: the date comes in as text. */
 export interface FeedbackData {
@@ -7,6 +7,7 @@ export interface FeedbackData {
   /** Day of the consultation, `YYYY-MM-DD`. */
   date: string;
   notes: StickyNote[];
+  symptoms: DocumentedSymptom[];
   transcript: TranscriptLine[];
 }
 

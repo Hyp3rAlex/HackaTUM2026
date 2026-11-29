@@ -13,7 +13,7 @@ import {
   SummaryView,
   TurnView,
 } from '@vip/shared';
-import type { CreateSessionBody, PlaybackReport, StickyNote, SubmitTurnRequest } from '@vip/shared';
+import type { CreateSessionBody, DocumentedSymptom, PlaybackReport, StickyNote, SubmitTurnRequest } from '@vip/shared';
 import { z } from 'zod';
 import { learnerId } from '../features/progress/learner';
 
@@ -74,8 +74,8 @@ export interface ApiClient {
    */
   streamSegmentAudio?(sessionId: string, turnId: string, segmentIndex: number, signal?: AbortSignal): Promise<{ sampleRate: number; stream: ReadableStream<Uint8Array> }>;
   resetSession(sessionId: string): Promise<SessionView>;
-  /** Ends the consultation and hands in the student's notes with it. */
-  endSession(sessionId: string, notes?: readonly StickyNote[]): Promise<EndSessionResponse>;
+  /** Ends the consultation and hands in the student's notes and documented symptoms with it. */
+  endSession(sessionId: string, notes?: readonly StickyNote[], symptoms?: readonly DocumentedSymptom[]): Promise<EndSessionResponse>;
   /** This learner's finished runs, newest first. */
   listRuns(signal?: AbortSignal): Promise<RunList>;
   /** Removes this learner's practice runs on the server. */
@@ -200,7 +200,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       return { sampleRate, stream: response.body };
     },
     resetSession: (id) => json(SessionView, `${session(id)}/reset`, { method: 'POST', body: {} }),
-    endSession: (id, notes = []) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: { notes } }),
+    endSession: (id, notes = [], symptoms = []) => json(EndSessionResponse, `${session(id)}/end`, { method: 'POST', body: { notes, symptoms } }),
     listRuns: (signal) => json(RunList, '/history', { signal, headers: learnerHeaders() }),
     clearRuns: async () => {
       await json(z.object({ removed: z.number() }), '/history', { method: 'DELETE', headers: learnerHeaders() });

@@ -1,4 +1,4 @@
-import { ExamRun, type RunRecord, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
+import { DocumentedSymptom, ExamRun, type RunRecord, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
@@ -8,7 +8,7 @@ import { z } from 'zod';
  * keeps a small copy in localStorage so the workspace still shows something when the server is
  * unreachable.
  *
- * Practice runs: the summary the student was shown, their notes, and the transcript.
+ * Practice runs: the summary the student was shown, their notes and documented symptoms, and the transcript.
  * Exam runs: the receipt only. Results never reach the student's browser.
  * The local copy leaves the transcript out; it is read from the server.
  */
@@ -23,6 +23,7 @@ export const PracticeRecord = z.object({
   patientName: z.string(),
   summary: SummaryView,
   notes: z.array(StickyNote).default([]),
+  symptoms: z.array(DocumentedSymptom).default([]),
   transcript: z.array(TranscriptLine).default([]),
 });
 export type PracticeRecord = z.infer<typeof PracticeRecord>;

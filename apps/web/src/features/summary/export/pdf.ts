@@ -190,6 +190,17 @@ function notes(layout: Layout, data: FeedbackData): void {
   }
 }
 
+function symptoms(layout: Layout, data: FeedbackData): void {
+  if (data.symptoms.length === 0) return;
+  heading(layout, 'Symptoms you documented');
+  layout.paragraph('Your own entries, not verified.', { color: GREY });
+  for (const symptom of data.symptoms) {
+    layout.ensure(30);
+    layout.paragraph(symptom.label, { font: 'bold', size: 10, after: symptom.detail ? undefined : 6 });
+    if (symptom.detail) layout.paragraph(symptom.detail, { size: 9.5, after: 6 });
+  }
+}
+
 function transcript(layout: Layout, data: FeedbackData): void {
   heading(layout, 'Transcript');
   if (data.transcript.length === 0) {
@@ -218,7 +229,7 @@ export function footer(page: number, pages: number): string {
 /** The content streams of the feedback document, one per page. */
 export function feedbackPages(data: FeedbackData): string[] {
   const layout = createLayout();
-  for (const section of [header, outcome, tips, coverage, opportunities, communication, emotion, notes, transcript]) section(layout, data);
+  for (const section of [header, outcome, tips, coverage, opportunities, communication, emotion, notes, symptoms, transcript]) section(layout, data);
   return layout.finish(footer);
 }
 

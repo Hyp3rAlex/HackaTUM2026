@@ -15,6 +15,7 @@ import { practiceHistory, useHistorySource, usePracticeHistory } from '../featur
 import { api } from '../api/client';
 import { CaseLibraryScreen } from '../features/session/CaseLibraryScreen';
 import { SessionSetupScreen } from '../features/session/SessionSetupScreen';
+import { documentedSymptoms } from '../features/symptoms/observations';
 import { SummaryScreen, type SummaryLink } from '../features/summary/SummaryScreen';
 import { AppShell, EmptyState, type NavKey, Skeleton } from '../ui';
 import { useCatalog } from './useCatalog';
@@ -110,6 +111,7 @@ function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' 
       patientName: (caseSummary ?? session.case).patient.name,
       summary,
       notes: state.notes,
+      symptoms: documentedSymptoms(summary.sessionId),
       transcript: state.transcript.filter((entry) => entry.text).map(({ role, text, interrupted }) => ({ role, text, interrupted })),
     });
     // The server stored the run when the consultation ended; this confirms it and picks up its copy.
@@ -134,6 +136,7 @@ function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' 
       patientName: (caseSummary ?? session.case).patient.name,
       persona: session.persona.label,
       notes: state.notes,
+      symptoms: documentedSymptoms(receipt.sessionId),
       receipt,
     });
     void practiceHistory.sync();
@@ -209,6 +212,7 @@ function StudentApp({ route }: { route: Exclude<Route, { name: 'exams' | 'runs' 
         again={{ label: 'Practise again', href: setupHref('practice', record.caseId, record.personaId) }}
         alternatives={otherPersonas(cases, record.caseId, record.personaId)}
         notes={record.notes}
+        symptoms={record.symptoms}
         transcript={record.transcript}
         patientName={record.patientName.split(' ')[0]}
       />

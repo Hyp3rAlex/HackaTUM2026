@@ -39,6 +39,7 @@ export function sampleFeedback(overrides: Partial<FeedbackData> = {}): FeedbackD
       ],
     },
     notes: [{ id: 'n1', title: 'Red flags', text: 'Ask about onset\nand radiation', color: 'yellow', x: 10, y: 10 }],
+    symptoms: [{ id: 's1', label: 'Left temporal (temple): throbbing pain', detail: 'Patient told me · Severity: 7/10' }],
     transcript: [
       { role: 'student', text: 'What brings you in today?', interrupted: false },
       { role: 'patient', text: 'Honestly, it’s probably nothing.', interrupted: true },

@@ -11,6 +11,7 @@ function record(id: string, endedAt: string, found: number, total: number): Prac
     personaId: 'p1',
     patientName: 'Test Patient',
     notes: [],
+    symptoms: [],
     transcript: [],
     summary: {
       sessionId: id,

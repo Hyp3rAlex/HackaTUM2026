@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
+import type { DocumentedSymptom, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 import { Icon } from '../../ui';
 import { buildFeedbackCsv } from './export/csv';
 import { downloadBlob } from './export/download';
@@ -10,6 +10,7 @@ export interface ExportMenuProps {
   summary: SummaryView;
   recordedAt?: string;
   notes: StickyNote[];
+  symptoms: DocumentedSymptom[];
   transcript: TranscriptLine[];
   patientName: string;
 }
@@ -26,7 +27,7 @@ function DownloadIcon() {
 type Status = { kind: 'idle' } | { kind: 'done'; fileName: string } | { kind: 'error' };
 
 /** A "Download" button with a small menu: the feedback as a PDF or a CSV, generated in the browser. */
-export function ExportMenu({ summary, recordedAt, notes, transcript, patientName }: ExportMenuProps) {
+export function ExportMenu({ summary, recordedAt, notes, symptoms, transcript, patientName }: ExportMenuProps) {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement | null>(null);
@@ -52,7 +53,7 @@ export function ExportMenu({ summary, recordedAt, notes, transcript, patientName
   const save = (extension: 'pdf' | 'csv') => {
     setOpen(false);
     try {
-      const data: FeedbackData = { summary, notes, transcript, patientName, date: localDay(recordedAt, new Date()) };
+      const data: FeedbackData = { summary, notes, symptoms, transcript, patientName, date: localDay(recordedAt, new Date()) };
       const fileName = feedbackFileName(data, extension);
       const blob =
         extension === 'pdf'

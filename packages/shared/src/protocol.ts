@@ -394,8 +394,23 @@ export type StickyNote = z.infer<typeof StickyNote>;
 
 export const MAX_STICKY_NOTES = 50;
 
+/** A symptom the student documented on the body map. Their own entry: never checked against the case, never scored. */
+export const DocumentedSymptom = z.object({
+  id: z.string().min(1).max(64),
+  /** Where and what, e.g. "Left side of the head: throbbing pain". */
+  label: z.string().min(1).max(200),
+  /** The details the student filled in, as one line. */
+  detail: z.string().max(2000),
+});
+export type DocumentedSymptom = z.infer<typeof DocumentedSymptom>;
+
+export const MAX_DOCUMENTED_SYMPTOMS = 50;
+
 /** Optional body of `POST /sessions/:id/end`. */
-export const EndSessionRequest = z.object({ notes: z.array(StickyNote).max(MAX_STICKY_NOTES).default([]) });
+export const EndSessionRequest = z.object({
+  notes: z.array(StickyNote).max(MAX_STICKY_NOTES).default([]),
+  symptoms: z.array(DocumentedSymptom).max(MAX_DOCUMENTED_SYMPTOMS).default([]),
+});
 export type EndSessionRequest = z.infer<typeof EndSessionRequest>;
 
 /** One line of what was said, as far as the student heard it. */
@@ -417,6 +432,7 @@ const runBase = {
   personaId: z.string(),
   patientName: z.string(),
   notes: z.array(StickyNote).default([]),
+  symptoms: z.array(DocumentedSymptom).default([]),
 };
 
 /** A finished practice consultation, as the student may see it again. */

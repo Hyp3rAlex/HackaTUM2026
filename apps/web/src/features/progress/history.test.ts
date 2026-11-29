@@ -21,7 +21,7 @@ function summary(overrides: Partial<SummaryView> = {}): SummaryView {
 }
 
 function record(id: string, endedAt: string, overrides: Partial<SummaryView> = {}): PracticeRecord {
-  return { version: 1, id, endedAt, caseId: 'c1', personaId: 'p1', patientName: 'Klaus Becker', summary: summary({ sessionId: id, ...overrides }), notes: [], transcript: [] };
+  return { version: 1, id, endedAt, caseId: 'c1', personaId: 'p1', patientName: 'Klaus Becker', summary: summary({ sessionId: id, ...overrides }), notes: [], symptoms: [], transcript: [] };
 }
 
 describe('practice history', () => {
@@ -103,6 +103,7 @@ describe('server-backed history store', () => {
     personaId: 'p1',
     patientName: 'Klaus Becker',
     notes: [{ id: 'n1', text: 'smokes', color: 'yellow', x: 1, y: 1 }],
+    symptoms: [],
     summary: summary({ sessionId: id }),
     transcript: [{ role: 'student', text: 'Do you smoke?', interrupted: false }],
   });
@@ -115,6 +116,7 @@ describe('server-backed history store', () => {
     patientName: 'Klaus Becker',
     persona: 'The worrier',
     notes: [],
+    symptoms: [],
     receipt: { kind: 'exam_submitted', sessionId: id, candidate: 'A-1', submittedAt: '2026-11-28T09:00:00.000Z', timedOut: false, turns: 3 },
   });
 

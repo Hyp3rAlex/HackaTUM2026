@@ -1,4 +1,4 @@
-import type { StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
+import type { DocumentedSymptom, StickyNote, SummaryView, TranscriptLine } from '@vip/shared';
 import { CATEGORY_LABELS, CATEGORY_ORDER, EMOTION_LABELS } from '../../app/labels';
 import { Accordion, Icon, SectionHeader, StatusBadge, type Tone } from '../../ui';
 import { EmotionChart } from '../charts/EmotionChart';
@@ -21,6 +21,8 @@ interface Props {
   alternatives?: SummaryLink[];
   /** The sticky notes the student wrote during this consultation. */
   notes?: StickyNote[];
+  /** What the student documented on the body map. */
+  symptoms?: DocumentedSymptom[];
   /** What was said, as far as it was heard. */
   transcript?: TranscriptLine[];
   patientName?: string;
@@ -42,7 +44,7 @@ function formatDate(iso: string | undefined): string | null {
 }
 
 /** Learning feedback after a practice consultation. Shows only what `SummaryView` contains. */
-export function SummaryScreen({ summary, recordedAt, again, alternatives = [], notes = [], transcript = [], patientName = 'Patient' }: Props) {
+export function SummaryScreen({ summary, recordedAt, again, alternatives = [], notes = [], symptoms = [], transcript = [], patientName = 'Patient' }: Props) {
   const { coverage, communication } = summary;
   const history = usePracticeHistory();
   const next = recommendNext(history);
@@ -80,7 +82,7 @@ export function SummaryScreen({ summary, recordedAt, again, alternatives = [], n
         description={[summary.persona, `${summary.turns} ${summary.turns === 1 ? 'turn' : 'turns'}`, date].filter(Boolean).join(' · ')}
         actions={
           <>
-            <ExportMenu summary={summary} recordedAt={recordedAt} notes={notes} transcript={transcript} patientName={patientName} />
+            <ExportMenu summary={summary} recordedAt={recordedAt} notes={notes} symptoms={symptoms} transcript={transcript} patientName={patientName} />
             <a className="btn btn--primary" data-testid="start-new" href={again?.href ?? '#/practice'}>
               {again?.label ?? 'Start a new consultation'}
               <Icon name="arrowRight" size={16} />
@@ -209,6 +211,24 @@ export function SummaryScreen({ summary, recordedAt, again, alternatives = [], n
           <Accordion title="Your notes" meta={`${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`} defaultOpen={notes.length > 0} data-testid="summary-notes">
             <p className="muted">Compare what you wrote down with what the patient actually told you.</p>
             <NotesBoard notes={notes} readOnly />
+          </Accordion>
+
+          <Accordion title="Symptoms you documented" meta={`${symptoms.length} ${symptoms.length === 1 ? 'symptom' : 'symptoms'}`} defaultOpen={symptoms.length > 0} data-testid="summary-symptoms">
+            {symptoms.length === 0 ? (
+              <p className="muted">You did not document any symptoms on the body map.</p>
+            ) : (
+              <>
+                <p className="muted">Your own entries from the body map. They are not checked and earn no score: compare them with what {firstName} told you.</p>
+                <ul className="fb-symptoms">
+                  {symptoms.map((symptom) => (
+                    <li key={symptom.id} data-testid="summary-symptom">
+                      <span className="fb-quote-topic">{symptom.label}</span>
+                      {symptom.detail ? <p className="fb-symptom-detail">{symptom.detail}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Accordion>
 
           {transcript.length > 0 ? (

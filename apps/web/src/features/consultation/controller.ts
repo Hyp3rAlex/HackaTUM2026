@@ -25,6 +25,7 @@ import type {
   VoiceState,
 } from '../../providers/types';
 import { chooseDelivery, countHeardSegments, createTokenGuard, normaliseUtterance } from './logic';
+import { documentedSymptoms } from '../symptoms/observations';
 import { VisualScheduler } from './visuals';
 
 /**
@@ -808,7 +809,7 @@ export class ConsultationController {
 
     let result: EndSessionResponse;
     try {
-      result = await this.call(this.deps.api.endSession(session.sessionId, this.state.notes));
+      result = await this.call(this.deps.api.endSession(session.sessionId, this.state.notes, documentedSymptoms(session.sessionId)));
     } catch (error) {
       if (!this.tokens.isCurrent(token)) return;
       this.patch({ busy: null });
