@@ -60,7 +60,7 @@ export function RunHistoryScreen() {
   return (
     <div className="page page--wide" data-testid="run-history">
       <SectionHeader
-        eyebrow="Instructor workspace · demo, not access controlled"
+        eyebrow="Instructor workspace"
         title="Run history"
         description="Every finished practice and exam consultation kept on this server, newest first. Learners are anonymous browser ids."
       />

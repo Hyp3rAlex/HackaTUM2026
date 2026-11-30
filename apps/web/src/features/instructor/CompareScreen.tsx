@@ -72,7 +72,7 @@ export function CompareScreen() {
   return (
     <div className="page page--wide" data-testid="compare">
       <SectionHeader
-        eyebrow="Instructor workspace · demo, not access controlled"
+        eyebrow="Instructor workspace"
         title="Same history, different patient"
         description="Two practice consultations of the same case with different personalities, side by side. The medical facts are identical; what changes is how the patient talks and when she opens up."
       />

@@ -87,8 +87,7 @@ test('a finished practice consultation is kept in the history and can be cleared
 });
 
 test('an exam is kept as a receipt only, and survives a reload', async ({ page }) => {
-  await page.goto('/#/exam');
-  await page.getByTestId('persona-card-anxious').click();
+  await page.goto('/#/exam?case=chest-pain-01&persona=anxious');
   await page.getByTestId('candidate-input').fill('E2E-HIST');
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('exam-timer')).toBeVisible();

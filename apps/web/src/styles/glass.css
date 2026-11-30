@@ -15,11 +15,11 @@
 
 /* Edge-to-edge bars: only the edge facing the content carries a rim. */
 .mobilebar {
-  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 70%), 0 1px 0 var(--glass-edge), 0 6px 18px rgb(20 35 65 / 6%);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 70%), 0 1px 0 var(--glass-edge), 0 6px 18px rgb(19 31 56 / 6%);
 }
 
 .tabbar {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), 0 -1px 0 var(--glass-edge), 0 -6px 18px rgb(20 35 65 / 6%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), 0 -1px 0 var(--glass-edge), 0 -6px 18px rgb(19 31 56 / 6%);
 }
 
 .nav-link {
@@ -34,18 +34,13 @@
 .nav-link--active,
 .nav-link--active:hover {
   background: var(--glass-sheen-soft), var(--glass-thick);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 6%), 0 6px 14px rgb(32 78 207 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(19 31 56 / 6%), 0 6px 14px rgb(22 41 79 / 10%);
 }
 
 .tabbar .nav-link--active,
 .tabbar .nav-link--active:hover {
   background: var(--glass-sheen), var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 12%);
-}
-
-.nav-tag {
-  background: var(--glass-clear);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 12%);
 }
 
 /* ---- content surfaces: thick glass, no blur --------------------------------------------------- */
@@ -71,13 +66,13 @@
 .fb-next {
   background: var(--glass-sheen), var(--glass-tint);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), var(--shadow-soft);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 16%), var(--shadow-soft);
 }
 
 /* Ink glass: white text keeps well over 7:1 because the fill stays at 92 % or more. */
 .next-step {
-  background: var(--glass-sheen-dark), linear-gradient(135deg, var(--glass-ink) 0%, rgb(24 48 110 / 92%) 100%);
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 22%), inset -1px -1px 0 rgb(0 0 0 / 22%), 0 1px 2px rgb(20 35 65 / 14%), 0 14px 32px rgb(20 35 65 / 20%);
+  background: var(--glass-sheen-dark), linear-gradient(135deg, var(--glass-ink) 0%, rgb(22 41 79 / 92%) 100%);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 22%), inset -1px -1px 0 rgb(0 0 0 / 22%), 0 1px 2px rgb(19 31 56 / 14%), 0 14px 32px rgb(19 31 56 / 20%);
 }
 
 .empty {
@@ -88,18 +83,18 @@
 
 .setup-card {
   background: var(--glass-sheen-soft), var(--glass-thick);
-  box-shadow: var(--glass-rim), 0 1px 2px rgb(20 35 65 / 5%);
+  box-shadow: var(--glass-rim), 0 1px 2px rgb(19 31 56 / 5%);
 }
 
 .setup-card:hover {
   background: var(--glass-sheen-soft), var(--surface);
-  box-shadow: var(--glass-rim-bright), 0 2px 8px rgb(20 35 65 / 8%);
+  box-shadow: var(--glass-rim-bright), 0 2px 8px rgb(19 31 56 / 8%);
 }
 
 .setup-card--selected,
 .setup-card--selected:hover {
   background: var(--glass-sheen), var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--brand), 0 6px 16px rgb(32 78 207 / 14%);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--brand), 0 6px 16px rgb(22 41 79 / 14%);
 }
 
 .setup-card:focus-visible {
@@ -114,29 +109,29 @@
 
 .stu-action:hover {
   background: var(--glass-sheen), var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 14%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 14%);
 }
 
 .stu-action--strong {
   background: var(--glass-sheen), var(--glass-thick);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), 0 1px 2px rgb(20 35 65 / 6%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 16%), 0 1px 2px rgb(19 31 56 / 6%);
 }
 
 .stu-action--strong:hover {
   background: var(--glass-sheen), var(--surface);
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 28%), 0 2px 8px rgb(32 78 207 / 12%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(22 41 79 / 28%), 0 2px 8px rgb(22 41 79 / 12%);
 }
 
 .ins-filter-option {
   background: var(--glass-sheen-soft), var(--glass-thick);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(19 31 56 / 10%);
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 
 .ins-filter-option:hover {
   border-color: var(--glass-border);
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(20 35 65 / 18%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(19 31 56 / 18%);
 }
 
 .ins-filter-option--on,
@@ -152,7 +147,7 @@
 .studio-tabs {
   background: var(--glass-clear);
   border-color: var(--glass-border);
-  box-shadow: inset 0 1px 2px rgb(20 35 65 / 8%), 0 0 0 1px var(--glass-edge);
+  box-shadow: inset 0 1px 2px rgb(19 31 56 / 8%), 0 0 0 1px var(--glass-edge);
 }
 
 .tab,
@@ -169,7 +164,7 @@
 .tab--active,
 .studio-tab[aria-selected='true'] {
   background: var(--glass-sheen-soft), var(--glass-strong);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 8%), 0 4px 10px rgb(32 78 207 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(19 31 56 / 8%), 0 4px 10px rgb(22 41 79 / 10%);
 }
 
 /* ---- badges: the status colour stays, with a glass edge --------------------------------------- */
@@ -177,7 +172,7 @@
 .status-badge,
 .badge {
   background-image: var(--glass-sheen-soft);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), inset 0 -1px 0 rgb(20 35 65 / 5%), 0 1px 2px rgb(20 35 65 / 5%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), inset 0 -1px 0 rgb(19 31 56 / 5%), 0 1px 2px rgb(19 31 56 / 5%);
 }
 
 .status-badge--muted {
@@ -187,7 +182,7 @@
 
 .badge--exam {
   background-image: var(--glass-sheen-dark);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(20 35 65 / 14%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(19 31 56 / 14%);
 }
 
 /* ---- dialog: thick glass over the dimmed page ------------------------------------------------- */
@@ -200,7 +195,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(20 35 65 / 34%);
+  background: rgb(19 31 56 / 34%);
 }
 
 /* ---- consultation studio ---------------------------------------------------------------------- */
@@ -218,7 +213,7 @@
 .exam-clock:not(.exam-clock--low) {
   background: var(--glass-sheen-soft), var(--glass-thick);
   border-color: var(--glass-border);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(19 31 56 / 10%);
 }
 
 .studio-icon-btn {
@@ -236,7 +231,7 @@
   background: var(--glass-sheen), var(--glass-clear);
   -webkit-backdrop-filter: var(--glass-filter-clear);
   backdrop-filter: var(--glass-filter-clear);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(20 35 65 / 8%), 0 6px 16px rgb(20 35 65 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 1px 2px rgb(19 31 56 / 8%), 0 6px 16px rgb(19 31 56 / 10%);
 }
 
 /* The dock is the showpiece: a thicker gradient rim, a sheen, and a deeper float. */
@@ -272,12 +267,12 @@
 
 .dock-mic {
   background: var(--glass-sheen-soft), var(--glass-strong);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 10%), 0 2px 6px rgb(20 35 65 / 10%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(19 31 56 / 10%), 0 2px 6px rgb(19 31 56 / 10%);
 }
 
 .dock-mic:hover:not(:disabled) {
   background: var(--glass-sheen-soft), var(--surface);
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px var(--brand-accent), 0 3px 10px rgb(32 78 207 / 16%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px var(--brand-accent), 0 3px 10px rgb(22 41 79 / 16%);
 }
 
 /* Microphone live: brand-tinted glass with a halo. The icon stays white on at least 90 % brand. */
@@ -285,7 +280,7 @@
 .dock-mic--on:hover:not(:disabled) {
   background: var(--glass-sheen-dark), var(--glass-tint-strong);
   color: #ffffff;
-  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 45%), inset -1px -1px 0 rgb(13 25 48 / 25%), 0 0 0 4px rgb(85 155 250 / 35%), 0 6px 18px rgb(32 78 207 / 34%);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 45%), inset -1px -1px 0 rgb(13 25 48 / 25%), 0 0 0 4px rgb(127 152 200 / 35%), 0 6px 18px rgb(22 41 79 / 34%);
 }
 
 .dock-btn,
@@ -300,12 +295,12 @@
 
 .dock-end {
   background: var(--glass-sheen-dark), var(--brand-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 2px 8px rgb(20 35 65 / 24%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 2px 8px rgb(19 31 56 / 24%);
 }
 
 .dock-end:hover:not(:disabled) {
-  background: var(--glass-sheen-dark), #0d1930;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 3px 12px rgb(20 35 65 / 30%);
+  background: var(--glass-sheen-dark), #0f1e3c;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 3px 12px rgb(19 31 56 / 30%);
 }
 
 /* The conversation panel is thick glass; bubbles and the composer input keep their solid fills. */
@@ -320,12 +315,12 @@
   background: var(--glass-sheen-soft), rgb(255 255 255 / 88%);
   -webkit-backdrop-filter: var(--glass-filter-clear);
   backdrop-filter: var(--glass-filter-clear);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 14%), 0 6px 16px rgb(20 35 65 / 14%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 14%), 0 6px 16px rgb(19 31 56 / 14%);
   transition: box-shadow var(--fast) var(--ease);
 }
 
 .transcript-latest:hover {
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 28%), 0 8px 20px rgb(20 35 65 / 16%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(22 41 79 / 28%), 0 8px 20px rgb(19 31 56 / 16%);
 }
 
 /* ---- feedback download ------------------------------------------------------------------------ */
@@ -340,7 +335,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   background: var(--glass-sheen), var(--glass-tint);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 16%), var(--shadow-soft);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 16%), var(--shadow-soft);
 }
 
 .export-menu-text {

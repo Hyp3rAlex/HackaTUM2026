@@ -2,7 +2,9 @@ import { type Page, expect, test } from '@playwright/test';
 
 async function start(page: Page, persona: string): Promise<void> {
   await page.goto('/#/practice');
-  await expect(page.getByTestId('mode-badge').first()).toContainText(/mock/i);
+  expect((await (await page.request.get('/api/health')).json()).mode).toBe('mock');
+  // Nothing is labelled unless a language model is used.
+  await expect(page.getByTestId('mode-badge')).toHaveCount(0);
   await page.getByTestId(`persona-card-${persona}`).click();
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
@@ -87,8 +89,8 @@ test('the instructor view shows state and disclosure that the student view hides
 });
 
 test('an exam hides the mood and the summary from the candidate and lists the result for the instructor', async ({ page }) => {
-  await page.goto('/#/exam');
-  await page.getByTestId('persona-card-anxious').click();
+  await page.goto('/#/exam?case=chest-pain-01&persona=anxious');
+  await expect(page.getByTestId('assigned-scenario')).toContainText('Chosen by your instructor');
   await expect(page.getByTestId('start-consultation')).toBeDisabled();
   await page.getByTestId('candidate-input').fill('E2E-7');
   await page.getByTestId('start-consultation').click();

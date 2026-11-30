@@ -97,7 +97,7 @@ function CaseGroup({ items }: { items: CaseSummaryView[] }) {
           const difficulty = persona?.difficulty ? DIFFICULTY[persona.difficulty] : null;
           return (
             <li key={item.caseId} className="case-person" data-testid={`library-case-${item.caseId}`}>
-              <CaseMonogram name={item.patient.name} size="medium" />
+              <CaseMonogram name={item.patient.name} size="medium" difficulty={persona?.difficulty} />
               <div className="case-person-body">
                 <h3 className="case-person-name">
                   {item.patient.name}, {item.patient.age}
@@ -109,9 +109,6 @@ function CaseGroup({ items }: { items: CaseSummaryView[] }) {
                 <a className="btn btn--primary btn--pill btn--small" href={setupHref('practice', item.caseId)} aria-label={`Practise: ${item.patient.name}`}>
                   Practise
                   <Icon name="arrowRight" size={16} />
-                </a>
-                <a className="btn btn--pill btn--small" href={setupHref('exam', item.caseId)} aria-label={`Take as exam: ${item.patient.name}`}>
-                  Take as exam
                 </a>
               </div>
             </li>
@@ -127,7 +124,7 @@ function CaseEntry({ item }: { item: CaseSummaryView }) {
   const count = item.personas.length;
   return (
     <article className="case-entry" data-testid={`library-case-${item.caseId}`}>
-      <CaseMonogram name={name} size="large" />
+      <CaseMonogram name={name} size="large" difficulty={item.personas[0]?.difficulty} />
       <div className="case-entry-body">
         <h2 className="case-entry-name">
           {name}, {age}
@@ -154,9 +151,6 @@ function CaseEntry({ item }: { item: CaseSummaryView }) {
         <a className="btn btn--primary btn--pill" href={setupHref('practice', item.caseId)} aria-label={`Practise: ${name}`}>
           Practise
           <Icon name="arrowRight" size={16} />
-        </a>
-        <a className="btn btn--pill" href={setupHref('exam', item.caseId)} aria-label={`Take as exam: ${name}`}>
-          Take as exam
         </a>
       </div>
     </article>

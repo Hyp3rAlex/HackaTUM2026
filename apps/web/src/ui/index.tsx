@@ -35,18 +35,12 @@ const INSTRUCTOR_NAV: NavItem[] = [
   { key: 'compare', label: 'Compare personalities', short: 'Compare', href: '#/instructor/compare', icon: 'users' },
 ];
 
-/** MOCK = deterministic engine. LIVE = a language model helps read questions and word replies. */
+/** Shown only when a language model helps read questions and word replies. */
 export function ModeBadge({ mode }: { mode: Mode | null }) {
-  const label = mode === 'live' ? 'LIVE · AI-assisted' : mode === 'mock' ? 'MOCK MODE' : 'MODE UNKNOWN';
-  const title =
-    mode === 'live'
-      ? 'Live mode: a language model helps understand questions and word replies. The patient engine still decides every fact. Voice is synthesized locally.'
-      : mode === 'mock'
-        ? 'Mock mode: deterministic patient engine, no external AI service.'
-        : 'The server did not report its mode.';
+  if (mode !== 'live') return null;
   return (
-    <span className={`badge badge--${mode ?? 'unknown'}`} data-testid="mode-badge" data-mode={mode ?? 'unknown'} title={title}>
-      {label}
+    <span className="badge badge--live" data-testid="mode-badge" data-mode="live" title="Live mode: a language model helps understand questions and word replies. The patient engine still decides every fact.">
+      LIVE · AI-assisted
     </span>
   );
 }
@@ -101,22 +95,34 @@ export function AppShell({ area, active, mode, children }: AppShellProps) {
         </nav>
         <div className="sidebar-foot">
           {instructor ? (
-            <>
-              <p className="sidebar-note">Demo workspace — not access controlled.</p>
-              <a href="#/" className="nav-link" data-testid="nav-student">
-                <Icon name="arrowLeft" size={18} />
-                <span>Student workspace</span>
-              </a>
-            </>
+            <a href="#/" className="nav-link" data-testid="nav-student">
+              <Icon name="arrowLeft" size={18} />
+              <span>Student workspace</span>
+            </a>
           ) : (
             <a href="#/instructor/exams" className="nav-link nav-link--quiet" data-testid="nav-instructor">
               <Icon name="instructor" size={18} />
-              <span>
-                Instructor workspace <span className="nav-tag">Demo</span>
-              </span>
+              <span>Instructor workspace</span>
             </a>
           )}
           {mode !== undefined ? <ModeBadge mode={mode} /> : null}
+          {/* Placeholders: there are no accounts and no settings yet. */}
+          <div className="sidebar-account">
+            <button type="button" className="nav-link" data-testid="sidebar-settings">
+              <Icon name="settings" size={18} />
+              <span>Settings</span>
+            </button>
+            <button type="button" className="sidebar-profile" data-testid="sidebar-profile">
+              <span className="sidebar-avatar" aria-hidden="true">
+                {instructor ? 'I' : 'S'}
+              </span>
+              <span className="sidebar-profile-text">
+                <span className="sidebar-profile-name">{instructor ? 'Instructor' : 'Student'}</span>
+                <span className="sidebar-profile-role">{instructor ? 'Teaching staff' : 'Medical student'}</span>
+              </span>
+              <Icon name="chevronRight" size={16} />
+            </button>
+          </div>
         </div>
       </aside>
 

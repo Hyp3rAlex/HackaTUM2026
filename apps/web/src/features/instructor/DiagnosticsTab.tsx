@@ -91,7 +91,7 @@ export function DiagnosticsTab({ data }: { data: InstructorView }) {
               <dt>Mode</dt>
               <dd>
                 <StatusBadge tone={data.mode === 'live' ? 'brand' : 'neutral'} icon={data.mode === 'live' ? 'sparkle' : 'layers'}>
-                  {data.mode === 'live' ? 'Live' : 'Mock'}
+                  {data.mode === 'live' ? 'Live' : 'Scripted'}
                 </StatusBadge>
                 <span>
                   {data.mode === 'live'

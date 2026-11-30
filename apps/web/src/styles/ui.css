@@ -12,7 +12,7 @@
 .brand-symbol {
   flex: none;
   border-radius: 28%;
-  box-shadow: 0 2px 6px rgb(32 78 207 / 28%);
+  box-shadow: 0 2px 6px rgb(22 41 79 / 28%);
 }
 
 .brand-word {
@@ -126,12 +126,6 @@ html::-webkit-scrollbar {
   align-self: stretch;
 }
 
-.sidebar-note {
-  padding: 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
 .nav-link {
   position: relative;
   display: flex;
@@ -148,7 +142,7 @@ html::-webkit-scrollbar {
 }
 
 .nav-link:hover {
-  background: rgb(32 78 207 / 7%);
+  background: rgb(22 41 79 / 7%);
   color: var(--brand-ink);
 }
 
@@ -176,18 +170,6 @@ html::-webkit-scrollbar {
 /* Dense navigation: 13 px keeps the longest label ("Compare personalities") on one line. */
 .sidebar .nav-link {
   font-size: 0.8125rem;
-}
-
-.nav-tag {
-  margin-left: 0.25rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: var(--radius-pill);
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .app-main {
@@ -583,7 +565,7 @@ html::-webkit-scrollbar {
 }
 
 .dialog::backdrop {
-  background: rgb(20 35 65 / 38%);
+  background: rgb(19 31 56 / 38%);
 }
 
 .dialog h2 {

@@ -1,9 +1,9 @@
 /* Sentia — Symptom Atlas (features/symptoms). Sized against its own container, never the page. */
 
 .atlas {
-  --atlas-skin: #dfe7f4;
-  --atlas-skin-hover: #c6d9fb;
-  --atlas-recorded: #9dbbf7;
+  --atlas-skin: #e6eaf1;
+  --atlas-skin-hover: #d7e0f0;
+  --atlas-recorded: #a9bbdf;
   --atlas-line: #7f8da6;
   --atlas-other: #0b6654;
   --atlas-other-bg: #e3f5f0;
@@ -91,7 +91,7 @@
   border-radius: var(--radius-card);
   background:
     radial-gradient(ellipse 70% 55% at 50% 38%, rgb(255 255 255 / 95%) 0%, rgb(255 255 255 / 0%) 100%),
-    linear-gradient(180deg, #f7faff 0%, #eef3fb 100%);
+    linear-gradient(180deg, #f9fafc 0%, #f2f4f8 100%);
 }
 
 .atlas-body {
@@ -186,7 +186,7 @@
 }
 
 .atlas-region--recorded:hover {
-  fill: #8fb1f5;
+  fill: #93a9d6;
 }
 
 .atlas-region--selected,
@@ -787,7 +787,7 @@ textarea.atlas-input {
 .atlas-ring {
   position: relative;
   border-radius: 50%;
-  filter: drop-shadow(0 10px 22px rgb(20 35 65 / 22%)) drop-shadow(0 1px 2px rgb(20 35 65 / 14%));
+  filter: drop-shadow(0 10px 22px rgb(19 31 56 / 22%)) drop-shadow(0 1px 2px rgb(19 31 56 / 14%));
 }
 
 .atlas-ring svg {
@@ -796,7 +796,7 @@ textarea.atlas-input {
 
 .atlas-ring-plate {
   fill: rgb(255 255 255 / 94%);
-  stroke: rgb(20 35 65 / 12%);
+  stroke: rgb(19 31 56 / 12%);
 }
 
 .atlas-seg {
@@ -826,7 +826,7 @@ textarea.atlas-input {
 }
 
 .atlas-seg--pain:hover path {
-  fill: #c3dafd;
+  fill: #d3def0;
 }
 
 .atlas-seg--other path {
