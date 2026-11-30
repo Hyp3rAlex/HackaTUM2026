@@ -69,7 +69,7 @@ export function useLiquidGlass(root: RefObject<HTMLElement | null>): void {
         'beforeend',
         `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${map}" x="0" y="0" width="${width}" height="${height}" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="${STRENGTH}" xChannelSelector="R" yChannelSelector="G"/></filter>`,
       );
-      element.style.backdropFilter = `url(#${id}) blur(5px) saturate(170%) brightness(1.08)`;
+      element.style.backdropFilter = `url(#${id}) blur(6px) saturate(80%) brightness(1.04)`;
     };
 
     const sizes = new ResizeObserver((entries) => entries.forEach((entry) => draw(entry.target as HTMLElement)));

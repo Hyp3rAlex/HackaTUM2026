@@ -11,7 +11,7 @@ function when(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
-const option = (run: InstructorRunItem) => `${run.persona} · ${when(run.endedAt)} · ${run.coverage.found}/${run.coverage.total}`;
+const option = (run: InstructorRunItem) => `${run.patientName}, ${run.persona} · ${when(run.endedAt)} · ${run.coverage.found}/${run.coverage.total}`;
 
 /**
  * Same medical history, different patient: two stored practice consultations of one case with
@@ -74,7 +74,7 @@ export function CompareScreen() {
       <SectionHeader
         eyebrow="Instructor workspace"
         title="Same history, different patient"
-        description="Two practice consultations of the same case with different personalities, side by side. The medical facts are identical; what changes is how the patient talks and when she opens up."
+        description="Two practice consultations of the same case with different personalities, side by side. The medical facts are identical; what changes is how the patient talks and when they open up."
       />
       {error ? (
         <p className="notice notice--error" role="alert">

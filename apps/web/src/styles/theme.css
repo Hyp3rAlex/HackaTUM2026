@@ -207,7 +207,7 @@ h1, h2, h3 { font-weight: 550; letter-spacing: -0.03em; }
 .studio-lens { border-radius: 26px; }
 
 /* More white in the dock: its labels must stay readable over any clothing. */
-.studio-dock { background: linear-gradient(180deg, rgb(255 255 255 / 64%), rgb(255 255 255 / 48%)); box-shadow: var(--liquid-rim); }
+.studio-dock { background: linear-gradient(180deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 58%)); box-shadow: var(--liquid-rim); }
 .studio-dock::before { display: none; }
 .lens-btn[aria-pressed='true'] { background: var(--navy); border-radius: 20px; }
 
