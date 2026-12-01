@@ -1,7 +1,9 @@
 # Sentia
 
-Demo video:
+Full Demo video (3:35 mins):
 https://youtu.be/zxe8oQJij84
+
+Shorter demo video (88 s) : https://youtu.be/v8qVbMu-Eck
 
 **Where medicine meets human connection.** *Practise medicine. Understand people.*
 
