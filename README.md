@@ -1,7 +1,7 @@
 # Sentia
 
-demo-video:
-https://youtu.be/tPa-mRCjoxE
+Demo video:
+https://youtu.be/zxe8oQJij84
 
 **Where medicine meets human connection.** *Practise medicine. Understand people.*
 
