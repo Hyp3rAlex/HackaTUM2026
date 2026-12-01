@@ -1,7 +1,7 @@
 # Sentia
 
-demo-video:
-https://youtu.be/tPa-mRCjoxE
+Demo video:
+https://youtu.be/zxe8oQJij84
 
 **Where medicine meets human connection.** *Practise medicine. Understand people.*
 
@@ -140,8 +140,6 @@ docs                      Architecture, contracts, design system, demo script
 ## Known limits
 
 - The cases still need medical review.
-- "Compare personalities" in the instructor workspace compares personalities inside one case file, so
-  it does not yet pair Elena, Lucia and Daniela.
 - The instructor's exam analysis does not show the candidate's notes and documented symptoms yet.
 - The instructor workspace is a demo entry, protected at most by one shared key. There are no accounts.
 - OpenAI Realtime (speech-to-speech) is designed but not implemented.

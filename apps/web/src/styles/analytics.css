@@ -2135,7 +2135,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-soft), 0 12px 32px rgb(20 35 65 / 16%);
+  box-shadow: var(--shadow-soft), 0 12px 32px rgb(19 31 56 / 16%);
 }
 
 .export-drop-item {

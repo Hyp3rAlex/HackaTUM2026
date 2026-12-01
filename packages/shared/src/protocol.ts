@@ -468,6 +468,8 @@ export const InstructorRunItem = z.object({
   /** Shortened learner id, enough to tell learners apart. */
   learner: z.string(),
   caseId: z.string().default(''),
+  /** The medical case; several patients can share one. Empty when the case file is no longer there. */
+  historyId: z.string().default(''),
   personaId: z.string().default(''),
   /** Exams only. */
   candidate: z.string().nullable(),

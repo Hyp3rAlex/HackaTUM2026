@@ -137,7 +137,7 @@
   min-height: 0;
   border-radius: var(--radius);
   overflow: hidden;
-  background: #dfe5ef;
+  background: #e4e7ed;
   box-shadow: var(--shadow-soft);
   isolation: isolate;
 }
@@ -152,7 +152,7 @@
   background:
     linear-gradient(180deg, rgb(236 241 250 / 30%) 0%, transparent 30%, rgb(214 222 236 / 45%) 100%),
     url('/backgrounds/home.webp') center / cover no-repeat,
-    #dfe5ef;
+    #e4e7ed;
   /* The room follows the camera: the same time and easing as the camera move itself. */
   transform: scale(var(--backdrop-zoom, 1.12));
   transform-origin: 50% var(--backdrop-focus, 42%);
@@ -222,13 +222,13 @@
 
 .studio-silhouette {
   width: min(42%, 15rem);
-  fill: rgb(20 35 65 / 14%);
+  fill: rgb(19 31 56 / 14%);
 }
 
 .spinner {
   width: 1.5rem;
   height: 1.5rem;
-  border: 3px solid rgb(32 78 207 / 20%);
+  border: 3px solid rgb(22 41 79 / 20%);
   border-top-color: var(--brand);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
@@ -419,7 +419,7 @@
 .dock-mic--on {
   background: var(--brand);
   color: #ffffff;
-  box-shadow: 0 0 0 4px rgb(85 155 250 / 35%);
+  box-shadow: 0 0 0 4px rgb(127 152 200 / 35%);
 }
 
 .dock-mic:disabled {
@@ -450,7 +450,7 @@
 }
 
 .dock-btn:hover:not(:disabled) {
-  background: rgb(20 35 65 / 8%);
+  background: rgb(19 31 56 / 8%);
 }
 
 .dock-btn:disabled,
@@ -465,7 +465,7 @@
 }
 
 .dock-end:hover:not(:disabled) {
-  background: #0d1930;
+  background: #0f1e3c;
 }
 
 .dock-switch {
@@ -501,7 +501,7 @@
   height: calc(1.15rem - 4px);
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgb(20 35 65 / 30%);
+  box-shadow: 0 1px 2px rgb(19 31 56 / 30%);
   transition: transform var(--fast) var(--ease);
 }
 
@@ -1005,7 +1005,7 @@
   background: var(--glass-sheen), var(--glass-dock);
   -webkit-backdrop-filter: var(--glass-filter-dock);
   backdrop-filter: var(--glass-filter-dock);
-  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 6px 16px rgb(20 35 65 / 12%);
+  box-shadow: var(--glass-rim), 0 0 0 1px var(--glass-edge), 0 6px 16px rgb(19 31 56 / 12%);
 }
 
 .lens-btn {
@@ -1030,7 +1030,7 @@
 }
 
 .lens-btn:hover:not(:disabled) {
-  background: rgb(20 35 65 / 8%);
+  background: rgb(19 31 56 / 8%);
 }
 
 .lens-btn[aria-pressed='true'] {
@@ -1075,7 +1075,7 @@
 }
 
 .lens-menu-item:hover {
-  background: rgb(20 35 65 / 8%);
+  background: rgb(19 31 56 / 8%);
 }
 
 .lens-menu-item[aria-pressed='true'] {

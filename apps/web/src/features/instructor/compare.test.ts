@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { actRows, defaultPair, partnersOf, turnOfQuote } from './compare';
 
 const item = (id: string, personaId: string, extra: Partial<InstructorRunItem> = {}): InstructorRunItem => ({
-  id, kind: 'practice', endedAt: `2026-11-28T10:0${id.length}:00.000Z`, learner: 'abcd1234', caseId: 'case-1', personaId, candidate: null,
+  id, kind: 'practice', endedAt: `2026-11-28T10:0${id.length}:00.000Z`, learner: 'abcd1234', caseId: 'case-1', historyId: '', personaId, candidate: null,
   patientName: 'Elena Ruiz', persona: personaId, turns: 3, coverage: { found: 1, total: 25 }, notes: 0, timedOut: false, ...extra,
 });
 const run = (acts: Record<string, number>, transcript: PracticeRun['transcript'] = []): PracticeRun =>
@@ -14,6 +14,11 @@ describe('personality comparison', () => {
     const runs = [item('a', 'worrier'), item('b', 'worrier'), item('c', 'minimizer'), item('d', 'minimizer', { caseId: 'case-2' })];
     expect(defaultPair(runs)?.map((entry) => entry.id)).toEqual(['a', 'c']);
     expect(partnersOf(runs[2]!, runs).map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+
+  it('pairs different patients who share one medical case', () => {
+    const runs = [item('a', 'rambler', { caseId: 'lucia', historyId: 'h' }), item('b', 'worrier', { caseId: 'elena', historyId: 'h' }), item('c', 'fixer', { caseId: 'ben', historyId: 'other' })];
+    expect(defaultPair(runs)?.map((entry) => entry.id)).toEqual(['a', 'b']);
   });
 
   it('has no pair without two personalities of one case, and never pairs exams', () => {

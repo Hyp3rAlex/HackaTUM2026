@@ -30,7 +30,7 @@ export function InstructorScreen({ sessionId }: { sessionId: string }) {
   return (
     <div className="page page--wide ins" data-testid="instructor-view">
       <SectionHeader
-        eyebrow="Instructor workspace · demo, not access controlled"
+        eyebrow="Instructor workspace"
         title={data ? data.caseTitle : 'Session analysis'}
         description={
           <span className="ins-meta">

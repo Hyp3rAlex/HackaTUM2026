@@ -848,11 +848,11 @@ export class LocalAvatarProvider implements AvatarProvider {
   private async studioLighting(head: TalkingHead): Promise<void> {
     try {
       head.setLighting({
-        lightAmbientColor: 0xfff1e6,
-        lightAmbientIntensity: 0.3,
+        lightAmbientColor: 0xfff6f0,
+        lightAmbientIntensity: 0.46,
         // Spherical coordinates around the avatar: phi from straight up, theta from the camera side.
-        lightDirectColor: 0xffe8d2,
-        lightDirectIntensity: 2.6,
+        lightDirectColor: 0xfff3e8,
+        lightDirectIntensity: 1.7,
         lightDirectPhi: 1.05,
         lightDirectTheta: 0.65,
         lightSpotColor: 0xd6e4ff,
@@ -862,12 +862,12 @@ export class LocalAvatarProvider implements AvatarProvider {
         lightSpotDispersion: 0.8,
       });
       const three = await import('three');
-      const fill = new three.DirectionalLight(0xffeedd, 0.7);
+      const fill = new three.DirectionalLight(0xe9efff, 0.8);
       fill.position.setFromSphericalCoords(2, 1.35, -0.9);
       head.scene?.add(fill);
-      if (head.scene) head.scene.environmentIntensity = 0.4;
+      if (head.scene) head.scene.environmentIntensity = 0.46;
       // Slightly under the neutral exposure: with the brighter setup skin lost its shading and looked flat.
-      if (head.renderer) head.renderer.toneMappingExposure = 0.92;
+      if (head.renderer) head.renderer.toneMappingExposure = 0.97;
       this.faceShadows(head, three);
       this.hairLook(head, three);
     } catch {

@@ -1226,7 +1226,7 @@
         ],
         "mode": "needs_trust",
         "lay": {
-          "default": "I'm chatting away because I'm scared, aren't I? I keep thinking it's a brain tumour. Or a stroke."
+          "default": "Oh... I talk too much when I'm scared. I keep thinking... it's a brain tumour. Or a stroke."
         },
         "leakTerms": [
           "tumour",
@@ -1588,8 +1588,8 @@
         },
         "voice": {
           "local": "bf_emma",
-          "realtime": "coral",
-          "style": "Woman in her early thirties, warm, chatty and lively with a light Italian accent, a little breathless when she gets carried away; softer and slower when she is worried",
+          "realtime": "sage",
+          "style": "Woman in her early thirties, clear British English without a foreign accent, warm, chatty and lively, a little breathless when she gets carried away; when she is worried soft, small and hesitant, never angry",
           "speed": 1.0
         },
         "profile": "Lucia Ferri, 32. Hairdresser, shares a flat with her friend Priya and a dog called Biscuit. Her parents are Italian; her English is fluent with the odd Italian word such as 'mamma'. Warm, funny and VERY talkative: she talks far more than other patients. After answering, she nearly always goes on, unprompted, into a story from her life, with names and little details, one thought leading to the next: the salon, clients, Priya, Biscuit, mamma, papa, the choir. Her replies are usually four or five sentences and about forty-five words, never over fifty-five. She uses a different story each time and does not repeat stories. Her stories are never about health, illness, medicines, accidents, drinking alcohol or smoking, and contain no numbers. Questions about symptoms and history she answers first, truthfully and completely, before drifting off. Often she loses the thread and laughs at herself. When the doctor steers back kindly she apologises and answers properly with only a short aside, then drifts again later. She chatters because silence makes her nervous; underneath she is frightened. When she feels listened to and the doctor sums up, she calms down and stays more on topic. When she is cut off or brushed off she is hurt, stops telling stories and gives short answers. She uses everyday words, not medical ones.",

@@ -1,9 +1,10 @@
+import type { Difficulty } from '@vip/shared';
 import { initials } from './monogram';
 
-/** The patient's initials, in one style for everyone. */
-export function CaseMonogram({ name, size = 'medium' }: { name: string; size?: 'small' | 'medium' | 'large' }) {
+/** The patient's initials, in the colours of the difficulty label next to them. */
+export function CaseMonogram({ name, size = 'medium', difficulty }: { name: string; size?: 'small' | 'medium' | 'large'; difficulty?: Difficulty }) {
   return (
-    <span className={`case-mono case-mono--${size} case-mono--0`} aria-hidden="true">
+    <span className={`case-mono case-mono--${size} ${difficulty ? `case-mono--level-${difficulty}` : 'case-mono--0'}`} aria-hidden="true">
       {initials(name)}
     </span>
   );

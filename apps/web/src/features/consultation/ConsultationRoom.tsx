@@ -10,6 +10,7 @@ import type { AnatomicalRegionId } from '../symptoms';
 import { CameraControls } from './CameraControls';
 import { AVATAR_UNAVAILABLE_NOTICE } from './controller';
 import type { ConsultationState, TranscriptEntry } from './controller';
+import { useLiquidGlass } from './liquidGlass';
 import { formatCountdown, isNearBottom, timeFraction } from './roomLogic';
 import type { ConsultationActions } from './useConsultation';
 
@@ -59,6 +60,7 @@ export function ConsultationRoom({ state, actions, stageRef }: Props) {
   const mic = state.mic;
   const micHint = mic.starting ? 'Starting microphone…' : mic.on ? 'Microphone on — click to mute' : 'Microphone off — click to speak';
   const room = useRef<HTMLElement | null>(null);
+  useLiquidGlass(room);
   const [panel, setPanel] = useState<WorkspaceTab>('transcript');
   const { fullscreen, toggleFullscreen, fullscreenSupported } = useFullscreen(room);
   const cameraTargets = state.cameraTargets;
@@ -531,15 +533,14 @@ function Composer({ state, actions }: { state: ConsultationState; actions: Consu
 }
 
 /**
- * One status badge instead of separate mode and connection badges: Live (green), Mock mode (amber)
- * or Offline (red). The tooltip explains what the state means. Mock and live stay labelled as such.
+ * One status badge instead of separate mode and connection badges: Live (green) or Offline (red).
+ * Without a language model there is nothing to label while the connection is fine.
  */
 function SessionStatus({ mode, online }: { mode: 'live' | 'mock' | null; online: boolean }) {
-  const state = !online ? 'offline' : mode === 'live' ? 'live' : mode === 'mock' ? 'mock' : 'unknown';
+  if (online && mode !== 'live') return null;
+  const state = online ? 'live' : 'offline';
   const view = {
     live: { tone: 'success', icon: 'check', label: 'Live', title: 'Connected. Live mode: a language model helps understand questions and word replies; the patient engine still decides every fact.' },
-    mock: { tone: 'warning', icon: 'info', label: 'Mock mode', title: 'Connected. Mock mode: deterministic patient engine, no external AI service.' },
-    unknown: { tone: 'neutral', icon: 'info', label: 'Connected', title: 'Connected. The server did not report its mode.' },
     offline: { tone: 'danger', icon: 'alert', label: 'Offline', title: 'The simulation server cannot be reached.' },
   } as const;
   const { tone, icon, label, title } = view[state];

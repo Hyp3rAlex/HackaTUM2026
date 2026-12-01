@@ -122,20 +122,19 @@
   color: var(--brand-strong);
 }
 
-.case-mono--1 {
-  background: var(--brand-ink);
-  color: var(--surface);
+.case-mono--level-easy {
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
-.case-mono--2 {
-  background: var(--brand);
-  color: var(--on-accent);
+.case-mono--level-medium {
+  background: var(--medium-bg);
+  color: var(--medium-text);
 }
 
-.case-mono--3 {
-  background: var(--brand-faint);
-  border-color: var(--info-border);
-  color: var(--brand-strong);
+.case-mono--level-hard {
+  background: var(--error-bg);
+  color: var(--error-text);
 }
 
 /* ---- past consultations (overview and progress) ---------------------------------------------- */

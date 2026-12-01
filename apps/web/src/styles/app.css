@@ -4,23 +4,27 @@
   color-scheme: light;
 
   /* ---- brand ---- */
-  --brand: #204ecf;
-  --brand-strong: #173aa3;
-  --brand-ink: #142341;
-  --brand-accent: #559bfa;
-  --brand-tint: #dcebff;
-  --brand-faint: #eef4ff;
+  --brand: #16294f;
+  --brand-strong: #0f1e3c;
+  --brand-ink: #131f38;
+  --brand-accent: #7f98c8;
+  --brand-tint: #e8edf6;
+  --brand-faint: #f6f8fb;
+  /* ---- accents: gradients and icons only, never text on white ---- */
+  --accent-blue: #b9cdfb;
+  --accent-teal: #c3ebe4;
+  --accent-peach: #ffd9c9;
 
   /* ---- surfaces and text ---- */
-  --canvas: #f4f7fc;
+  --canvas: #eef0f4;
   --surface: #ffffff;
-  --surface-sunken: #eef2f8;
-  --border: #dfe5ef;
+  --surface-sunken: #f2f4f7;
+  --border: #e4e7ed;
   --border-strong: #b9c3d4;
   /* Boundary of inputs and switches: at least 3:1 against the surface. */
   --border-control: #7d8aa0;
-  --text: #142341;
-  --text-muted: #5a6880;
+  --text: #131f38;
+  --text-muted: #5d6678;
   --text-faint: #7d8aa0;
 
   /* ---- status ---- */
@@ -35,13 +39,13 @@
   --error-bg: #fbe7e3;
   --error-border: #d9705f;
   --error-text: #8a2417;
-  --info-bg: #eef4ff;
-  --info-border: #b7cdf6;
+  --info-bg: #f6f8fb;
+  --info-border: #c3cee2;
 
   /* ---- data series (also distinguished by line style) ---- */
-  --series-trust: #204ecf;
+  --series-trust: #34569a;
   --series-anxiety: #d2603a;
-  --series-openness: #159a81;
+  --series-openness: #14807a;
 
   /* ---- glass material ("clinical liquid glass"); see docs/DESIGN-SYSTEM.md ----
      Four fills, one rim, one sheen. Every glass rule reads these tokens, so the fallbacks at the
@@ -51,33 +55,33 @@
   --glass-thick: rgb(255 255 255 / 86%);
   --glass-clear: rgb(255 255 255 / 42%);
   --glass-dock: rgb(255 255 255 / 42%);
-  --glass-tint: rgb(220 235 255 / 72%);
-  --glass-tint-strong: rgb(32 78 207 / 90%);
-  --glass-ink: rgb(20 35 65 / 94%);
+  --glass-tint: rgb(232 237 246 / 72%);
+  --glass-tint-strong: rgb(22 41 79 / 90%);
+  --glass-ink: rgb(19 31 56 / 94%);
   --glass-border: rgb(255 255 255 / 72%);
-  --glass-edge: rgb(20 35 65 / 7%);
+  --glass-edge: rgb(19 31 56 / 7%);
   --glass-blur: 18px;
   --glass-filter: blur(var(--glass-blur)) saturate(180%);
   --glass-filter-thick: blur(8px) saturate(140%);
   --glass-filter-clear: blur(12px) saturate(180%);
   --glass-filter-dock: blur(22px) saturate(190%);
   /* Light falls from the top left: a bright edge there, a faint darker one bottom right. */
-  --glass-rim: inset 1px 1px 0 rgb(255 255 255 / 92%), inset -1px -1px 0 rgb(20 35 65 / 6%);
-  --glass-rim-bright: inset 1px 1px 0 rgb(255 255 255 / 100%), inset -1px -1px 0 rgb(20 35 65 / 9%), inset 0 0 0 1px rgb(255 255 255 / 45%);
-  --glass-rim-gradient: linear-gradient(135deg, rgb(255 255 255 / 98%) 0%, rgb(255 255 255 / 35%) 34%, rgb(20 35 65 / 5%) 62%, rgb(20 35 65 / 20%) 100%);
+  --glass-rim: inset 1px 1px 0 rgb(255 255 255 / 92%), inset -1px -1px 0 rgb(19 31 56 / 6%);
+  --glass-rim-bright: inset 1px 1px 0 rgb(255 255 255 / 100%), inset -1px -1px 0 rgb(19 31 56 / 9%), inset 0 0 0 1px rgb(255 255 255 / 45%);
+  --glass-rim-gradient: linear-gradient(135deg, rgb(255 255 255 / 98%) 0%, rgb(255 255 255 / 35%) 34%, rgb(19 31 56 / 5%) 62%, rgb(19 31 56 / 20%) 100%);
   --glass-glow: inset 0 0 18px rgb(255 255 255 / 34%);
   --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / 55%) 0%, rgb(255 255 255 / 10%) 36%, rgb(255 255 255 / 0%) 60%, rgb(255 255 255 / 16%) 100%);
   --glass-sheen-soft: linear-gradient(180deg, rgb(255 255 255 / 50%) 0%, rgb(255 255 255 / 0%) 55%);
   --glass-sheen-dark: linear-gradient(135deg, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 0%) 44%);
-  --glass-shadow: 0 1px 2px rgb(20 35 65 / 6%), 0 8px 24px rgb(20 35 65 / 8%);
-  --glass-shadow-float: 0 1px 2px rgb(20 35 65 / 12%), 0 6px 14px rgb(20 35 65 / 10%), 0 18px 40px rgb(20 35 65 / 16%);
+  --glass-shadow: 0 1px 2px rgb(19 31 56 / 6%), 0 8px 24px rgb(19 31 56 / 8%);
+  --glass-shadow-float: 0 1px 2px rgb(19 31 56 / 12%), 0 6px 14px rgb(19 31 56 / 10%), 0 18px 40px rgb(19 31 56 / 16%);
   --glass-highlight: var(--glass-rim), var(--glass-glow);
 
   /* ---- ambient backdrop: large, static colour fields for the glass to pick up ----
      A near-neutral canvas with two faint fields of clinical blue, top right and bottom left. The
      other two corners stay on the canvas colour. --text-muted reads at 4.5:1 at every peak. */
-  --backdrop-brand: rgb(125 162 255 / 11%);
-  --backdrop-azure: rgb(143 199 255 / 13%);
+  --backdrop-brand: rgb(185 204 247 / 11%);
+  --backdrop-azure: rgb(207 234 230 / 13%);
   --backdrop-fields:
     radial-gradient(ellipse 78% 84% at 100% 0%, var(--backdrop-brand) 0%, transparent 100%),
     radial-gradient(ellipse 74% 88% at 0% 100%, var(--backdrop-azure) 0%, transparent 100%);
@@ -87,9 +91,9 @@
   --radius-card: 14px;
   --radius-small: 10px;
   --radius-pill: 999px;
-  --shadow: 0 18px 44px rgb(20 35 65 / 10%), 0 2px 6px rgb(20 35 65 / 5%);
-  --shadow-soft: 0 1px 2px rgb(20 35 65 / 5%), 0 3px 10px rgb(20 35 65 / 4%);
-  --shadow-float: 0 10px 30px rgb(20 35 65 / 16%), 0 1px 3px rgb(20 35 65 / 10%);
+  --shadow: 0 18px 44px rgb(19 31 56 / 10%), 0 2px 6px rgb(19 31 56 / 5%);
+  --shadow-soft: 0 1px 2px rgb(19 31 56 / 5%), 0 3px 10px rgb(19 31 56 / 4%);
+  --shadow-float: 0 10px 30px rgb(19 31 56 / 16%), 0 1px 3px rgb(19 31 56 / 10%);
   --focus: 0 0 0 2px #ffffff, 0 0 0 4px var(--brand);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --fast: 140ms;
@@ -105,7 +109,7 @@
   --space-7: 3rem;
 
   /* ---- type ---- */
-  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -419,18 +423,18 @@ code {
   justify-content: center;
   gap: 0.5rem;
   text-decoration: none;
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 9%), 0 1px 2px rgb(20 35 65 / 6%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(19 31 56 / 9%), 0 1px 2px rgb(19 31 56 / 6%);
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
 }
 
 /* Hover and press brighten the rim and the fill a little; nothing moves. */
 .btn:hover:not(:disabled) {
   background: var(--glass-sheen-soft), var(--surface);
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(20 35 65 / 14%), 0 2px 6px rgb(20 35 65 / 9%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(19 31 56 / 14%), 0 2px 6px rgb(19 31 56 / 9%);
 }
 
 .btn:active:not(:disabled) {
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(20 35 65 / 16%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(19 31 56 / 16%);
 }
 
 .btn:disabled {
@@ -447,28 +451,28 @@ code {
   background: var(--glass-sheen-dark), var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 1px 2px rgb(20 35 65 / 16%), 0 6px 16px rgb(32 78 207 / 20%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 1px 2px rgb(19 31 56 / 16%), 0 6px 16px rgb(22 41 79 / 20%);
 }
 
 .btn--primary:hover:not(:disabled) {
   background: var(--glass-sheen-dark), var(--accent-strong);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 36%), 0 1px 2px rgb(20 35 65 / 18%), 0 8px 20px rgb(32 78 207 / 26%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 36%), 0 1px 2px rgb(19 31 56 / 18%), 0 8px 20px rgb(22 41 79 / 26%);
 }
 
 .btn--primary:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(20 35 65 / 16%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(19 31 56 / 16%);
 }
 
 .btn--dark {
   background: var(--glass-sheen-dark), var(--dark);
   border-color: var(--dark);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(20 35 65 / 18%), 0 6px 16px rgb(20 35 65 / 18%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 1px 2px rgb(19 31 56 / 18%), 0 6px 16px rgb(19 31 56 / 18%);
 }
 
 .btn--dark:hover:not(:disabled) {
-  background: var(--glass-sheen-dark), #0d1930;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(20 35 65 / 20%), 0 8px 20px rgb(20 35 65 / 22%);
+  background: var(--glass-sheen-dark), #0f1e3c;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(19 31 56 / 20%), 0 8px 20px rgb(19 31 56 / 22%);
 }
 
 /* Clear glass: the quiet secondary button. */
@@ -476,12 +480,12 @@ code {
   background: var(--glass-sheen), var(--glass-clear);
   border-color: var(--glass-border);
   color: var(--accent-strong);
-  box-shadow: var(--glass-rim), 0 0 0 1px rgb(32 78 207 / 20%), 0 1px 2px rgb(20 35 65 / 6%);
+  box-shadow: var(--glass-rim), 0 0 0 1px rgb(22 41 79 / 20%), 0 1px 2px rgb(19 31 56 / 6%);
 }
 
 .btn--soft:hover:not(:disabled) {
   background: var(--glass-sheen), var(--glass-tint);
-  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(32 78 207 / 32%), 0 2px 8px rgb(32 78 207 / 12%);
+  box-shadow: var(--glass-rim-bright), 0 0 0 1px rgb(22 41 79 / 32%), 0 2px 8px rgb(22 41 79 / 12%);
 }
 
 .btn--large {
@@ -538,11 +542,6 @@ code {
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   white-space: nowrap;
-}
-
-.badge--mock {
-  background: var(--warning-bg);
-  color: var(--warning-text);
 }
 
 .badge--live {

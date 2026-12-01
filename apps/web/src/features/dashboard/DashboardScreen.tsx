@@ -161,6 +161,11 @@ function HeroArtwork() {
         <clipPath id="dash-hero-clip">
           <circle cx="120" cy="120" r="100" />
         </clipPath>
+        <linearGradient id="dash-hero-glass" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#fff" stopOpacity="0.85" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.25" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
+        </linearGradient>
       </defs>
       <circle className="dash-hero-art-tint" cx="120" cy="120" r="100" />
       <circle className="dash-hero-art-tint" cx="240" cy="120" r="100" />
@@ -210,9 +215,11 @@ function ModeCard({ testId, icon, kicker, title, titleTestId, text, note, href, 
   return (
     <article className={`dash-card${primary ? ' dash-card--primary' : ''}`} data-testid={testId}>
       <div className="dash-card-head">
-        <span className="dash-card-icon">
-          <Icon name={icon} size={18} />
-        </span>
+        <div className="dash-card-banner" aria-hidden="true">
+          <span className="dash-card-icon">
+            <Icon name={icon} size={24} />
+          </span>
+        </div>
         {kicker ? <span className="dash-card-kicker">{kicker}</span> : null}
       </div>
       <h3 className="dash-card-title" data-testid={titleTestId}>
@@ -299,7 +306,7 @@ function CaseShortlist({ catalog, retry }: { catalog: Catalog; retry: () => void
       {catalog.cases.map((item) => (
         <li key={item.caseId}>
           <a className="dash-case" href={setupHref('practice', item.caseId)}>
-            <CaseMonogram name={item.patient.name} size="small" />
+            <CaseMonogram name={item.patient.name} size="small" difficulty={item.personas[0]?.difficulty} />
             <span className="dash-case-text">
               <span className="dash-case-name">
                 {item.patient.name}, {item.patient.age}

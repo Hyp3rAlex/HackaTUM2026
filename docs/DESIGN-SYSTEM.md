@@ -3,16 +3,16 @@
 **Sentia — Where medicine meets human connection.** *Practise medicine. Understand people.*
 
 An educational prototype for clinical history-taking. Sentia is an independent hackathon project:
-it is not an Avelios product and does not use the Avelios logo. Its palette is a blue family in the
-same professional register.
+it is not an Avelios product and does not use the Avelios logo. Its palette is navy on white with soft blue,
+teal and peach blends.
 
 Source of truth: the `:root` block in `apps/web/src/styles/app.css`. This page explains how to use it.
 
 ## Brand
 
-- **Symbol** (`BrandSymbol`): two overlapping circles on a blue tile. The shared lens is the
+- **Symbol** (`BrandSymbol`): two overlapping circles on a navy tile. The shared lens is the
   brightest part: the conversation between clinician and patient. Original artwork, legible at 16 px.
-- **Wordmark** (`BrandMark`): the symbol plus "Sentia" in Inter 680, tight tracking.
+- **Wordmark** (`BrandMark`): the symbol plus "Sentia" in Geist 620, tight tracking.
 - **Assets**: `apps/web/public/favicon.svg`, `docs/brand/sentia-cover.svg` (1500 × 1000, Devpost cover).
 - **Copy**: plain, calm, second person. Say "practice indicator", never "grade" or "score of
   competence". Always state that cases are synthetic and the patient is AI-generated.
@@ -21,24 +21,33 @@ Source of truth: the `:root` block in `apps/web/src/styles/app.css`. This page e
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--brand` | `#204ECF` | Primary actions, links, selected state, the trust series |
-| `--brand-strong` | `#173AA3` | Hover and pressed states |
-| `--brand-ink` | `#142341` | Headings, body text, the "end" action |
-| `--brand-accent` | `#559BFA` | Focus halos, highlights |
-| `--brand-tint` / `--brand-faint` | `#DCEBFF` / `#EEF4FF` | Soft fills, selected rows |
-| `--canvas` | `#F4F7FC` | Page background |
-| `--surface` / `--surface-sunken` | `#FFFFFF` / `#EEF2F8` | Content surfaces / wells and tracks |
-| `--border` / `--border-strong` | `#DFE5EF` / `#B9C3D4` | Hairlines / input borders |
-| `--text-muted` / `--text-faint` | `#5A6880` / `#7D8AA0` | Secondary text / hints (large or non-essential only) |
+| `--brand` | `#16294F` | Primary actions, links, selected state, the trust series |
+| `--brand-strong` | `#0F1E3C` | Hover and pressed states |
+| `--brand-ink` | `#131F38` | Headings, body text, the "end" action |
+| `--brand-accent` | `#7F98C8` | Focus halos, highlights |
+| `--brand-tint` / `--brand-faint` | `#E8EDF6` / `#F6F8FB` | Soft fills, selected rows |
+| `--canvas` | `#EEF0F4` | Page background |
+| `--surface` / `--surface-sunken` | `#FFFFFF` / `#F2F4F7` | Content surfaces / wells and tracks |
+| `--border` / `--border-strong` | `#E4E7ED` / `#B9C3D4` | Hairlines / input borders |
+| `--text-muted` / `--text-faint` | `#5D6678` / `#7D8AA0` | Secondary text / hints (large or non-essential only) |
 | `--success`, `--warning`, `--error` (+ `-bg`, `-text`, `-border`) | green `#159A81`, amber, red | Status, always with text |
 | `--series-trust`, `--series-anxiety`, `--series-openness` | blue, orange, green | Chart series, also told apart by line style |
 
 Text on `--surface` or `--canvas` uses `--text` (≈ 14:1) or `--text-muted` (≈ 5.5:1). `--text-faint`
 is below 4.5:1 on the canvas: use it only for hints that repeat information available elsewhere.
 
+## Theme layer
+
+`styles/theme.css` is loaded last and sets the current look: white inset content panel, hairlines with
+a soft outer frame, navy buttons, tabs and chat bubbles with a quiet gradient (`--navy`, no rims or shadows), colour blends on the hero and "next
+step" cards, banners on the learning-mode cards. Navy is for actions and selection; `--accent-blue`,
+`--accent-teal` and `--accent-peach` are for blends and icons only, never text. Controls that float over the patient are liquid
+glass (`features/consultation/liquidGlass.ts` bends the backdrop at the rim in Chromium; other
+browsers, reduced transparency and forced colours get a frosted or solid fill).
+
 ## Typography
 
-Inter Variable, self-hosted (`@fontsource-variable/inter`), with a system-font fallback so the app
+Geist Variable, self-hosted (`@fontsource-variable/geist`), with a system-font fallback so the app
 works offline. Scale: `--text-xs` 12 · `--text-sm` 14 · `--text-md` 16 · `--text-lg` 18 ·
 `--text-xl` 24 · `--text-2xl` 32. Headings 660–680 weight with slight negative tracking; body 400;
 labels 550–620. Numbers that change use `font-variant-numeric: tabular-nums`. Roles: page title
@@ -123,7 +132,7 @@ under `prefers-reduced-motion` the transitions are off.
 | `Accordion` | Secondary detail, on native `<details>` |
 | `Dialog` | Confirmation, on native `<dialog>` |
 | `Icon` | One line-icon family, 1.75 stroke; decorative unless labelled by its control |
-| `ModeBadge` | MOCK MODE / LIVE · AI-assisted |
+| `ModeBadge` | LIVE · AI-assisted; nothing in mock mode |
 
 Existing utility classes still apply: `.btn` (`--primary`, `--soft`, `--dark`, `--pill`, `--large`,
 `--small`), `.card`, `.notice` (`--info`, `--warning`, `--error`), `.table`, `.tag`, `.muted`,

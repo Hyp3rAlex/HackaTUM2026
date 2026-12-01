@@ -11,8 +11,8 @@ export function BrandSymbol({ size = 32, title }: { size?: number; title?: strin
       {title ? <title>{title}</title> : null}
       <defs>
         <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2a5ce0" />
-          <stop offset="1" stopColor="#173aa3" />
+          <stop offset="0" stopColor="#2f4f8c" />
+          <stop offset="1" stopColor="#14254a" />
         </linearGradient>
         <clipPath id={`${id}-left`}>
           <circle cx="12.5" cy="16" r="7.5" />

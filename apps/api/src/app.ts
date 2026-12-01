@@ -418,6 +418,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     endedAt: record.endedAt,
     learner: learnerId.slice(0, 8),
     caseId: record.caseId,
+    historyId: deps.cases.get(record.caseId)?.data.historyId ?? record.caseId,
     personaId: record.personaId,
     candidate: record.kind === 'exam' ? record.receipt.candidate : null,
     patientName: record.patientName,

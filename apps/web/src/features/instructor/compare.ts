@@ -5,22 +5,27 @@ export function comparable(runs: readonly InstructorRunItem[]): InstructorRunIte
   return runs.filter((run) => run.kind === 'practice' && run.caseId !== '' && run.personaId !== '');
 }
 
+/** The medical case of a run: patients who share a history are one case, whatever file they are in. */
+const historyOf = (run: InstructorRunItem): string => run.historyId || run.caseId;
+
+const isPair = (a: InstructorRunItem, b: InstructorRunItem): boolean => historyOf(a) === historyOf(b) && a.personaId !== b.personaId;
+
 /**
- * The pair shown by default: the newest run, and the newest run of the SAME case with a DIFFERENT
- * personality. Null when no such pair exists yet. `runs` is newest first.
+ * The pair shown by default: the newest run, and the newest run of the SAME medical case with a
+ * DIFFERENT personality. Null when no such pair exists yet. `runs` is newest first.
  */
 export function defaultPair(runs: readonly InstructorRunItem[]): [InstructorRunItem, InstructorRunItem] | null {
   const candidates = comparable(runs);
   for (const first of candidates) {
-    const second = candidates.find((run) => run.caseId === first.caseId && run.personaId !== first.personaId);
+    const second = candidates.find((run) => isPair(first, run));
     if (second) return [first, second];
   }
   return null;
 }
 
-/** Runs that can sit next to `run`: same case, another personality. */
+/** Runs that can sit next to `run`: same medical case, another personality. */
 export function partnersOf(run: InstructorRunItem, runs: readonly InstructorRunItem[]): InstructorRunItem[] {
-  return comparable(runs).filter((other) => other.caseId === run.caseId && other.personaId !== run.personaId);
+  return comparable(runs).filter((other) => isPair(run, other));
 }
 
 export interface ActRow {

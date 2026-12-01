@@ -60,7 +60,7 @@ export function ExamResultsScreen() {
   return (
     <div className="page page--wide exam" data-testid="exam-results">
       <SectionHeader
-        eyebrow="Instructor workspace · demo, not access controlled"
+        eyebrow="Instructor workspace"
         title="Exam results"
         description="Exam consultations on this server, newest first. The figures are practice indicators from the simulation, not grades."
       />

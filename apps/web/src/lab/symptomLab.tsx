@@ -5,7 +5,7 @@
  */
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/geist';
 import '../styles/app.css';
 import '../styles/ui.css';
 import '../styles/glass.css';

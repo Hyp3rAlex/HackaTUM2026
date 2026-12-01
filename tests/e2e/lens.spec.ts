@@ -5,10 +5,10 @@ import { type Page, expect, test } from '@playwright/test';
 
 async function start(page: Page, persona: string, mode: 'practice' | 'exam' = 'practice'): Promise<void> {
   // The sidebar entry decides practice or exam; the setup page has no mode switch.
-  await page.goto(`/?lens-test=1#/${mode}`);
-  // Elena's headache case is the one with something to show.
-  await page.getByTestId(`persona-card-${persona}`).click();
+  // Elena's headache case is the one with something to show. In an exam the instructor's link names it.
+  await page.goto(`/?lens-test=1#/${mode}${mode === 'exam' ? `?case=headache-primock-06&persona=${persona}` : ''}`);
   if (mode === 'exam') await page.getByTestId('candidate-input').fill('Candidate 7');
+  else await page.getByTestId(`persona-card-${persona}`).click();
   await page.getByTestId('start-consultation').click();
   await expect(page.getByTestId('transcript-entry-patient').first()).toBeVisible();
 }
